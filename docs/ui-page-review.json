@@ -1,0 +1,1369 @@
+{
+  "date": "2026-12-03",
+  "bootstrap": "5.3.9",
+  "scope": "Local authenticated GET rendering; no form submissions in the route audit. Nine missing-data cases use records rolled back in a transaction.",
+  "counts": {
+    "routes": 140,
+    "ok": 124,
+    "redirects": 15,
+    "locked": 1,
+    "server_errors": 0,
+    "missing_assets": 0,
+    "missing_component_targets": 0
+  },
+  "pages": [
+    {
+      "route": "dashboard",
+      "uri": "/dashboard",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "departments.dashboard",
+      "uri": "/departments/1/dashboard",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "departments.operators",
+      "uri": "/departments/1/operators",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "departments.reports",
+      "uri": "/departments/1/reports",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "departments.tasks",
+      "uri": "/departments/1/tasks",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "departments.users.index",
+      "uri": "/departments/1/users",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "departments.users.create",
+      "uri": "/departments/1/users/create",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "departments.users.show",
+      "uri": "/departments/1/users/2",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "departments.users.edit",
+      "uri": "/departments/1/users/2/edit",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "department-tasks.index",
+      "uri": "/department-tasks/1",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas",
+        "modal"
+      ]
+    },
+    {
+      "route": "dept.dashboard",
+      "uri": "/dept/MPFM/dashboard",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "dept.tasks",
+      "uri": "/dept/MPFM/tasks",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "imports.show",
+      "uri": "/imports/41a97a35-166c-4da0-8936-e0c3d8d9fda8",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "imports.preview",
+      "uri": "/imports/41a97a35-166c-4da0-8936-e0c3d8d9fda8/preview",
+      "status": 302,
+      "temporary_fixture": false,
+      "component_types": []
+    },
+    {
+      "route": "locations.index",
+      "uri": "/locations",
+      "status": 302,
+      "temporary_fixture": false,
+      "component_types": []
+    },
+    {
+      "route": "monthly-plans.index",
+      "uri": "/monthly-plans",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "monthly-plans.create",
+      "uri": "/monthly-plans/create",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "monthly-plans.show",
+      "uri": "/monthly-plans/1",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "monthly-plans.edit",
+      "uri": "/monthly-plans/1/edit",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "monthly-plans.tasks.create",
+      "uri": "/monthly-plans/1/tasks/create",
+      "status": 302,
+      "temporary_fixture": false,
+      "component_types": []
+    },
+    {
+      "route": "mpfm_operational_plans.index",
+      "uri": "/mpfm-operational-plans",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "mpfm_operational_plans.create",
+      "uri": "/mpfm-operational-plans/create",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "mpfm_plans.index",
+      "uri": "/mpfm-plans",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "mpfm_plans.create",
+      "uri": "/mpfm-plans/create",
+      "status": 302,
+      "temporary_fixture": false,
+      "component_types": []
+    },
+    {
+      "route": "mpfm-supervisor.dashboard",
+      "uri": "/mpfm-supervisor/dashboard",
+      "status": 302,
+      "temporary_fixture": false,
+      "component_types": []
+    },
+    {
+      "route": "mpfm-supervisor.monthly-tasks",
+      "uri": "/mpfm-supervisor/monthly-tasks",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "mpfm-supervisor.assign",
+      "uri": "/mpfm-supervisor/plans/1/assign",
+      "status": 302,
+      "temporary_fixture": false,
+      "component_types": []
+    },
+    {
+      "route": "mpfm-supervisor.monitor",
+      "uri": "/mpfm-supervisor/plans/1/monitor",
+      "status": 302,
+      "temporary_fixture": false,
+      "component_types": []
+    },
+    {
+      "route": "mpfm-supervisor.review",
+      "uri": "/mpfm-supervisor/plans/1/review",
+      "status": 302,
+      "temporary_fixture": false,
+      "component_types": []
+    },
+    {
+      "route": "mpfm_tests.index",
+      "uri": "/mpfm-tests",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "mpfm_tests.create",
+      "uri": "/mpfm-tests/create",
+      "status": 302,
+      "temporary_fixture": false,
+      "component_types": []
+    },
+    {
+      "route": "mpfm_tests.string_analysis",
+      "uri": "/mpfm-tests/string-analysis/1",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "mpfm_tests.trending_dashboard",
+      "uri": "/mpfm-tests/trending-dashboard",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "mpfm_tests.show_history",
+      "uri": "/mpfm-tests/1/history",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "mpfm-tests.view",
+      "uri": "/mpfm-tests/1/view",
+      "status": 302,
+      "temporary_fixture": false,
+      "component_types": []
+    },
+    {
+      "route": "mpfm_tests.show",
+      "uri": "/mpfm-tests/1",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "mpfm_tests.edit",
+      "uri": "/mpfm-tests/1/edit",
+      "status": 409,
+      "temporary_fixture": false,
+      "component_types": []
+    },
+    {
+      "route": "notifications.index",
+      "uri": "/notifications",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "oil_fields.index",
+      "uri": "/oil-fields",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "oil_fields.create",
+      "uri": "/oil-fields/create",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "oil_fields.show",
+      "uri": "/oil-fields/1",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "oil_fields.edit",
+      "uri": "/oil-fields/1/edit",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "oil_strings.index",
+      "uri": "/oil-strings",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "oil_strings.create",
+      "uri": "/oil-strings/create",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "wells.timeline",
+      "uri": "/oil-strings/1/timeline",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "oil_strings.show",
+      "uri": "/oil-strings/1",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "oil_strings.edit",
+      "uri": "/oil-strings/1/edit",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "operations.centre",
+      "uri": "/operations-centre",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "operations.health",
+      "uri": "/operations-centre/health",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "operator.calendar",
+      "uri": "/operator/calendar",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "operator.dashboard",
+      "uri": "/operator/dashboard",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "operator.history",
+      "uri": "/operator/history",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "operator.monthly-tasks",
+      "uri": "/operator/monthly-tasks",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "operator.tasks",
+      "uri": "/operator/tasks",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "permissions.index",
+      "uri": "/permissions",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "permissions.create",
+      "uri": "/permissions/create",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "permissions.edit",
+      "uri": "/permissions/11/edit",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "reports.index",
+      "uri": "/reports",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "reports.date_shift",
+      "uri": "/reports/date-shift",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "reports.field_production_summary",
+      "uri": "/reports/field-production-summary",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "reports.job_officer",
+      "uri": "/reports/job-officer",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "reports.mpfm_operator",
+      "uri": "/reports/mpfm-operator",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "reports.mpfm_supervisor",
+      "uri": "/reports/mpfm-supervisor",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "reports.mpfm_tests_count",
+      "uri": "/reports/mpfm-tests-count",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "reports.operator_performance",
+      "uri": "/reports/operator-performance",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "reports.production_supervisor",
+      "uri": "/reports/production-supervisor",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "reports.reservoir_engineer",
+      "uri": "/reports/reservoir-engineer",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "reports.tower_efficiency",
+      "uri": "/reports/tower-efficiency",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "roles.index",
+      "uri": "/roles",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "roles.create",
+      "uri": "/roles/create",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "roles.edit",
+      "uri": "/roles/3/edit",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "supervisor.calendar",
+      "uri": "/supervisor/calendar",
+      "status": 302,
+      "temporary_fixture": false,
+      "component_types": []
+    },
+    {
+      "route": "supervisor.dashboard",
+      "uri": "/supervisor/dashboard",
+      "status": 302,
+      "temporary_fixture": false,
+      "component_types": []
+    },
+    {
+      "route": "supervisor.test_approval",
+      "uri": "/supervisor/test-approval/1",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas",
+        "tab"
+      ]
+    },
+    {
+      "route": "surveillance.index",
+      "uri": "/surveillance",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "surveillance.dashboard",
+      "uri": "/surveillance/dashboard",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas",
+        "tab"
+      ]
+    },
+    {
+      "route": "surveillance.review",
+      "uri": "/surveillance/plans/1/review",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "task-archive.index",
+      "uri": "/task-archive",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "tasks.index",
+      "uri": "/tasks",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "tasks.create",
+      "uri": "/tasks/create",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "tasks.create-advanced",
+      "uri": "/tasks/create-advanced",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "tasks.import",
+      "uri": "/tasks/import",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "tasks.show",
+      "uri": "/tasks/4",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "tasks.edit",
+      "uri": "/tasks/4/edit",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "tasks.supervisor-view",
+      "uri": "/tasks/4/supervisor-view",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "teams.index",
+      "uri": "/teams",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "test_vessels.index",
+      "uri": "/test-vessels",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "test_vessels.create",
+      "uri": "/test-vessels/create",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "test_vessels.show",
+      "uri": "/test-vessels/1",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "test_vessels.edit",
+      "uri": "/test-vessels/1/edit",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "towers.index",
+      "uri": "/towers",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "towers.create",
+      "uri": "/towers/create",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "towers.show",
+      "uri": "/towers/1",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "towers.edit",
+      "uri": "/towers/1/edit",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "tv_test_requests.index",
+      "uri": "/tv-test-requests",
+      "status": 302,
+      "temporary_fixture": false,
+      "component_types": []
+    },
+    {
+      "route": "tv_test_requests.create",
+      "uri": "/tv-test-requests/create",
+      "status": 302,
+      "temporary_fixture": false,
+      "component_types": []
+    },
+    {
+      "route": "tv_test_requests.show",
+      "uri": "/tv-test-requests/1",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "tv_test_requests.live",
+      "uri": "/tv-test-requests/1/live",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "tv_test_requests.readings",
+      "uri": "/tv-test-requests/1/readings",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": []
+    },
+    {
+      "route": "tv_tests.index",
+      "uri": "/tv-tests",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "tv_tests.compare",
+      "uri": "/tv-tests/compare",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "tv_tests.create",
+      "uri": "/tv-tests/create",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "tv_tests.show",
+      "uri": "/tv-tests/1",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "tv_tests.edit",
+      "uri": "/tv-tests/1/edit",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "upload.form",
+      "uri": "/upload",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "users.index",
+      "uri": "/users",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "users.create",
+      "uri": "/users/create",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "users.show",
+      "uri": "/users/1",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "users.edit",
+      "uri": "/users/1/edit",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "validation-rules.index",
+      "uri": "/validation-rules",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "validation-rules.create",
+      "uri": "/validation-rules/create",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "integrity.dashboard",
+      "uri": "/well-integrity",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "integrity.anomalies",
+      "uri": "/well-integrity/anomalies",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "integrity.wells",
+      "uri": "/well-integrity/wells",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "integrity.show",
+      "uri": "/well-integrity/wells/1",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "integrity.checks.create",
+      "uri": "/well-integrity/wells/1/checks/create",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "integrity.checks.show",
+      "uri": "/well-integrity/checks/406",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "well_testing.index",
+      "uri": "/well-testing",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "well_testing.create",
+      "uri": "/well-testing/create",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "well_testing.show",
+      "uri": "/well-testing/wells/50",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "well_tests.index",
+      "uri": "/well-tests",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "well_tests.compare",
+      "uri": "/well-tests/compare",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "well_tests.create",
+      "uri": "/well-tests/create",
+      "status": 302,
+      "temporary_fixture": false,
+      "component_types": []
+    },
+    {
+      "route": "well_tests.show",
+      "uri": "/well-tests/1",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "well_tests.edit",
+      "uri": "/well-tests/1/edit",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "wireline.dashboard",
+      "uri": "/wireline",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "wireline.operations",
+      "uri": "/wireline/operations",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "wireline.create",
+      "uri": "/wireline/operations/create",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "wireline.show",
+      "uri": "/wireline/operations/3",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "wireline.edit",
+      "uri": "/wireline/operations/3/edit",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "workflow.dashboard",
+      "uri": "/workflow/dashboard",
+      "status": 200,
+      "temporary_fixture": false,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "mpfm_operational_plans.show",
+      "uri": "/mpfm-operational-plans/4",
+      "status": 200,
+      "temporary_fixture": true,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "mpfm_operational_plans.edit",
+      "uri": "/mpfm-operational-plans/4/edit",
+      "status": 200,
+      "temporary_fixture": true,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "mpfm_plans.show",
+      "uri": "/mpfm-plans/4",
+      "status": 200,
+      "temporary_fixture": true,
+      "component_types": [
+        "dropdown",
+        "offcanvas",
+        "modal"
+      ]
+    },
+    {
+      "route": "mpfm_plans.edit",
+      "uri": "/mpfm-plans/4/edit",
+      "status": 200,
+      "temporary_fixture": true,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "operator.tasks.show",
+      "uri": "/operator/tasks/4",
+      "status": 200,
+      "temporary_fixture": true,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "operator.tasks.upload",
+      "uri": "/operator/tasks/4/upload",
+      "status": 200,
+      "temporary_fixture": true,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "task-archive.show",
+      "uri": "/task-archive/4",
+      "status": 200,
+      "temporary_fixture": true,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "validation-rules.show",
+      "uri": "/validation-rules/4",
+      "status": 200,
+      "temporary_fixture": true,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    },
+    {
+      "route": "validation-rules.edit",
+      "uri": "/validation-rules/4/edit",
+      "status": 200,
+      "temporary_fixture": true,
+      "component_types": [
+        "dropdown",
+        "offcanvas"
+      ]
+    }
+  ]
+}

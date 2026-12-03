@@ -47,7 +47,7 @@
 
     .form-label {
         font-weight: 600;
-        color: #333;
+        color: var(--bs-body-color);
         margin-bottom: 0.75rem;
     }
 
@@ -102,7 +102,7 @@
     }
 
     .section-divider span {
-        background: white;
+        background: var(--bs-secondary-bg);
         padding: 0 1rem;
         position: relative;
         font-weight: 600;
@@ -114,7 +114,7 @@
         justify-content: space-around;
         margin: 2rem 0;
         padding: 1rem;
-        background: #f8f9fa;
+        background: var(--bs-tertiary-bg);
         border-radius: 10px;
     }
 
@@ -618,7 +618,7 @@ document.addEventListener('DOMContentLoaded', function() {
 }
 
 #dynamicFieldsContainer {
-    background-color: #f8f9fa;
+    background-color: var(--bs-tertiary-bg);
     padding: 1.5rem;
     border-radius: 0.25rem;
 }

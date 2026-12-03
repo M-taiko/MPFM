@@ -1,0 +1,45 @@
+MPFM deployment and recovery
+
+Runtime: Laravel 12, PHP 8.4, Node 24. Keep supported PHP patch versions and container base images updated. A verified portable PHP 8.4.28 runtime is installed under .runtime/php84 for this checkout; scripts/start-application.ps1 starts the local web server on port 8002. The system-wide XAMPP PHP is separate. Check operations health for the running web version.
+
+LOCAL OPERATIONS
+From the project root, run scripts/start-operations.ps1. It starts hidden queue and scheduler processes using the selected PHP executable, recording PIDs and logs under storage. The application server and Vite run separately. Mail remains log-only locally.
+After changing environment: php artisan config:clear. After deploying code: php artisan migrate --force, php artisan queue:restart, php artisan view:clear. Do not run migrate:fresh on a real installation.
+Monitor /operations-centre/health as an administrator. Investigate failed jobs with queue:failed, inspect the matching import, correct its cause and retry through the imports page. Avoid replaying already committed reports.
+
+PRODUCTION CONTAINERS
+Copy docker/.env.example to docker/.env. Set unique database passwords, a stable APP_KEY, actual HTTPS URL, and secure cookies. Never commit that file. Docker Compose interpolation needs --env-file docker/.env.
+docker compose --env-file docker/.env -f docker/compose.yml build
+docker compose --env-file docker/.env -f docker/compose.yml up -d
+docker compose --env-file docker/.env -f docker/compose.yml exec app php artisan migrate --force
+docker compose --env-file docker/.env -f docker/compose.yml exec app php artisan integrity:refresh
+Run behind a TLS reverse proxy to localhost:8080; configure trusted proxies specifically if needed. Do not expose MySQL, Redis or PHP-FPM publicly. Serve only public/, never the repository root. Private logs, certificates and backups stay outside the web root.
+Use a shared storage volume across app, worker and scheduler, shared Redis, one scheduler instance, and externally managed process restarts. Multiple app/worker replicas require shared storage and database resources. Import workers use 120-second job timeouts with queue retry_after=180; preserve that ordering.
+The container build and deployment must be verified on a Docker host before production rollout. The local Windows environment does not establish Docker deployment readiness.
+
+BACKUP AND RECOVERY
+php artisan operations:backup
+php artisan operations:backup --verify=ABSOLUTE_PATH_TO_BACKUP
+php artisan operations:backup --verify=ABSOLUTE_PATH_TO_BACKUP --restore-demo=mpfm_restore_20261202
+The restore drill refuses an existing target and never replaces the active database. Inspect restored counts and critical reports before a production cutover. Do not treat decryption alone as a restore test.
+Database exports use a consistent InnoDB snapshot; schedule DDL outside the export window. Encrypted backups are chunk-authenticated, with a final keyed chain detecting missing/reordered chunks. Temporary plaintext and database option files are deleted in finally blocks. Use encrypted disks and restricted filesystem permissions for host crash protection.
+Keep APP_KEY and APP_PREVIOUS_KEYS in a separate secret manager; losing them makes backups and signed report snapshots unverifiable. Retain old keys until their backups expire. Never rotate keys without preserving recovery keys.
+The scheduler backs up daily at 02:00 in application timezone. This offers at most a 24-hour database recovery-point target only while the scheduler and off-host transfer are healthy. Replicate encrypted backups and the private test_logs disk to separate protected storage; database backups alone do not contain certificates or uploaded source files. Retain daily backups for 30 days at the backup service, and test a restore monthly. Do not delete the last verified recoverable backup. Measure recovery time in drills; no RTO is established yet.
+
+ACCESS AND AUDIT
+Use department appointments to assign supervisors per department; a user may have several. Teams grant explicit record, prepare_report, simulate and compare capabilities. Release requires reassigning open work and cancelling future reservations. Avoid blanket legacy roles for new staff. Independent review is required for report approval. Legacy task adapters remain for old links; task operator pivots are separated from execution tasks.
+The final report stores selected reading IDs and a signed version. Exclusions preserve raw values and require a reason. Reopen final reports explicitly before changing their basis. Simulations and comparisons are recorded separately from measured readings; documented conditions and confirmed source units remain an engineering responsibility.
+
+VALIDATION
+vendor/bin/phpunit (always SQLite in-memory isolated by tests/bootstrap.php)
+node --test tests/js/*.test.cjs
+npm run build
+composer audit
+npm audit --audit-level=low
+CI runs these checks on PHP 8.4 / Node 24. No repository remote publication or production deployment is performed by these files.
+
+Imports are bounded to 10 MB, 50,000 rows, 256 columns and 500,000 populated row/column positions. Split larger logs into separate tests. PHP memory is capped at 512 MB per process; size worker replicas against host memory.
+
+Browser libraries are locked in package-lock.json and copied by scripts/sync-vendor-assets.cjs during predev/prebuild. Chart 2.9.4 is retained for existing v2 chart configurations; modern charts use the chartjs-modern package. Bootstrap 5.3.9 is locked with DataTables Bootstrap 5 adapters. scripts/build-theme.cjs compiles both theme directions without the old Bootstrap 4 foundation. Run npm run check:ui after building; see docs/bootstrap5-review.txt for UI validation scope. npm audit reports advisories, not an exhaustive security assessment of every handwritten or unused vendor file.
+
+Maintenance reservations reserve equipment without requiring a calibration certificate, and block overlapping work bookings. Completing a maintenance reservation does not automatically reactivate equipment. New test workspaces warn when calibration does not cover the requested test date.

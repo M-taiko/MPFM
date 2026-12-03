@@ -57,7 +57,7 @@
     .task-identifier {
         font-weight: 600;
         font-size: 1.1rem;
-        color: #333;
+        color: var(--bs-body-color);
     }
 
     .task-meta {
@@ -126,7 +126,7 @@
     }
 
     .task-list-container {
-        background: white;
+        background: var(--bs-secondary-bg);
         padding: 20px;
         border-radius: 8px;
         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
@@ -162,17 +162,17 @@
     <div class="page-header">
         <div class="page-leftheader">
             <h4 class="page-title mb-0">
-                <i class="fe fe-clipboard mr-2"></i>Review Monthly Plan
+                <i class="fe fe-clipboard me-2"></i>Review Monthly Plan
             </h4>
             <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url('/dashboard') }}"><i class="fe fe-home mr-2 fs-14"></i>Home</a></li>
+                <li class="breadcrumb-item"><a href="{{ url('/dashboard') }}"><i class="fe fe-home me-2 fs-14"></i>Home</a></li>
                 <li class="breadcrumb-item"><a href="{{ route('surveillance.index') }}">Surveillance Review</a></li>
                 <li class="breadcrumb-item active">{{ $plan->plan_name }}</li>
             </ol>
         </div>
         <div class="page-rightheader">
             <a href="{{ route('surveillance.index') }}" class="btn btn-outline-primary">
-                <i class="fe fe-arrow-left mr-2"></i>Back to Plans
+                <i class="fe fe-arrow-left me-2"></i>Back to Plans
             </a>
         </div>
     </div>
@@ -189,7 +189,7 @@
             </div>
             <div class="plan-header-item">
                 <strong>Created At</strong>
-                <div class="value">{{ $plan->created_at->format('d M Y') }}</div>
+                <div class="value">{{ ($plan->created_at?->format('d M Y') ?? '—') }}</div>
             </div>
             <div class="plan-header-item">
                 <strong>Total Tasks</strong>
@@ -205,14 +205,14 @@
     <!-- Status Alert -->
     @if (session('success'))
     <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <i class="fe fe-check-circle mr-2"></i>{{ session('success') }}
+        <i class="fe fe-check-circle me-2"></i>{{ session('success') }}
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
     @endif
 
     @if (session('error'))
     <div class="alert alert-danger alert-dismissible fade show" role="alert">
-        <i class="fe fe-alert-circle mr-2"></i>{{ session('error') }}
+        <i class="fe fe-alert-circle me-2"></i>{{ session('error') }}
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
     @endif
@@ -263,7 +263,7 @@
                         @if ($task->scheduled_date)
                         <div class="task-meta-item">
                             <span class="task-meta-label">Scheduled:</span>
-                            <span>{{ $task->scheduled_date->format('d M Y') }}</span>
+                            <span>{{ $task->scheduled_date?->format('d M Y') }}</span>
                         </div>
                         @endif
                         <div class="task-meta-item">
@@ -275,22 +275,22 @@
                     <!-- Task Actions -->
                     <div class="task-actions" style="display: flex; gap: 5px; flex-wrap: wrap;">
                         <button class="btn btn-sm btn-info" onclick="viewTaskDetails({{ $task->id }})" title="View Task Details">
-                            <i class="fe fe-eye mr-2"></i>Details
+                            <i class="fe fe-eye me-2"></i>Details
                         </button>
 
                         @if ($task->mpfmTest)
                             @if ($task->mpfmTest->test_data)
                             <a href="{{ route('mpfm-tests.view', $task->mpfmTest->id) }}" class="btn btn-sm btn-success" title="View Test with Charts" target="_blank">
-                                <i class="fe fe-bar-chart-2 mr-2"></i>Charts
+                                <i class="fe fe-bar-chart-2 me-2"></i>Charts
                             </a>
                             @endif
                             <!-- Validation & History -->
                             <a href="{{ route('mpfm_tests.show_history', $task->mpfmTest->id) }}" class="btn btn-sm btn-warning" title="View Validation & History">
-                                <i class="fe fe-check-circle mr-2"></i>Validation
+                                <i class="fe fe-check-circle me-2"></i>Validation
                             </a>
                             <!-- String Analysis -->
                             <a href="{{ route('mpfm_tests.string_analysis', $task->mpfmTest->oil_string_id) }}" class="btn btn-sm btn-primary" title="View String Analysis">
-                                <i class="fe fe-trending-up mr-2"></i>Analysis
+                                <i class="fe fe-trending-up me-2"></i>Analysis
                             </a>
                         @endif
 
@@ -298,27 +298,27 @@
                         <form action="{{ route('surveillance.approve-task', ['monthlyPlan' => $plan->id, 'planTask' => $task->id]) }}" method="POST" style="display: inline;">
                             @csrf
                             <button type="submit" class="btn btn-sm btn-success">
-                                <i class="fe fe-check mr-2"></i>Approve
+                                <i class="fe fe-check me-2"></i>Approve
                             </button>
                         </form>
                         <button class="btn btn-sm btn-danger" onclick="showRejectModal({{ $task->id }})">
-                            <i class="fe fe-x mr-2"></i>Reject
+                            <i class="fe fe-x me-2"></i>Reject
                         </button>
                         @else
-                        <span class="badge badge-success">Approved</span>
+                        <span class="badge text-bg-success">Approved</span>
                         @endif
                     </div>
                 </div>
             </div>
             @empty
             <div class="alert alert-info">
-                <i class="fe fe-info mr-2"></i>
+                <i class="fe fe-info me-2"></i>
                 All tasks in this plan have been reviewed.
             </div>
             @endforelse
         @else
         <div class="alert alert-info">
-            <i class="fe fe-inbox mr-2"></i>
+            <i class="fe fe-inbox me-2"></i>
             This plan has no tasks.
         </div>
         @endif
@@ -336,7 +336,7 @@
             <div class="modal-body" id="taskDetailsContent">
                 <div class="text-center">
                     <div class="spinner-border" role="status">
-                        <span class="sr-only">Loading...</span>
+                        <span class="visually-hidden">Loading...</span>
                     </div>
                 </div>
             </div>
@@ -364,7 +364,7 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-danger">
-                        <i class="fe fe-x mr-2"></i>Reject Task
+                        <i class="fe fe-x me-2"></i>Reject Task
                     </button>
                 </div>
             </form>

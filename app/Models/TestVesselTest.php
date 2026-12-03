@@ -28,7 +28,7 @@ class TestVesselTest extends Model
         'pressure',
         'temperature',
         'gor',
-        'notes',
+        'notes', 'api_gravity', 'bsw', 'gas_sg', 'water_sg', 'reading_selection',
         'status',
         'tv_test_request_well_id',
         'reviewed_by_user_id',
@@ -37,7 +37,7 @@ class TestVesselTest extends Model
     ];
 
     protected $casts = [
-        'test_date' => 'date',
+        'test_date' => 'date', 'reading_selection' => 'array',
         'shift' => 'string',
         'oil_rate' => 'decimal:2',
         'gas_rate' => 'decimal:2',
@@ -51,9 +51,15 @@ class TestVesselTest extends Model
     /**
      * Get the test vessel that owns this test
      */
-    public function testVessel(): BelongsTo
+    public function testingUnit(): BelongsTo
     {
         return $this->belongsTo(TestVessel::class, 'test_vessel_id');
+    }
+
+    /** Historical relationship used by existing reports and string analysis. */
+    public function testVessel(): BelongsTo
+    {
+        return $this->testingUnit();
     }
 
     /**
@@ -115,6 +121,15 @@ class TestVesselTest extends Model
     /**
      * Scope to filter active test vessel tests
      */
+    public function scopeVisibleTo($query, User $user)
+    {
+        if ($user->hasAnyRole(config('well_testing.viewer_roles')) || $user->can('view_live_well_tests')) {
+            return $query;
+        }
+
+        return $query->where(fn ($q) => $q->where('user_id', $user->id)->orWhereHas('requestWell', fn ($q) => $q->where('supervisor_id', $user->id)->orWhere('operator_id', $user->id)->orWhere('assistant_id', $user->id)));
+    }
+
     public function scopeActive($query)
     {
         return $query->where('status', 'approved');

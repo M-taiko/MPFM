@@ -7,10 +7,10 @@
 @endphp
 <div class="tab-pane fade" id="tab-wireline">
     <div class="d-flex justify-content-between align-items-center mb-3" style="gap:.5rem;flex-wrap:wrap;">
-        <h6 class="section-header mb-0" style="border:none;padding:0;"><i class="fe fe-git-branch mr-2" style="color:#7c3aed;"></i>Wire Line history</h6>
+        <h6 class="section-header mb-0" style="border:none;padding:0;"><i class="fe fe-git-branch me-2" style="color:#7c3aed;"></i>Wire Line history</h6>
         <div>
-            <a href="{{ route('wireline.dashboard') }}" class="btn btn-sm btn-outline-secondary"><i class="fe fe-bar-chart-2 mr-1"></i>Dashboard</a>
-            <a href="{{ route('wireline.create', ['well' => $oilString->id]) }}" class="btn btn-sm btn-primary"><i class="fe fe-plus mr-1"></i>New operation</a>
+            <a href="{{ route('wireline.dashboard') }}" class="btn btn-sm btn-outline-secondary"><i class="fe fe-bar-chart-2 me-1"></i>Dashboard</a>
+            <a href="{{ route('wireline.create', ['well' => $oilString->id]) }}" class="btn btn-sm btn-primary"><i class="fe fe-plus me-1"></i>New operation</a>
         </div>
     </div>
 
@@ -41,12 +41,12 @@
 
     @if(count($trend['labels']) > 0)
     <div class="mb-4">
-        <h6 class="section-header"><i class="fe fe-trending-up mr-2" style="color:#06b6d4;"></i>Bottom-hole pressure &amp; temperature trend</h6>
+        <h6 class="section-header"><i class="fe fe-trending-up me-2" style="color:#06b6d4;"></i>Bottom-hole pressure &amp; temperature trend</h6>
         <div class="chart-container"><canvas id="wlTrendChart"></canvas></div>
     </div>
     @endif
 
-    <h6 class="section-header"><i class="fe fe-list mr-2" style="color:#7c3aed;"></i>Operations performed</h6>
+    <h6 class="section-header"><i class="fe fe-list me-2" style="color:#7c3aed;"></i>Operations performed</h6>
     <div class="table-responsive">
         <table class="table table-tasks mb-0">
             <thead><tr><th>Date</th><th>Operation</th><th>Run</th><th>Depth (m)</th><th>BHP (psi)</th><th>BHT (°C)</th><th>Status</th><th></th></tr></thead>
@@ -86,7 +86,7 @@
         });
     }
     function init() { if (window.Chart) { draw(); return; }
-        var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js'; s.onload = draw; document.head.appendChild(s); }
+        var s = document.createElement('script'); s.src = '{{ asset('assets/vendor/chart-modern.umd.js') }}'; s.onload = draw; document.head.appendChild(s); }
     document.addEventListener('DOMContentLoaded', init);
 })();
 </script>

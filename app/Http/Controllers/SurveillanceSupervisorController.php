@@ -282,8 +282,9 @@ class SurveillanceSupervisorController extends Controller
     /**
      * Show plan details for surveillance review
      */
-    public function reviewPlan(MonthlyPlan $plan)
+    public function reviewPlan(MonthlyPlan $monthlyPlan)
     {
+        $plan = $monthlyPlan;
         $plan->load([
             'creator',
             'tasks' => function ($query) {
@@ -305,8 +306,10 @@ class SurveillanceSupervisorController extends Controller
     /**
      * Get task details for modal
      */
-    public function getTaskDetails(MonthlyPlan $plan, PlanTask $task)
+    public function getTaskDetails(MonthlyPlan $monthlyPlan, PlanTask $planTask)
     {
+        $plan = $monthlyPlan;
+        $task = $planTask;
         // Verify task belongs to this plan
         if ($task->monthly_plan_id != $plan->id) {
             abort(403, 'Task does not belong to this plan');

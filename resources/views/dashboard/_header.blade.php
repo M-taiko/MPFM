@@ -8,11 +8,11 @@
         'operator'   => ['My field work', 'Your tests, what needs fixing and which wells are due'],
     ][$persona];
     $acts = [
-        'admin'      => [['upload.form', 'upload', 'Upload MPFM log', 'p'], ['tv_test_requests.create', 'clipboard', 'Test request'], ['wireline.create', 'git-branch', 'Wire Line operation', null, 'wl'], ['tv_tests.compare', 'repeat', 'Compare vs MPFM']],
-        'manager'    => [['tv_test_requests.create', 'clipboard', 'Test request', 'p'], ['wireline.create', 'git-branch', 'Wire Line operation', null, 'wl'], ['tv_tests.compare', 'repeat', 'Compare vs MPFM'], ['locations.index', 'map-pin', 'Locations']],
+        'admin'      => [['upload.form', 'upload', 'Upload MPFM log', 'p'], ['well_testing.create', 'clipboard', 'Test request'], ['wireline.create', 'git-branch', 'Wire Line operation', null, 'wl'], ['tv_tests.compare', 'repeat', 'Compare vs MPFM']],
+        'manager'    => [['well_testing.create', 'clipboard', 'Test request', 'p'], ['wireline.create', 'git-branch', 'Wire Line operation', null, 'wl'], ['tv_tests.compare', 'repeat', 'Compare vs MPFM'], ['oil_fields.index', 'map-pin', 'Oil Fields']],
         'supervisor' => [['mpfm_tests.index', 'check-square', 'Review tests', 'p'], ['tv_tests.compare', 'repeat', 'Compare vs MPFM'], ['mpfm_tests.trending_dashboard', 'trending-up', 'Analytics']],
-        'production' => [['mpfm_tests.trending_dashboard', 'trending-up', 'Analytics', 'p'], ['tv_test_requests.create', 'clipboard', 'Test request'], ['locations.index', 'map-pin', 'Locations']],
-        'reservoir'  => [['wireline.dashboard', 'git-branch', 'Wire Line surveys', 'p', 'wl'], ['mpfm_tests.trending_dashboard', 'trending-up', 'Analytics'], ['locations.index', 'map-pin', 'Locations']],
+        'production' => [['mpfm_tests.trending_dashboard', 'trending-up', 'Analytics', 'p'], ['well_testing.create', 'clipboard', 'Test request'], ['oil_fields.index', 'map-pin', 'Oil Fields']],
+        'reservoir'  => [['wireline.dashboard', 'git-branch', 'Wire Line surveys', 'p', 'wl'], ['mpfm_tests.trending_dashboard', 'trending-up', 'Analytics'], ['oil_fields.index', 'map-pin', 'Oil Fields']],
         'operator'   => [['upload.form', 'upload', 'Upload MPFM log', 'p'], ['tv_tests.create', 'plus-square', 'New test run'], ['tv_test_requests.index', 'clipboard', 'Test requests']],
     ][$persona];
     $views = ['admin' => 'Admin', 'manager' => 'Manager', 'supervisor' => 'Supervisor', 'production' => 'Production', 'reservoir' => 'Reservoir', 'operator' => 'Operator'];

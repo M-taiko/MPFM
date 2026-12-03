@@ -22,7 +22,7 @@ class StoreOilStringRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'tower_id' => 'required|exists:towers,id',
+            'tower_id' => ['required', \Illuminate\Validation\Rule::exists('towers', 'id')->whereNull('deleted_at')],
             'name' => 'required|string|max:255',
             'code' => 'required|string|max:255|unique:oil_strings,code',
             'string_number' => 'nullable|integer|min:1|max:99',
@@ -31,4 +31,3 @@ class StoreOilStringRequest extends FormRequest
         ];
     }
 }
-

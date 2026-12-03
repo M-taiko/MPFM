@@ -9,7 +9,7 @@
 <div class="card">
     <div class="card-header">
         <h5 class="card-title mb-0">
-            <i class="fe fe-book mr-2"></i> SLA Audit Trail
+            <i class="fe fe-book me-2"></i> SLA Audit Trail
         </h5>
     </div>
     <div class="card-body">
@@ -18,7 +18,7 @@
             <div class="timeline-item">
                 <div class="timeline-marker bg-info"></div>
                 <div class="timeline-content">
-                    <h6 class="font-weight-bold">SLA Set</h6>
+                    <h6 class="fw-bold">SLA Set</h6>
                     <p class="text-muted mb-1">
                         <small>{{ $slaHistory->created_at->format('d M Y, h:i A') }}</small>
                     </p>
@@ -36,7 +36,7 @@
                 <div class="timeline-item">
                     <div class="timeline-marker bg-warning"></div>
                     <div class="timeline-content">
-                        <h6 class="font-weight-bold text-warning">Overdue Detected</h6>
+                        <h6 class="fw-bold text-warning">Overdue Detected</h6>
                         <p class="text-muted mb-1">
                             <small>{{ $slaHistory->overdue_detected_at->format('d M Y, h:i A') }}</small>
                         </p>
@@ -56,7 +56,7 @@
                 <div class="timeline-item">
                     <div class="timeline-marker bg-primary"></div>
                     <div class="timeline-content">
-                        <h6 class="font-weight-bold">Notification Sent</h6>
+                        <h6 class="fw-bold">Notification Sent</h6>
                         <p class="text-muted mb-1">
                             <small>{{ $slaHistory->notification_sent_at->format('d M Y, h:i A') }}</small>
                         </p>
@@ -74,7 +74,7 @@
                 <div class="timeline-item">
                     <div class="timeline-marker {{ $slaHistory->escalation_level >= 3 ? 'bg-danger' : 'bg-warning' }}"></div>
                     <div class="timeline-content">
-                        <h6 class="font-weight-bold">{{ $slaHistory->getEscalationLabel() }}</h6>
+                        <h6 class="fw-bold">{{ $slaHistory->getEscalationLabel() }}</h6>
                         <p class="text-muted mb-0">
                             <small>Level {{ $slaHistory->escalation_level }} - Task requires immediate attention</small>
                         </p>
@@ -87,7 +87,7 @@
                 <div class="timeline-item">
                     <div class="timeline-marker bg-success"></div>
                     <div class="timeline-content">
-                        <h6 class="font-weight-bold text-success">Resolved</h6>
+                        <h6 class="fw-bold text-success">Resolved</h6>
                         <p class="text-muted mb-1">
                             <small>{{ $slaHistory->resolution_at->format('d M Y, h:i A') }}</small>
                         </p>
@@ -102,7 +102,7 @@
 </div>
 @else
 <div class="alert alert-info">
-    <i class="fe fe-info mr-2"></i> No SLA history available yet
+    <i class="fe fe-info me-2"></i> No SLA history available yet
 </div>
 @endif
 
@@ -138,7 +138,7 @@
 }
 
 .timeline-content {
-    background: #f8f9fa;
+    background: var(--bs-tertiary-bg);
     padding: 12px;
     border-radius: 4px;
     border-left: 3px solid #e3e6f0;

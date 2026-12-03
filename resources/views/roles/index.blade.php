@@ -92,7 +92,7 @@
                 <div class="ft">
                     <a class="lnk" href="{{ route('roles.edit', $r->id) }}"><i class="fe fe-edit"></i> Edit</a>
                     @unless($r->name === 'admin')
-                        <form method="POST" action="{{ route('roles.destroy', $r->id) }}" onsubmit="return confirm('Delete the role {{ addslashes(RS::label($r->name)) }}?{{ $r->users->count() ? ' '.$r->users->count().' user(s) will lose it.' : '' }}')">@csrf @method('DELETE')<button class="lnk d" type="submit"><i class="fe fe-trash-2"></i> Delete</button></form>
+                        <form method="POST" action="{{ route('roles.destroy', $r->id) }}" data-confirm="Delete the role {{ (RS::label($r->name)) }}?{{ $r->users->count() ? ' '.$r->users->count().' user(s) will lose it.' : '' }}">@csrf @method('DELETE')<button class="lnk d" type="submit"><i class="fe fe-trash-2"></i> Delete</button></form>
                     @endunless
                 </div>
             </div>

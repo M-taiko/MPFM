@@ -3,11 +3,11 @@
 namespace App\Models;
 
 use App\Enums\TaskState;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 /**
  * PlanTask Model
@@ -78,7 +78,7 @@ class PlanTask extends Model
         'completed_at' => 'datetime',
         'is_recurring' => 'boolean',
         'overdue_flag' => 'boolean',
-        'state' => \App\Enums\TaskState::class,
+        'state' => TaskState::class,
     ];
 
     protected $appends = [
@@ -167,11 +167,11 @@ class PlanTask extends Model
     {
         return $this->belongsToMany(
             User::class,
-            'task_operators',
+            'legacy_plan_task_operators',
             'task_id',
             'user_id'
         )->withPivot('assigned_at', 'is_primary')
-         ->withTimestamps();
+            ->withTimestamps();
     }
 
     /**
@@ -197,7 +197,7 @@ class PlanTask extends Model
      */
     public function isAssignedTo($userId): bool
     {
-        return $this->operators()->where('user_id', $userId)->exists();
+        return (int) $this->assigned_operator_id === (int) $userId || $this->operators()->where('user_id', $userId)->exists();
     }
 
     /**
@@ -221,7 +221,7 @@ class PlanTask extends Model
      */
     public function getTaskIdentifierAttribute(): string
     {
-        return $this->well_number ?? ('Task #' . $this->sno);
+        return $this->well_number ?? ('Task #'.$this->sno);
     }
 
     /**
@@ -292,6 +292,7 @@ class PlanTask extends Model
         }
 
         $hoursRemaining = now()->diffInMinutes($this->expected_completion_at) / 60;
+
         return $hoursRemaining;
     }
 
@@ -313,11 +314,11 @@ class PlanTask extends Model
         $daysOverdue = intdiv($hoursOverdue, 24);
 
         if ($daysOverdue > 0) {
-            return $daysOverdue . 'd ' . ($hoursOverdue % 24) . 'h overdue';
+            return $daysOverdue.'d '.($hoursOverdue % 24).'h overdue';
         } elseif ($hoursOverdue > 0) {
-            return $hoursOverdue . 'h overdue';
+            return $hoursOverdue.'h overdue';
         } else {
-            return $minutesOverdue . 'm overdue';
+            return $minutesOverdue.'m overdue';
         }
     }
 
@@ -372,7 +373,7 @@ class PlanTask extends Model
     {
         return $query->whereBetween('scheduled_date', [
             today()->startOfWeek(),
-            today()->endOfWeek()
+            today()->endOfWeek(),
         ]);
     }
 

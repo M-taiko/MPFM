@@ -26,7 +26,7 @@
 .success-banner p  { color: rgba(255,255,255,.72); margin: 0; font-size: .88rem; }
 
 .res-card {
-    background: #fff; border-radius: 18px; border: 1px solid #e8edf2;
+    background: var(--bs-secondary-bg); border-radius: 18px; border: 1px solid #e8edf2;
     box-shadow: 0 2px 10px rgba(0,0,0,.05); overflow: hidden; margin-bottom: 1.5rem;
 }
 .res-card-head {
@@ -38,21 +38,21 @@
     display: flex; align-items: center; justify-content: center; font-size: .85rem;
     background: var(--dept-bg); color: var(--dept-color);
 }
-.res-card-head h5 { margin: 0; font-size: .95rem; font-weight: 700; color: #1e293b; }
+.res-card-head h5 { margin: 0; font-size: .95rem; font-weight: 700; color: var(--bs-body-color); }
 .res-card-body    { padding: 1.5rem; }
 
 .data-grid {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem;
 }
 .data-item {
-    background: #f8fafc; border-radius: 12px; padding: .9rem 1rem;
+    background: var(--bs-tertiary-bg); border-radius: 12px; padding: .9rem 1rem;
     border: 1px solid #f1f5f9;
 }
 .data-item .di-lbl {
     font-size: .68rem; font-weight: 700; color: #9ca3af;
     text-transform: uppercase; letter-spacing: .4px; margin-bottom: .3rem;
 }
-.data-item .di-val { font-size: .9rem; font-weight: 600; color: #1e293b; }
+.data-item .di-val { font-size: .9rem; font-weight: 600; color: var(--bs-body-color); }
 
 .action-row { display: flex; gap: .75rem; flex-wrap: wrap; }
 .btn-action {
@@ -65,8 +65,8 @@
     box-shadow: 0 4px 12px color-mix(in srgb, var(--dept-color) 30%, transparent);
 }
 .btn-primary-action:hover { color: #fff; opacity: .9; transform: translateY(-1px); }
-.btn-secondary-action { background: #f8fafc; color: #64748b; border: 1.5px solid #e2e8f0; }
-.btn-secondary-action:hover { background: #f1f5f9; color: #374151; }
+.btn-secondary-action { background: var(--bs-tertiary-bg); color: #64748b; border: 1.5px solid #e2e8f0; }
+.btn-secondary-action:hover { background: var(--bs-tertiary-bg); color: #374151; }
 </style>
 @endpush
 
@@ -143,7 +143,7 @@
             </div>
 
             @if($taskData->completion_notes)
-            <div style="margin-top:1rem; padding:1rem; background:#f8fafc; border-radius:12px; border:1px solid #f1f5f9;">
+            <div style="margin-top:1rem; padding:1rem; background:var(--bs-tertiary-bg); border-radius:12px; border:1px solid #f1f5f9;">
                 <div style="font-size:.7rem;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:.4px;margin-bottom:.4rem;">Notes</div>
                 <div style="font-size:.88rem;color:#374151;">{{ $taskData->completion_notes }}</div>
             </div>

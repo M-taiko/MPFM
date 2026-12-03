@@ -2,20 +2,22 @@
 
 namespace App\Providers;
 
-use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
-use Illuminate\Support\Facades\Gate;
-use App\Models\WellStringRequirement;
 use App\Domains\Task\Models\Task;
+use App\Models\MPFMTest;
 use App\Models\TestVessel;
 use App\Models\TestVesselTest;
 use App\Models\TVTestRequest;
-use App\Policies\WellStringRequirementPolicy;
-use App\Policies\TaskStatePolicy;
+use App\Models\WellStringRequirement;
+use App\Models\WellTest;
+use App\Policies\MPFMTestPolicy;
 use App\Policies\TaskPolicy;
-use App\Policies\AdminPolicy;
 use App\Policies\TestVesselPolicy;
 use App\Policies\TestVesselTestPolicy;
 use App\Policies\TVTestRequestPolicy;
+use App\Policies\WellStringRequirementPolicy;
+use App\Policies\WellTestPolicy;
+use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
+use Illuminate\Support\Facades\Gate;
 
 class AuthServiceProvider extends ServiceProvider
 {
@@ -25,6 +27,9 @@ class AuthServiceProvider extends ServiceProvider
      * @var array<class-string, class-string>
      */
     protected $policies = [
+        \App\Domains\MPFM\Models\MPFMTest::class => MPFMTestPolicy::class,
+        WellTest::class => WellTestPolicy::class,
+        MPFMTest::class => MPFMTestPolicy::class,
         WellStringRequirement::class => WellStringRequirementPolicy::class,
         Task::class => TaskPolicy::class,
         TestVessel::class => TestVesselPolicy::class,

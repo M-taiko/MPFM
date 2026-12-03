@@ -80,8 +80,8 @@
 
 /* water cut slider */
 .tvf input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:8px; border-radius:50px; background:linear-gradient(90deg,#f59e0b,#0ea5e9); outline:none; margin-top:12px; }
-.tvf input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:20px; height:20px; border-radius:50%; background:#fff; border:3px solid var(--cyan); box-shadow:0 0 12px rgba(34,211,238,.6); cursor:pointer; }
-.tvf input[type=range]::-moz-range-thumb { width:16px; height:16px; border-radius:50%; background:#fff; border:3px solid var(--cyan); cursor:pointer; }
+.tvf input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:20px; height:20px; border-radius:50%; background:var(--bs-secondary-bg); border:3px solid var(--cyan); box-shadow:0 0 12px rgba(34,211,238,.6); cursor:pointer; }
+.tvf input[type=range]::-moz-range-thumb { width:16px; height:16px; border-radius:50%; background:var(--bs-secondary-bg); border:3px solid var(--cyan); cursor:pointer; }
 .tvf .rl { display:flex; justify-content:space-between; font-size:10.5px; color:var(--mute); margin-top:4px; }
 
 .tvf .bar { display:flex; gap:12px; flex-wrap:wrap; align-items:center; padding:18px 22px; border-radius:22px; border:1px solid var(--line); background:rgba(255,255,255,.04); }

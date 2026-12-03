@@ -45,7 +45,7 @@
 	
 
 	//Activate bootstrip tooltips
-	$("[data-toggle='tooltip']").tooltip();
+	window.AppUI?.enhance(document);
 	
 	
 	// ______________Active Class

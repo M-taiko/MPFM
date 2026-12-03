@@ -3,35 +3,13 @@
 namespace App\Domains\MPFM\Models;
 
 use App\Models\Department;
-use App\Models\User;
 use App\Models\WellTest;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
-class MPFMTest extends Model
+class MPFMTest extends \App\Models\MPFMTest
 {
-    use SoftDeletes;
-
     protected $table = 'mpfm_tests';
-
-    protected $fillable = [
-        'well_test_id',
-        'department_id',
-        'test_date',
-        'test_duration_minutes',
-        'workflow_config',
-        'is_active',
-        'processing_status',
-        'processing_errors',
-    ];
-
-    protected $casts = [
-        'test_date' => 'datetime',
-        'workflow_config' => 'json',
-        'processing_errors' => 'json',
-    ];
 
     /**
      * Relationships

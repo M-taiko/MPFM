@@ -38,7 +38,7 @@
                             <li>{{ $error }}</li>
                         @endforeach
                     </ul>
-                    <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
                 @endif
 
@@ -54,7 +54,7 @@
                             <div class="col-md-6">
                                 <div class="form-group mb-0">
                                     <label for="department_id" class="form-label" style="font-weight: 600;">
-                                        القسم <span class="badge badge-danger">مطلوب</span>
+                                        القسم <span class="badge text-bg-danger">مطلوب</span>
                                     </label>
                                     <select class="form-control form-control-lg @error('department_id') is-invalid @enderror"
                                             id="department_id"
@@ -78,7 +78,7 @@
                             <div class="col-md-3">
                                 <div class="form-group mb-0">
                                     <label for="sno" class="form-label" style="font-weight: 600;">
-                                        التسلسل <span class="badge badge-danger">مطلوب</span>
+                                        التسلسل <span class="badge text-bg-danger">مطلوب</span>
                                     </label>
                                     <input type="number"
                                            class="form-control form-control-lg @error('sno') is-invalid @enderror"
@@ -133,7 +133,7 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="well_number" class="form-label" style="font-weight: 600;">
-                                        البئر <span class="badge badge-danger">مطلوب</span>
+                                        البئر <span class="badge text-bg-danger">مطلوب</span>
                                     </label>
                                     <select class="form-control @error('well_number') is-invalid @enderror"
                                             id="well_number"
@@ -159,7 +159,7 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="string_number" class="form-label" style="font-weight: 600;">
-                                        الخيط <span class="badge badge-danger">مطلوب</span>
+                                        الخيط <span class="badge text-bg-danger">مطلوب</span>
                                     </label>
                                     <select class="form-control @error('string_number') is-invalid @enderror"
                                             id="string_number"
@@ -447,7 +447,7 @@ $(document).ready(function() {
 
                 if (requiredFields.includes(fieldId)) {
                     if (!label.find('.badge').length) {
-                        label.append('<span class="badge badge-danger">مطلوب</span>');
+                        label.append('<span class="badge text-bg-danger">مطلوب</span>');
                     }
                     field.find('input, select, textarea').prop('required', true);
                 } else {

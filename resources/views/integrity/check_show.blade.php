@@ -45,7 +45,7 @@
             <button class="btn2 p" id="copyBtn" type="button"><i class="fe fe-copy"></i> Copy report</button>
             <button class="btn2" type="button" onclick="window.print()"><i class="fe fe-printer"></i> Print</button>
             @if($canDelete)
-            <form method="POST" action="{{ route('integrity.checks.destroy', $check) }}" style="display:inline" onsubmit="return confirm('Delete this check?')">@csrf @method('DELETE')<button class="btn2"><i class="fe fe-trash-2"></i> Delete</button></form>
+            <form method="POST" action="{{ route('integrity.checks.destroy', $check) }}" style="display:inline" data-confirm="Delete this check?">@csrf @method('DELETE')<button class="btn2"><i class="fe fe-trash-2"></i> Delete</button></form>
             @endif
         </div>
     </div>

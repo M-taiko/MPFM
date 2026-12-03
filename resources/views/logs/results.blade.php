@@ -74,16 +74,18 @@
     $nRows = count($parsed_data['test_data']['rows'] ?? []);
     $tUnit = '°C';
     foreach ($cols as $c) { if (stripos($c, 'temp') !== false && preg_match('/\[(.*?)\]/', $c, $mm)) { $tUnit = $mm[1]; break; } }
+    $tUnit = $A['units']['temperature'] ?? $tUnit;
     $nice = function ($v) { $v = max(($v ?? 0) * 1.25, 1); $mag = 10 ** floor(log10($v)); foreach ([1, 2, 2.5, 5, 10] as $s) { if ($v <= $s * $mag) return $s * $mag; } return 10 * $mag; };
     $pScale = $nice($pMax ?? $pAvg); $tScale = $nice($tMax ?? $tAvg);
-    $gasF = $gvf !== null ? min(max($gvf, 0), 100) / 100 : 0;
-    $waterF = (1 - $gasF) * (min(max($wlr ?? $bsw ?? 0, 0), 100) / 100);
-    $oilF = max(1 - $gasF - $waterF, 0);
+    $gasF = $gvf !== null ? min(max($gvf, 0), 100) / 100 : null;
+    $waterF = null; // No validated matching-condition oil/water phase volumes.
+    $oilF = null;
     $start = $summary['start_time'] ?? null; $end = $summary['end_time'] ?? null;
     $mins = ($start && $end) ? (int) round(abs($end->diffInMinutes($start))) : null;
     $hasTask = (isset($task_id) && $task_id) || (isset($new_task_id) && $new_task_id);
     $safety = $A['safety_issues'] ?? [];
     $sfCards = [];
+    $qualityIssues = $safety['quality_issues'] ?? [];
     foreach (['voltage_issues' => ['Voltage issues', 'V', 'fe-zap'], 'pressure_issues' => ['Pressure issues', 'psi', 'fe-activity'], 'temperature_issues' => ['Temperature issues', '', 'fe-thermometer']] as $k => [$lbl, $un, $ic]) {
         $items = $safety[$k] ?? [];
         if (count($items)) {
@@ -98,7 +100,7 @@
     $info = [['Client', $summary['client'] ?? null], ['Field', $summary['field'] ?? null], ['Well', $summary['well'] ?? null], ['Wellhead tower', $summary['wellhead_tower'] ?? null], ['Wellhead string', $summary['wellhead_string'] ?? null], ['Operator', $summary['operator'] ?? null], ['Test date', $summary['test_date'] ?? null], ['Test type', $summary['test_type'] ?? null], ['Choke size', $summary['choke_size'] ?? null], ['Upstream choke', $summary['upstream_choke'] ?? null], ['Downstream choke', $summary['downstream_choke'] ?? null], ['Start', $start ? $start->format('Y-m-d H:i') : null], ['End', $end ? $end->format('Y-m-d H:i') : null]];
 @endphp
 
-<div class="ofp" id="ofp">
+<div class="ofp" id="ofp">@if(count($qualityIssues))<div class="panel"><h3>Readings requiring review</h3><p>Recorded signs and values are preserved. Up to 200 example flags are shown; confirm the source before submitting.</p>@foreach($A['quality_flag_counts']??[] as $key=>$count)<p>{{ str_replace('_',' ',$key) }}: {{ $count }} flagged reading(s)</p>@endforeach</div>@endif
     <div class="bgl"><div class="orb o1"></div><div class="orb o2"></div></div>
 
     {{-- HERO --}}
@@ -171,9 +173,9 @@
                     <text x="100" y="118" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="2" fill="#9fb0cf">GAS (GVF)</text>
                 </svg>
                 <div class="lgd" style="min-width:150px">
-                    <div><b style="background:#22d3ee"></b> Gas <strong>{{ $f($gasF * 100, 1) }}%</strong></div>
-                    <div><b style="background:#fbbf24"></b> Oil <strong>{{ $f($oilF * 100, 1) }}%</strong></div>
-                    <div><b style="background:#38bdf8"></b> Water <strong>{{ $f($waterF * 100, 1) }}%</strong></div>
+                    <div><b style="background:#22d3ee"></b> Gas <strong>{{ $gasF === null ? 'Unavailable' : $f($gasF * 100, 1).'%' }}</strong></div>
+                    <div><b style="background:#fbbf24"></b> Oil <strong>{{ $oilF === null ? 'Unavailable' : $f($oilF * 100, 1).'%' }}</strong></div>
+                    <div><b style="background:#38bdf8"></b> Water <strong>{{ $waterF === null ? 'Unavailable' : $f($waterF * 100, 1).'%' }}</strong></div>
                 </div>
             </div>
             <div class="rng">
@@ -292,7 +294,7 @@
 @endsection
 
 @section('js')
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ asset('assets/vendor/chart-modern.umd.js') }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
 <script>

@@ -59,6 +59,13 @@ class DepartmentUserController extends Controller
     /**
      * Display users for a department
      */
+    public function show(Department $department, User $user)
+    {
+        $this->checkDepartmentAccess($department);
+        abort_unless($user->department_id === $department->id, 404);
+        return view('departments.users.show', compact('department', 'user'));
+    }
+
     public function index(Department $department)
     {
         $this->checkDepartmentAccess($department);

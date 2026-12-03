@@ -2,26 +2,36 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\User;
+use App\Enums\TaskState;
+use App\Models\Department;
 use App\Models\MonthlyPlan;
 use App\Models\PlanTask;
-use App\Models\Department;
-use App\Enums\TaskState;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
 
 class DepartmentWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
     protected $jobOfficer;
+
     protected $surveillanceSupervisor;
+
     protected $mpfmDepartmentManager;
+
     protected $wirelineDepartmentManager;
+
     protected $mpfmOperator;
+
     protected $wirelineOperator;
+
     protected $mpfmDept;
+
     protected $wirelineDept;
+
     protected $plan;
 
     /**
@@ -130,12 +140,12 @@ class DepartmentWorkflowTest extends TestCase
         ];
 
         foreach ($permissions as $permission) {
-            \Spatie\Permission\Models\Permission::firstOrCreate(['name' => $permission]);
+            Permission::firstOrCreate(['name' => $permission]);
         }
 
         // Create roles
         $roles = [
-            'admin' => \Spatie\Permission\Models\Permission::all(),
+            'admin' => Permission::all(),
             'job_officer' => ['view_well_tests'],
             'surveillance_supervisor' => ['view_well_tests', 'view_all_departments'],
             'department_manager' => ['view_department_tasks', 'assign_operators', 'review_department_work'],
@@ -144,11 +154,11 @@ class DepartmentWorkflowTest extends TestCase
         ];
 
         foreach ($roles as $roleName => $perms) {
-            $role = \Spatie\Permission\Models\Role::firstOrCreate(['name' => $roleName]);
+            $role = Role::firstOrCreate(['name' => $roleName]);
             if ($roleName !== 'admin') {
                 $permissionIds = [];
                 foreach ($perms as $permName) {
-                    $permissionIds[] = \Spatie\Permission\Models\Permission::firstOrCreate(['name' => $permName])->id;
+                    $permissionIds[] = Permission::firstOrCreate(['name' => $permName])->id;
                 }
                 $role->syncPermissions($permissionIds);
             }
@@ -235,11 +245,11 @@ class DepartmentWorkflowTest extends TestCase
         ]);
 
         // MPFM manager assigns MPFM operator
-        $task->assignedOperators()->attach($this->mpfmOperator->id, ['is_primary' => true]);
+        $task->operators()->attach($this->mpfmOperator->id, ['is_primary' => true]);
         $task->update(['assigned_operator_id' => $this->mpfmOperator->id]);
 
         $this->assertTrue(
-            $task->assignedOperators()->where('user_id', $this->mpfmOperator->id)->exists()
+            $task->operators()->where('user_id', $this->mpfmOperator->id)->exists()
         );
     }
 
@@ -263,7 +273,7 @@ class DepartmentWorkflowTest extends TestCase
 
         // Check if they can view Wireline task (should not be able to)
         $this->assertFalse(
-            $this->mpfmDepartmentManager->can('assignToOperator', $task)
+            $this->mpfmDepartmentManager->can('assignToOperator', [$task, $this->wirelineOperator])
         );
     }
 
@@ -310,7 +320,7 @@ class DepartmentWorkflowTest extends TestCase
             'well_full_name' => 'MPFM-01/1',
             'state' => TaskState::IN_PROGRESS,
         ]);
-        $assignedTask->assignedOperators()->attach($this->mpfmOperator->id, ['is_primary' => true]);
+        $assignedTask->operators()->attach($this->mpfmOperator->id, ['is_primary' => true]);
 
         // Create task NOT assigned to MPFM operator
         $unassignedTask = PlanTask::create([
@@ -346,7 +356,7 @@ class DepartmentWorkflowTest extends TestCase
                 'sno' => $i,
                 'well_number' => $wellNumber,
                 'string_number' => '1',
-                'well_full_name' => $wellNumber . '/1',
+                'well_full_name' => $wellNumber.'/1',
                 'state' => $i <= 5 ? TaskState::COMPLETED : TaskState::IN_PROGRESS,
                 'completion_status' => $i <= 5 ? 'completed' : 'in_progress',
             ]);
@@ -444,11 +454,11 @@ class DepartmentWorkflowTest extends TestCase
         ]);
 
         // Assign multiple operators
-        $task->assignedOperators()->attach([
+        $task->operators()->attach([
             $this->mpfmOperator->id => ['is_primary' => true],
             $operator2->id => ['is_primary' => false],
         ]);
 
-        $this->assertCount(2, $task->assignedOperators);
+        $this->assertCount(2, $task->operators);
     }
 }

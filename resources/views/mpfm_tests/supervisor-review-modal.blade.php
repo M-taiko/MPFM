@@ -4,17 +4,15 @@
         <div class="modal-content">
             <div class="modal-header bg-primary text-white">
                 <h5 class="modal-title" id="supervisorReviewModalLabel">
-                    <i class="fe fe-check-square mr-2"></i>Supervisor Review Decision
+                    <i class="fe fe-check-square me-2"></i>Supervisor Review Decision
                 </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
             <div class="modal-body">
                 <!-- Test Summary Section -->
                 <div class="alert alert-info" role="alert">
-                    <h6 class="alert-heading"><i class="fe fe-info mr-2"></i>Test Information</h6>
+                    <h6 class="alert-heading"><i class="fe fe-info me-2"></i>Test Information</h6>
                     <div class="row">
                         <div class="col-md-6">
                             <p class="mb-2"><strong>Test Date:</strong> {{ $mpfmTest->test_date->format('Y-m-d') }}</p>
@@ -25,7 +23,7 @@
                             <p class="mb-2"><strong>Tower:</strong> {{ $mpfmTest->tower->name ?? 'N/A' }}</p>
                             <p class="mb-2"><strong>Oil String:</strong> {{ $mpfmTest->oilString->name ?? 'N/A' }}</p>
                             <p class="mb-2"><strong>Status:</strong>
-                                <span class="badge badge-info">{{ ucfirst($mpfmTest->status) }}</span>
+                                <span class="badge text-bg-info">{{ ucfirst($mpfmTest->status) }}</span>
                             </p>
                         </div>
                     </div>
@@ -33,8 +31,8 @@
 
                 <!-- Key Metrics -->
                 <div class="card mb-3">
-                    <div class="card-header bg-light">
-                        <h6 class="mb-0"><i class="fe fe-bar-chart-2 mr-2"></i>Key Metrics</h6>
+                    <div class="card-header bg-body-tertiary">
+                        <h6 class="mb-0"><i class="fe fe-bar-chart-2 me-2"></i>Key Metrics</h6>
                     </div>
                     <div class="card-body">
                         <div class="row">
@@ -70,36 +68,36 @@
 
                 <!-- Review Notes -->
                 <div class="form-group">
-                    <label for="supervisorRemarks"><i class="fe fe-edit mr-2"></i>Review Remarks (Optional)</label>
+                    <label for="supervisorRemarks"><i class="fe fe-edit me-2"></i>Review Remarks (Optional)</label>
                     <textarea class="form-control" id="supervisorRemarks" name="supervisor_remarks" rows="3" placeholder="Enter your remarks about this test..."></textarea>
                     <small class="form-text text-muted">Provide any additional feedback or observations about the test data.</small>
                 </div>
 
                 <!-- Decision Options -->
                 <div class="alert alert-warning" role="alert">
-                    <h6 class="alert-heading"><i class="fe fe-alert-circle mr-2"></i>Make a Decision</h6>
+                    <h6 class="alert-heading"><i class="fe fe-alert-circle me-2"></i>Make a Decision</h6>
                     <p class="mb-0">Select one of the following actions:</p>
                 </div>
             </div>
 
-            <div class="modal-footer bg-light">
+            <div class="modal-footer bg-body-tertiary">
                 <!-- Reject Button -->
-                <button type="button" class="btn btn-danger" data-toggle="collapse" data-target="#rejectReasonCollapse">
-                    <i class="fe fe-x-circle mr-2"></i>Reject Test
+                <button type="button" class="btn btn-danger" data-bs-toggle="collapse" data-bs-target="#rejectReasonCollapse">
+                    <i class="fe fe-x-circle me-2"></i>Reject Test
                 </button>
 
                 <!-- Re-test Button -->
-                <button type="button" class="btn btn-warning" data-toggle="collapse" data-target="#retestReasonCollapse">
-                    <i class="fe fe-repeat-2 mr-2"></i>Request Re-test
+                <button type="button" class="btn btn-warning" data-bs-toggle="collapse" data-bs-target="#retestReasonCollapse">
+                    <i class="fe fe-repeat-2 me-2"></i>Request Re-test
                 </button>
 
                 <!-- Approve Button -->
                 <button type="button" class="btn btn-success" id="approveTestBtn">
-                    <i class="fe fe-check-circle mr-2"></i>Approve Test
+                    <i class="fe fe-check-circle me-2"></i>Approve Test
                 </button>
 
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">
-                    <i class="fe fe-x mr-2"></i>Close
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fe fe-x me-2"></i>Close
                 </button>
             </div>
         </div>
@@ -112,11 +110,9 @@
         <div class="modal-content">
             <div class="modal-header bg-danger text-white">
                 <h5 class="modal-title" id="rejectReasonModalLabel">
-                    <i class="fe fe-alert-circle mr-2"></i>Reject Test
+                    <i class="fe fe-alert-circle me-2"></i>Reject Test
                 </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
             <form id="rejectTestForm" method="POST">
@@ -144,9 +140,9 @@
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-danger">
-                        <i class="fe fe-send mr-2"></i>Reject & Notify Operator
+                        <i class="fe fe-send me-2"></i>Reject & Notify Operator
                     </button>
                 </div>
             </form>
@@ -158,20 +154,18 @@
 <div class="modal fade" id="retestRequestModal" tabindex="-1" role="dialog" aria-labelledby="retestRequestModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
-            <div class="modal-header bg-warning text-dark">
+            <div class="modal-header bg-warning text-body-emphasis">
                 <h5 class="modal-title" id="retestRequestModalLabel">
-                    <i class="fe fe-repeat-2 mr-2"></i>Request Re-test
+                    <i class="fe fe-repeat-2 me-2"></i>Request Re-test
                 </h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
             <form id="retestRequestForm" method="POST">
                 @csrf
                 <div class="modal-body">
                     <div class="alert alert-info" role="alert">
-                        <i class="fe fe-info mr-2"></i>
+                        <i class="fe fe-info me-2"></i>
                         <strong>This action will create a new task for the operator to perform a new test.</strong>
                         <br>The test data will be retained for reference, but a fresh test will be required.
                     </div>
@@ -213,9 +207,9 @@
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-warning">
-                        <i class="fe fe-send mr-2"></i>Create Re-test Task
+                        <i class="fe fe-send me-2"></i>Create Re-test Task
                     </button>
                 </div>
             </form>
@@ -229,37 +223,35 @@
         <div class="modal-content">
             <div class="modal-header bg-success text-white">
                 <h5 class="modal-title" id="approveConfirmModalLabel">
-                    <i class="fe fe-check-circle mr-2"></i>Confirm Approval
+                    <i class="fe fe-check-circle me-2"></i>Confirm Approval
                 </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
             <form id="approveTestForm" method="POST">
                 @csrf
                 <div class="modal-body">
                     <div class="alert alert-success" role="alert">
-                        <i class="fe fe-check-square mr-2"></i>
+                        <i class="fe fe-check-square me-2"></i>
                         <strong>You are about to approve this MPFM test.</strong>
                     </div>
 
                     <p><strong>The following will happen:</strong></p>
                     <ul class="list-unstyled">
                         <li id="approvalStepDept" style="display: none;">
-                            <i class="fe fe-arrow-right mr-2 text-info"></i>
+                            <i class="fe fe-arrow-right me-2 text-info"></i>
                             <span class="text-info">Test status will be updated to "Approved by Department"</span>
                         </li>
                         <li id="approvalStepSurv" style="display: none;">
-                            <i class="fe fe-arrow-right mr-2 text-success"></i>
+                            <i class="fe fe-arrow-right me-2 text-success"></i>
                             <span class="text-success">Test will be forwarded to Surveillance Supervisor</span>
                         </li>
                         <li id="approvalStepJob" style="display: none;">
-                            <i class="fe fe-arrow-right mr-2 text-success"></i>
+                            <i class="fe fe-arrow-right me-2 text-success"></i>
                             <span class="text-success">Test will be automatically forwarded to Job Officer</span>
                         </li>
                         <li>
-                            <i class="fe fe-mail mr-2 text-primary"></i>
+                            <i class="fe fe-mail me-2 text-primary"></i>
                             <span class="text-primary">Relevant users will be notified via email</span>
                         </li>
                     </ul>
@@ -271,9 +263,9 @@
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-success">
-                        <i class="fe fe-check mr-2"></i>Confirm Approval
+                        <i class="fe fe-check me-2"></i>Confirm Approval
                     </button>
                 </div>
             </form>
@@ -304,7 +296,7 @@
 
     .form-group label {
         font-weight: 600;
-        color: #333;
+        color: var(--bs-body-color);
         margin-bottom: 0.5rem;
     }
 
@@ -372,7 +364,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // Handle Reject button click
-    document.querySelector('[data-toggle="collapse"][data-target="#rejectReasonCollapse"]')?.addEventListener('click', function() {
+    document.querySelector('[data-bs-toggle="collapse"][data-bs-target="#rejectReasonCollapse"]')?.addEventListener('click', function() {
         const testId = {{ $mpfmTest->id }};
         document.getElementById('rejectTestForm').action = `/mpfm-tests/${testId}/reject`;
         const rejectModal = new bootstrap.Modal(document.getElementById('rejectReasonModal'));
@@ -380,7 +372,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // Handle Re-test button click
-    document.querySelector('[data-toggle="collapse"][data-target="#retestReasonCollapse"]')?.addEventListener('click', function() {
+    document.querySelector('[data-bs-toggle="collapse"][data-bs-target="#retestReasonCollapse"]')?.addEventListener('click', function() {
         const testId = {{ $mpfmTest->id }};
         document.getElementById('retestRequestForm').action = `/mpfm-tests/${testId}/request-retest`;
         const retestModal = new bootstrap.Modal(document.getElementById('retestRequestModal'));

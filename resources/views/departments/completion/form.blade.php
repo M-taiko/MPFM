@@ -27,17 +27,17 @@
 
 /* Task info strip */
 .task-strip {
-    background: #fff; border-radius: 16px; border: 1px solid #e8edf2;
+    background: var(--bs-secondary-bg); border-radius: 16px; border: 1px solid #e8edf2;
     box-shadow: 0 2px 10px rgba(0,0,0,.05); padding: 1.25rem 1.5rem;
     display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
     gap: 1rem; margin-bottom: 1.5rem;
 }
 .ts-item .ts-lbl { font-size: .68rem; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: .4px; margin-bottom: .2rem; }
-.ts-item .ts-val { font-size: .88rem; font-weight: 600; color: #1e293b; }
+.ts-item .ts-val { font-size: .88rem; font-weight: 600; color: var(--bs-body-color); }
 
 /* Form card */
 .comp-card {
-    background: #fff; border-radius: 18px; border: 1px solid #e8edf2;
+    background: var(--bs-secondary-bg); border-radius: 18px; border: 1px solid #e8edf2;
     box-shadow: 0 2px 12px rgba(0,0,0,.06); overflow: hidden; margin-bottom: 1.5rem;
 }
 .comp-card-head {
@@ -49,7 +49,7 @@
     display: flex; align-items: center; justify-content: center; font-size: .85rem;
     background: var(--dept-bg); color: var(--dept-color);
 }
-.comp-card-head h5 { margin: 0; font-size: .93rem; font-weight: 700; color: #1e293b; }
+.comp-card-head h5 { margin: 0; font-size: .93rem; font-weight: 700; color: var(--bs-body-color); }
 .comp-card-head p  { margin: 0; font-size: .75rem; color: #94a3b8; }
 .comp-card-body    { padding: 1.5rem; }
 
@@ -69,8 +69,8 @@
 
 .modern-input, .modern-select, .modern-textarea {
     border: 1.5px solid #e2e8f0; border-radius: 11px;
-    padding: .65rem .95rem; font-size: .88rem; color: #1e293b;
-    background: #fff; outline: none; width: 100%; transition: all .2s;
+    padding: .65rem .95rem; font-size: .88rem; color: var(--bs-body-color);
+    background: var(--bs-secondary-bg); outline: none; width: 100%; transition: all .2s;
 }
 .modern-input:focus, .modern-select:focus, .modern-textarea:focus {
     border-color: var(--dept-color);
@@ -87,7 +87,7 @@
 
 /* Footer */
 .comp-footer {
-    background: #fff; border-radius: 16px; border: 1px solid #e8edf2;
+    background: var(--bs-secondary-bg); border-radius: 16px; border: 1px solid #e8edf2;
     box-shadow: 0 2px 10px rgba(0,0,0,.05); padding: 1.25rem 1.5rem;
     display: flex; align-items: center; justify-content: space-between; gap: 1rem;
 }
@@ -99,11 +99,11 @@
 }
 .btn-complete:hover { opacity:.9; transform: translateY(-1px); }
 .btn-back {
-    background: #f8fafc; color: #64748b; border: 1.5px solid #e2e8f0;
+    background: var(--bs-tertiary-bg); color: #64748b; border: 1.5px solid #e2e8f0;
     border-radius: 12px; padding: .7rem 1.5rem; font-size: .88rem; font-weight: 500;
     text-decoration: none; transition: all .2s; display: flex; align-items: center; gap: .4rem;
 }
-.btn-back:hover { background: #f1f5f9; color: #374151; }
+.btn-back:hover { background: var(--bs-tertiary-bg); color: #374151; }
 </style>
 @endpush
 
@@ -232,7 +232,7 @@
         {{-- Notes --}}
         <div class="comp-card">
             <div class="comp-card-head">
-                <div class="ch-icon" style="background:#f8fafc;color:#64748b;">
+                <div class="ch-icon" style="background:var(--bs-tertiary-bg);color:#64748b;">
                     <i class="fas fa-note-sticky"></i>
                 </div>
                 <div>

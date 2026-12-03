@@ -28,6 +28,7 @@
 @endsection
 
 @section('content')
+<div style="margin:15px 0;padding:20px;border:1px solid #33465c;background:#142236;border-radius:16px;color:#edf5ff"><strong>Department jobs</strong><div style="margin-top:10px">@forelse($user->appointments()->with('department')->get() as $appointment)<span style="display:inline-block;margin:5px;padding:7px 12px;background:#244057;border-radius:20px">{{ $appointment->department?->name }} · {{ str_replace('_',' ',$appointment->job) }}</span>@empty No department jobs assigned. @endforelse</div><a href="{{ route('teams.index') }}">Manage department jobs &amp; Teams →</a></div>
 @php
     $me = $user->id === auth()->id();
     $roleNames = $user->roles->pluck('name');
@@ -109,7 +110,7 @@
             <div class="panel danger rv" style="--d:2">
                 <div class="ph"><h3 style="color:#fecaca"><i class="fe fe-alert-triangle" style="background:linear-gradient(135deg,#ef4444,#f87171);color:#fff"></i> Danger zone</h3></div>
                 <p style="color:var(--sub);font-size:13px;margin-bottom:12px">Deleting a user removes their access immediately. Tests they uploaded stay in the archive.</p>
-                <form method="POST" action="{{ route('users.destroy', $user->id) }}" onsubmit="return confirm('Delete {{ addslashes($user->name) }}? This cannot be undone.')">@csrf @method('DELETE')<button class="btn2" style="border-color:rgba(248,113,113,.6);color:#fca5a5" type="submit"><i class="fe fe-trash-2"></i> Delete user</button></form>
+                <form method="POST" action="{{ route('users.destroy', $user->id) }}" data-confirm="Delete {{ ($user->name) }}? This cannot be undone.">@csrf @method('DELETE')<button class="btn2" style="border-color:rgba(248,113,113,.6);color:#fca5a5" type="submit"><i class="fe fe-trash-2"></i> Delete user</button></form>
             </div>
             @endunless
         </div>

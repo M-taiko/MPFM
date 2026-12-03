@@ -13,11 +13,11 @@ class MPFMParsingService
      * - Metadata extraction from headers
      * - Different MPFM device formats (Vx, DAFC, etc.)
      */
-    public function parseDynamicLog($lines)
+    public function parseDynamicLog($lines, array $limits = [])
     {
         $data = [
             'metadata' => [],
-            'test_data' => ['columns' => [], 'rows' => []]
+            'test_data' => ['columns' => [], 'rows' => []],
         ];
 
         // Extract metadata from file header
@@ -26,7 +26,7 @@ class MPFMParsingService
         // Find header line
         $headerInfo = $this->findHeaderLine($lines);
 
-        if (!$headerInfo) {
+        if (! $headerInfo) {
             return $data;
         }
 
@@ -37,6 +37,9 @@ class MPFMParsingService
         // Parse columns from header
         $columns = explode($delimiter, $headerLine);
         $data['test_data']['columns'] = array_map('trim', $columns);
+        if (count($columns) > ($limits['columns'] ?? PHP_INT_MAX)) {
+            throw new \RuntimeException('The log exceeds the supported column limit.');
+        }
 
         // Detect column types (numeric vs text)
         $columnTypes = $this->detectColumnTypes($data['test_data']['columns']);
@@ -55,6 +58,9 @@ class MPFMParsingService
 
             // Handle cases where row might have different number of columns
             if (count($values) > 0) {
+                if (count($data['test_data']['rows']) >= ($limits['rows'] ?? PHP_INT_MAX) || ((count($data['test_data']['rows']) + 1) * count($columns)) > ($limits['cells'] ?? PHP_INT_MAX)) {
+                    throw new \RuntimeException('The log exceeds the supported measurement capacity. Split it into smaller tests.');
+                }
                 $row = [];
 
                 // Map values to columns, padding with empty strings if needed
@@ -100,7 +106,7 @@ class MPFMParsingService
                 if (count($parts) == 2) {
                     $key = trim($parts[0]);
                     $value = trim($parts[1]);
-                    if (!empty($key) && !empty($value)) {
+                    if (! empty($key) && ! empty($value)) {
                         $metadata[$key] = $value;
                     }
                 }
@@ -109,7 +115,7 @@ class MPFMParsingService
                 if (count($parts) == 2) {
                     $key = trim($parts[0]);
                     $value = trim($parts[1]);
-                    if (!empty($key) && !empty($value)) {
+                    if (! empty($key) && ! empty($value)) {
                         $metadata[$key] = $value;
                     }
                 }
@@ -131,7 +137,7 @@ class MPFMParsingService
             'qo_sc',
             'Oil Rate',
             'Time',
-            'DateTime'
+            'DateTime',
         ];
 
         foreach ($lines as $index => $line) {
@@ -149,7 +155,7 @@ class MPFMParsingService
                         return [
                             'line' => $line,
                             'index' => $index,
-                            'delimiter' => $delimiter
+                            'delimiter' => $delimiter,
                         ];
                     }
                 }
@@ -169,7 +175,7 @@ class MPFMParsingService
             "\t" => 'tab',
             ',' => 'comma',
             ';' => 'semicolon',
-            '|' => 'pipe'
+            '|' => 'pipe',
         ];
 
         $maxCount = 0;
@@ -206,7 +212,7 @@ class MPFMParsingService
                 '[kg/m3]', '[cP]', '[m3/m3]', '[Scf/STB]', '[V]', '[mV]',
                 'n32', 'n81', 'n356', 'ntotal', 'cps', 'volt', 'fo_', 'fw_',
                 'fg_', 'mo_', 'mw_', 'mg_', 'do_', 'dw_', 'dg_', 'dm_',
-                'cvo_', 'cvw_', 'cvg_', 'cmo_', 'cmw_', 'cmg_'
+                'cvo_', 'cvw_', 'cvg_', 'cmo_', 'cmw_', 'cmg_',
             ];
 
             // Indicators for text columns
@@ -272,15 +278,15 @@ class MPFMParsingService
             }
         }
 
-        if (!$hasTimeColumn && count($columns) > 0) {
+        if (! $hasTimeColumn && count($columns) > 0) {
             $errors[] = 'Warning: No time/date column detected';
         }
 
         // Check for completely empty rows
         $emptyRowCount = 0;
         foreach ($parsedData['test_data']['rows'] ?? [] as $row) {
-            $nonEmptyValues = array_filter($row, function($value) {
-                return !empty(trim($value));
+            $nonEmptyValues = array_filter($row, function ($value) {
+                return ! empty(trim($value));
             });
 
             if (empty($nonEmptyValues)) {
@@ -331,7 +337,7 @@ class MPFMParsingService
         if (substr_count($cleanedValue, '.') > 1) {
             // Keep only the first decimal point
             $parts = explode('.', $cleanedValue);
-            $cleanedValue = $parts[0] . '.' . implode('', array_slice($parts, 1));
+            $cleanedValue = $parts[0].'.'.implode('', array_slice($parts, 1));
         }
 
         // Handle cases where plus/minus signs are not at the beginning
@@ -348,6 +354,7 @@ class MPFMParsingService
     public function parseNumericWithNegativeCorrection($value)
     {
         $parsedValue = $this->parseNumeric($value);
+
         // For water-related metrics, treat negative values as 0
         return $parsedValue < 0 ? 0 : $parsedValue;
     }
@@ -362,7 +369,8 @@ class MPFMParsingService
         }
 
         $strValue = strtolower(strval($value));
-        return !(strpos($strValue, 'n/a') !== false ||
+
+        return ! (strpos($strValue, 'n/a') !== false ||
                 strpos($strValue, '#value!') !== false ||
                 strpos($strValue, 'null') !== false);
     }

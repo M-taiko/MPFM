@@ -13,15 +13,15 @@
 .upload-zone.dragover { border-color: #3182ce; background: #bee3f8; }
 .upload-zone.success { border-color: #48bb78; background: #f0fff4; }
 
-.file-info { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; margin-top: 1rem; }
+.file-info { background: var(--bs-secondary-bg); border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; margin-top: 1rem; }
 
-.processing-indicator { background: #fff; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+.processing-indicator { background: var(--bs-secondary-bg); padding: 2rem; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
 
 .chart-container { position: relative; height: 400px; margin-bottom: 2rem; }
 
-.kpi-card { background: #fff; border-radius: 8px; padding: 1.5rem; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 1rem; }
+.kpi-card { background: var(--bs-secondary-bg); border-radius: 8px; padding: 1.5rem; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 1rem; }
 .kpi-label { font-weight: 600; color: #4a5568; margin-bottom: 0.5rem; }
-.kpi-value { font-size: 1.5rem; font-weight: 700; color: #2d3748; }
+.kpi-value { font-size: 1.5rem; font-weight: 700; color: var(--bs-body-color); }
 
 .raw-data-preview { background: #2d3748; color: #e2e8f0; padding: 1rem; border-radius: 8px;
     font-family: 'Courier New', monospace; font-size: 0.875rem; overflow-x: auto; max-height: 400px; overflow-y: auto; }
@@ -76,9 +76,9 @@
             <div id="fileInfo" class="file-info" style="display: none;">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <i class="fas fa-file-alt text-primary mr-2"></i>
+                        <i class="fas fa-file-alt text-primary me-2"></i>
                         <strong>Selected File:</strong> <span id="fileName"></span>
-                        <span class="badge badge-secondary ml-2" id="fileSize"></span>
+                        <span class="badge text-bg-secondary ms-2" id="fileSize"></span>
                     </div>
                     <button type="button" class="btn btn-sm btn-outline-danger" onclick="clearFile()">
                         <i class="fas fa-times"></i> Remove
@@ -90,7 +90,7 @@
 
     <!-- Processing Indicator -->
     <div id="processingIndicator" class="processing-indicator text-center" style="display: none;">
-        <div class="spinner-border text-primary mb-3" role="status"><span class="sr-only">Processing...</span></div>
+        <div class="spinner-border text-primary mb-3" role="status"><span class="visually-hidden">Processing...</span></div>
         <h5>Processing Log File...</h5>
         <p class="text-muted">Extracting MPFM data and generating visualizations</p>
         <div class="progress" style="height: 25px;">
@@ -101,10 +101,10 @@
     <!-- Step 2: Results -->
     <div id="resultsSection" style="display: none;">
         <ul class="nav nav-tabs mb-4" role="tablist">
-            <li class="nav-item"><a class="nav-link active" id="kpi-tab" data-toggle="tab" href="#kpiPane"><i class="fas fa-chart-line"></i> KPIs & Data</a></li>
-            <li class="nav-item"><a class="nav-link" id="charts-tab" data-toggle="tab" href="#chartsPane"><i class="fas fa-chart-area"></i> Charts</a></li>
-            <li class="nav-item"><a class="nav-link" id="raw-tab" data-toggle="tab" href="#rawPane"><i class="fas fa-file-code"></i> Raw Data</a></li>
-            <li class="nav-item"><a class="nav-link" id="save-tab" data-toggle="tab" href="#savePane"><i class="fas fa-save"></i> Save Test</a></li>
+            <li class="nav-item"><a class="nav-link active" id="kpi-tab" data-bs-toggle="tab" href="#kpiPane"><i class="fas fa-chart-line"></i> KPIs & Data</a></li>
+            <li class="nav-item"><a class="nav-link" id="charts-tab" data-bs-toggle="tab" href="#chartsPane"><i class="fas fa-chart-area"></i> Charts</a></li>
+            <li class="nav-item"><a class="nav-link" id="raw-tab" data-bs-toggle="tab" href="#rawPane"><i class="fas fa-file-code"></i> Raw Data</a></li>
+            <li class="nav-item"><a class="nav-link" id="save-tab" data-bs-toggle="tab" href="#savePane"><i class="fas fa-save"></i> Save Test</a></li>
         </ul>
 
         <div class="tab-content">
@@ -165,7 +165,7 @@
 @endsection
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script src="{{ asset('assets/vendor/chart-modern.umd.js') }}"></script>
 <script>
 let selectedFile = null, processedData = null, charts = {};
 

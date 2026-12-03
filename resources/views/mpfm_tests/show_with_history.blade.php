@@ -39,7 +39,7 @@
 .ofp .trc { padding:14px 16px; border-radius:16px; border:1px solid var(--line); background:var(--glass); display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
 .ofp .trc b { color:#fff; } .ofp .trc small { color:var(--sub); font-size:12px; }
 .ofp .db { transform:scaleX(0); transition:transform 1.2s var(--ease); } .ofp .in .db, .ofp .pane.in .db { transform:scaleX(1); }
-.ofp .light { background:#fff; color:#2d3748; border-radius:14px; padding:14px; }
+.ofp .light { background:var(--bs-secondary-bg); color:var(--bs-body-color); border-radius:14px; padding:14px; }
 .ofp .kpis.k4 { grid-template-columns:repeat(4,1fr); }
 @media (max-width:1000px) { .ofp .kpis.k4 { grid-template-columns:repeat(2,1fr); } }
 @media (max-width:900px) { .ofp .pipe { grid-template-columns:1fr 1fr; row-gap:18px; } .ofp .ps::after { display:none; } .ofp .trg { grid-template-columns:1fr; } }

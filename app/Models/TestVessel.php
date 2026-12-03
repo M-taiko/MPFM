@@ -12,13 +12,28 @@ class TestVessel extends Model
 {
     use HasFactory, SoftDeletes;
 
+    public const TYPES = [
+        'general' => ['General testing unit', 'fe-box', '#55d7da'],
+        'separator' => ['Test separator', 'fe-filter', '#fbbf24'],
+        'test_vessel' => ['Test vessel', 'fe-anchor', '#60a5fa'],
+        'mpfm' => ['MPFM unit', 'fe-activity', '#a78bfa'],
+        'flow_meter' => ['Flow meter', 'fe-sliders', '#34d399'],
+        'portable_package' => ['Portable test package', 'fe-truck', '#fb923c'],
+        'other' => ['Other equipment', 'fe-tool', '#94a3b8'],
+    ];
+
+    public function typeLabel():string {return self::TYPES[$this->equipment_type][0] ?? 'General testing unit';}
+    public function typeIcon():string {return self::TYPES[$this->equipment_type][1] ?? 'fe-box';}
+    public function typeColor():string {return self::TYPES[$this->equipment_type][2] ?? '#55d7da';}
+    public function requests():HasMany {return $this->hasMany(TVTestRequest::class,'test_vessel_id');}
+
     protected $fillable = [
         'name',
         'code',
         'description',
         'oil_field_id',
         'location_id',
-        'status',
+        'status', 'equipment_type', 'manufacturer', 'equipment_model', 'serial_number',
     ];
 
     protected $casts = [

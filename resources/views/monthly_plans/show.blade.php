@@ -13,20 +13,20 @@
             <li class="breadcrumb-item active">Plan Details</li>
         </ol>
     </div>
-    <div class="ml-auto">
+    <div class="ms-auto">
         @if($monthlyPlan->isEditable())
-        <a href="{{ route('monthly-plans.tasks.create', $monthlyPlan) }}" class="btn btn-success mr-2">
-            <i class="fe fe-plus mr-2"></i> Add Task
+        <a href="{{ route('monthly-plans.tasks.create', $monthlyPlan) }}" class="btn btn-success me-2">
+            <i class="fe fe-plus me-2"></i> Add Task
         </a>
-        <a href="{{ route('monthly-plans.edit', $monthlyPlan) }}" class="btn btn-info mr-2">
-            <i class="fe fe-edit mr-2"></i> Edit Plan
+        <a href="{{ route('monthly-plans.edit', $monthlyPlan) }}" class="btn btn-info me-2">
+            <i class="fe fe-edit me-2"></i> Edit Plan
         </a>
         @endif
         @if($monthlyPlan->status === 'draft' && $monthlyPlan->tasks()->count() > 0)
         <form action="{{ route('monthly-plans.submit', $monthlyPlan) }}" method="POST" class="d-inline">
             @csrf
             <button type="submit" class="btn btn-primary" onclick="return confirm('Submit this plan for MPFM Supervisor review?')">
-                <i class="fe fe-send mr-2"></i> Submit for Review
+                <i class="fe fe-send me-2"></i> Submit for Review
             </button>
         </form>
         @endif
@@ -36,15 +36,15 @@
 <!-- Success/Error Messages -->
 @if(session('success'))
 <div class="alert alert-success alert-dismissible fade show" role="alert">
-    <i class="fe fe-check-circle mr-2"></i> {{ session('success') }}
-    <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+    <i class="fe fe-check-circle me-2"></i> {{ session('success') }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
 </div>
 @endif
 
 @if(session('error'))
 <div class="alert alert-danger alert-dismissible fade show" role="alert">
-    <i class="fe fe-x-circle mr-2"></i> {{ session('error') }}
-    <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+    <i class="fe fe-x-circle me-2"></i> {{ session('error') }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
 </div>
 @endif
 
@@ -55,9 +55,9 @@
             <div class="card-header" style="background: linear-gradient(135deg, {{ $monthlyPlan->status === 'active' ? '#10b981 0%, #059669' : ($monthlyPlan->status === 'draft' ? '#fbbf24 0%, #f59e0b' : ($monthlyPlan->status === 'under_review' ? '#3b82f6 0%, #2563eb' : ($monthlyPlan->status === 'rejected' ? '#ef4444 0%, #dc2626' : '#10b981 0%, #059669'))) }} 100%); color: white;">
                 <div class="d-flex justify-content-between align-items-center">
                     <h3 class="card-title mb-0">
-                        <i class="fe fe-clipboard mr-2"></i> Plan Overview
+                        <i class="fe fe-clipboard me-2"></i> Plan Overview
                     </h3>
-                    <span class="badge badge-light">
+                    <span class="badge text-bg-light">
                         {{ ucfirst(str_replace('_', ' ', $monthlyPlan->status)) }}
                     </span>
                 </div>
@@ -101,25 +101,25 @@
                         <div class="row text-center">
                             <div class="col-6 mb-3">
                                 <div class="p-3" style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); border-radius: 8px; color: white;">
-                                    <h2 class="mb-0 font-weight-bold">{{ $monthlyPlan->total_tests }}</h2>
+                                    <h2 class="mb-0 fw-bold">{{ $monthlyPlan->total_tests }}</h2>
                                     <small>Total Tasks</small>
                                 </div>
                             </div>
                             <div class="col-6 mb-3">
                                 <div class="p-3" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-radius: 8px; color: white;">
-                                    <h2 class="mb-0 font-weight-bold">{{ $monthlyPlan->total_completed }}</h2>
+                                    <h2 class="mb-0 fw-bold">{{ $monthlyPlan->total_completed }}</h2>
                                     <small>Completed</small>
                                 </div>
                             </div>
                             <div class="col-6 mb-3">
                                 <div class="p-3" style="background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); border-radius: 8px; color: white;">
-                                    <h2 class="mb-0 font-weight-bold">{{ $monthlyPlan->total_pending }}</h2>
+                                    <h2 class="mb-0 fw-bold">{{ $monthlyPlan->total_pending }}</h2>
                                     <small>Pending</small>
                                 </div>
                             </div>
                             <div class="col-6 mb-3">
                                 <div class="p-3" style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); border-radius: 8px; color: white;">
-                                    <h2 class="mb-0 font-weight-bold">{{ $monthlyPlan->total_issues }}</h2>
+                                    <h2 class="mb-0 fw-bold">{{ $monthlyPlan->total_issues }}</h2>
                                     <small>Issues</small>
                                 </div>
                             </div>
@@ -152,9 +152,9 @@
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <small class="text-white-80">SLA Compliance</small>
-                                    <h3 class="mb-0 font-weight-bold">{{ number_format($slaCompliance, 1) }}%</h3>
+                                    <h3 class="mb-0 fw-bold">{{ number_format($slaCompliance, 1) }}%</h3>
                                 </div>
-                                <div class="text-right">
+                                <div class="text-end">
                                     <div>
                                         <small>On Track: <strong>{{ $totalTasks - $overdueTasks }}</strong></small><br>
                                         <small>Overdue: <strong>{{ $overdueTasks }}</strong></small>
@@ -172,11 +172,11 @@
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <small class="text-muted">Monthly KPI Target</small>
-                                    <h3 class="mb-0 font-weight-bold">{{ $monthlyPlan->monthly_target_kpi }} tests</h3>
+                                    <h3 class="mb-0 fw-bold">{{ $monthlyPlan->monthly_target_kpi }} tests</h3>
                                 </div>
-                                <div class="text-right">
+                                <div class="text-end">
                                     <small class="text-muted">KPI Progress</small>
-                                    <h3 class="mb-0 font-weight-bold {{ $monthlyPlan->kpi_progress >= 0 ? 'text-success' : 'text-danger' }}">
+                                    <h3 class="mb-0 fw-bold {{ $monthlyPlan->kpi_progress >= 0 ? 'text-success' : 'text-danger' }}">
                                         {{ $monthlyPlan->kpi_progress > 0 ? '+' : '' }}{{ $monthlyPlan->kpi_progress }}
                                     </h3>
                                 </div>
@@ -190,7 +190,7 @@
                 <div class="row mt-3">
                     <div class="col-12">
                         <div class="alert alert-info mb-0">
-                            <strong><i class="fe fe-info mr-2"></i> Notes:</strong><br>
+                            <strong><i class="fe fe-info me-2"></i> Notes:</strong><br>
                             {{ $monthlyPlan->notes }}
                         </div>
                     </div>
@@ -202,7 +202,7 @@
                 <div class="row mt-3">
                     <div class="col-12">
                         <div class="alert alert-danger mb-0">
-                            <strong><i class="fe fe-x-circle mr-2"></i> Rejection Reason:</strong><br>
+                            <strong><i class="fe fe-x-circle me-2"></i> Rejection Reason:</strong><br>
                             {{ $monthlyPlan->rejection_reason }}
                         </div>
                     </div>
@@ -220,11 +220,11 @@
             <div class="card-header" style="background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); color: white;">
                 <div class="d-flex justify-content-between align-items-center">
                     <h3 class="card-title mb-0">
-                        <i class="fe fe-list mr-2"></i> Tasks ({{ $monthlyPlan->tasks()->count() }})
+                        <i class="fe fe-list me-2"></i> Tasks ({{ $monthlyPlan->tasks()->count() }})
                     </h3>
                     @if($monthlyPlan->isEditable())
                     <a href="{{ route('monthly-plans.tasks.create', $monthlyPlan) }}" class="btn btn-sm btn-light">
-                        <i class="fe fe-plus mr-1"></i> Add Task
+                        <i class="fe fe-plus me-1"></i> Add Task
                     </a>
                     @endif
                 </div>
@@ -258,7 +258,7 @@
                                 <td>{{ $task->well_number }}</td>
                                 <td>
                                     @if($task->tower)
-                                    <span class="badge badge-secondary">{{ $task->tower }}</span>
+                                    <span class="badge text-bg-secondary">{{ $task->tower }}</span>
                                     @else
                                     <span class="text-muted">-</span>
                                     @endif
@@ -272,7 +272,7 @@
                                     @if($task->scheduled_date)
                                     {{ \Carbon\Carbon::parse($task->scheduled_date)->format('d M Y') }}
                                     @if($task->isOverdue())
-                                    <br><span class="badge badge-danger">Overdue</span>
+                                    <br><span class="badge text-bg-danger">Overdue</span>
                                     @endif
                                     @else
                                     <span class="text-muted">Not set</span>
@@ -280,29 +280,29 @@
                                 </td>
                                 <td>
                                     @if($task->operator)
-                                    <span class="badge badge-info">{{ $task->operator->name }}</span>
+                                    <span class="badge text-bg-info">{{ $task->operator->name }}</span>
                                     @else
                                     <span class="text-muted">Unassigned</span>
                                     @endif
                                 </td>
                                 <td>
                                     @if($task->priority === 'top')
-                                    <span class="badge badge-danger">Top</span>
+                                    <span class="badge text-bg-danger">Top</span>
                                     @elseif($task->priority === 'high')
-                                    <span class="badge badge-warning">High</span>
+                                    <span class="badge text-bg-warning">High</span>
                                     @else
-                                    <span class="badge badge-secondary">Normal</span>
+                                    <span class="badge text-bg-secondary">Normal</span>
                                     @endif
                                 </td>
                                 <td>
                                     @if($task->completion_status === 'completed')
-                                    <span class="badge badge-success">Completed</span>
+                                    <span class="badge text-bg-success">Completed</span>
                                     @elseif($task->completion_status === 'in_progress')
-                                    <span class="badge badge-primary">In Progress</span>
+                                    <span class="badge text-bg-primary">In Progress</span>
                                     @elseif($task->completion_status === 'failed')
-                                    <span class="badge badge-danger">Failed</span>
+                                    <span class="badge text-bg-danger">Failed</span>
                                     @else
-                                    <span class="badge badge-warning">Pending</span>
+                                    <span class="badge text-bg-warning">Pending</span>
                                     @endif
                                 </td>
                                 <td>
@@ -337,7 +337,7 @@
                     <p class="text-muted mb-4">Start by adding tasks to this plan</p>
                     @if($monthlyPlan->isEditable())
                     <a href="{{ route('monthly-plans.tasks.create', $monthlyPlan) }}" class="btn btn-primary">
-                        <i class="fe fe-plus mr-2"></i> Add First Task
+                        <i class="fe fe-plus me-2"></i> Add First Task
                     </a>
                     @endif
                 </div>
@@ -353,17 +353,17 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Task Details</h5>
-                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body" id="taskModalBody">
                 <div class="text-center py-5">
                     <div class="spinner-border text-primary" role="status">
-                        <span class="sr-only">Loading...</span>
+                        <span class="visually-hidden">Loading...</span>
                     </div>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -380,8 +380,8 @@
 @push('scripts')
 <script>
 function viewTask(taskId) {
-    $('#taskModal').modal('show');
-    $('#taskModalBody').html('<div class="text-center py-5"><div class="spinner-border text-primary" role="status"><span class="sr-only">Loading...</span></div></div>');
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('taskModal')).show();
+    $('#taskModalBody').html('<div class="text-center py-5"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></div>');
 
     // Fetch task details via AJAX
     $.ajax({

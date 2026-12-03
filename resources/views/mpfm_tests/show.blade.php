@@ -11,23 +11,23 @@
                 <div class="card-options">
                     @if($mpfmTest && $mpfmTest->test_data)
                     <a href="{{ route('mpfm-tests.view', $mpfmTest->id) }}" class="btn btn-info btn-sm" target="_blank">
-                        <i class="fe fe-bar-chart-2 mr-2"></i>Full Report with Charts
+                        <i class="fe fe-bar-chart-2 me-2"></i>Full Report with Charts
                     </a>
                     @endif
                     <!-- Validation & History Button -->
                     <a href="{{ route('mpfm_tests.show_history', $mpfmTest->id) }}" class="btn btn-warning btn-sm">
-                        <i class="fe fe-check-circle mr-2"></i>Validation & History
+                        <i class="fe fe-check-circle me-2"></i>Validation & History
                     </a>
                     <!-- String Analysis Button -->
                     <a href="{{ route('mpfm_tests.string_analysis', $mpfmTest->oil_string_id) }}" class="btn btn-primary btn-sm">
-                        <i class="fe fe-trending-up mr-2"></i>String Analysis
+                        <i class="fe fe-trending-up me-2"></i>String Analysis
                     </a>
 
                     <!-- Supervisor Review Decision Button -->
                     @if(auth()->check() && (auth()->user()->hasRole(['department_supervisor', 'surveillance_supervisor', 'hq_supervisor']) || auth()->user()->id === 1))
                         @if(in_array($mpfmTest->status, ['submitted', 'approved_by_department', 'draft']))
-                        <button type="button" class="btn btn-success btn-sm" data-toggle="modal" data-target="#supervisorReviewModal">
-                            <i class="fe fe-check-square mr-2"></i>Supervisor Review
+                        <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#supervisorReviewModal">
+                            <i class="fe fe-check-square me-2"></i>Supervisor Review
                         </button>
                         @endif
                     @endif
@@ -182,7 +182,7 @@
                         @if($mpfmTest->calculated_kpis)
                         <div class="row" style="margin-bottom: 30px;">
                             <div class="col-md-12">
-                                <h5 style="margin-bottom: 20px; font-weight: 600; color: #333; border-bottom: 3px solid #667eea; padding-bottom: 10px; display: inline-block;">
+                                <h5 style="margin-bottom: 20px; font-weight: 600; color: var(--bs-body-color); border-bottom: 3px solid #667eea; padding-bottom: 10px; display: inline-block;">
                                     <i class="fe fe-droplet" style="margin-right: 8px; color: #667eea;"></i>
                                     Fluid Properties & PVT Data
                                 </h5>
@@ -196,7 +196,7 @@
                                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-bottom: 30px;">
 
                                     <!-- Temperature Card -->
-                                    <div style="background: white; border: 1px solid #e8ecf1; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: all 0.3s ease;">
+                                    <div style="background: var(--bs-secondary-bg); border: 1px solid #e8ecf1; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: all 0.3s ease;">
                                         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
                                             <div>
                                                 <p style="margin: 0; font-size: 0.9rem; color: #667eea; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Temperature (T)</p>
@@ -206,14 +206,14 @@
                                                 <i class="fe fe-thermometer"></i>
                                             </div>
                                         </div>
-                                        <div style="font-size: 1.8rem; font-weight: 700; color: #333; margin-bottom: 8px;">
+                                        <div style="font-size: 1.8rem; font-weight: 700; color: var(--bs-body-color); margin-bottom: 8px;">
                                             {{ number_format($kpis['avg_temperature'] ?? $kpis['temperature'] ?? 0, 2) }}
                                         </div>
                                         <p style="margin: 0; color: #999; font-size: 0.9rem;">°F</p>
                                     </div>
 
                                     <!-- Pressure Card -->
-                                    <div style="background: white; border: 1px solid #e8ecf1; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: all 0.3s ease;">
+                                    <div style="background: var(--bs-secondary-bg); border: 1px solid #e8ecf1; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: all 0.3s ease;">
                                         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
                                             <div>
                                                 <p style="margin: 0; font-size: 0.9rem; color: #667eea; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Pressure (P)</p>
@@ -223,14 +223,14 @@
                                                 <i class="fe fe-gauge"></i>
                                             </div>
                                         </div>
-                                        <div style="font-size: 1.8rem; font-weight: 700; color: #333; margin-bottom: 8px;">
+                                        <div style="font-size: 1.8rem; font-weight: 700; color: var(--bs-body-color); margin-bottom: 8px;">
                                             {{ number_format($kpis['avg_pressure'] ?? $kpis['pressure'] ?? 0, 2) }}
                                         </div>
                                         <p style="margin: 0; color: #999; font-size: 0.9rem;">psia</p>
                                     </div>
 
                                     <!-- Oil Volume Factor Card -->
-                                    <div style="background: white; border: 1px solid #e8ecf1; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: all 0.3s ease;">
+                                    <div style="background: var(--bs-secondary-bg); border: 1px solid #e8ecf1; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: all 0.3s ease;">
                                         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
                                             <div>
                                                 <p style="margin: 0; font-size: 0.9rem; color: #667eea; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Oil Vol. Factor (bo)</p>
@@ -240,14 +240,14 @@
                                                 <i class="fe fe-layers"></i>
                                             </div>
                                         </div>
-                                        <div style="font-size: 1.8rem; font-weight: 700; color: #333; margin-bottom: 8px;">
+                                        <div style="font-size: 1.8rem; font-weight: 700; color: var(--bs-body-color); margin-bottom: 8px;">
                                             {{ number_format($mpfmTest->calculated_kpis['bo'] ?? 0, 4) }}
                                         </div>
                                         <p style="margin: 0; color: #999; font-size: 0.9rem;">STB/STB</p>
                                     </div>
 
                                     <!-- Water Volume Factor Card -->
-                                    <div style="background: white; border: 1px solid #e8ecf1; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: all 0.3s ease;">
+                                    <div style="background: var(--bs-secondary-bg); border: 1px solid #e8ecf1; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: all 0.3s ease;">
                                         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
                                             <div>
                                                 <p style="margin: 0; font-size: 0.9rem; color: #667eea; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Water Vol. Factor (bw)</p>
@@ -257,14 +257,14 @@
                                                 <i class="fe fe-wave"></i>
                                             </div>
                                         </div>
-                                        <div style="font-size: 1.8rem; font-weight: 700; color: #333; margin-bottom: 8px;">
+                                        <div style="font-size: 1.8rem; font-weight: 700; color: var(--bs-body-color); margin-bottom: 8px;">
                                             {{ number_format($mpfmTest->calculated_kpis['bw'] ?? 0, 4) }}
                                         </div>
                                         <p style="margin: 0; color: #999; font-size: 0.9rem;">STB/STB</p>
                                     </div>
 
                                     <!-- Gas Volume Factor Card -->
-                                    <div style="background: white; border: 1px solid #e8ecf1; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: all 0.3s ease;">
+                                    <div style="background: var(--bs-secondary-bg); border: 1px solid #e8ecf1; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: all 0.3s ease;">
                                         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
                                             <div>
                                                 <p style="margin: 0; font-size: 0.9rem; color: #667eea; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Gas Vol. Factor (bg)</p>
@@ -274,14 +274,14 @@
                                                 <i class="fe fe-wind"></i>
                                             </div>
                                         </div>
-                                        <div style="font-size: 1.8rem; font-weight: 700; color: #333; margin-bottom: 8px;">
+                                        <div style="font-size: 1.8rem; font-weight: 700; color: var(--bs-body-color); margin-bottom: 8px;">
                                             {{ number_format($mpfmTest->calculated_kpis['bg'] ?? 0, 6) }}
                                         </div>
                                         <p style="margin: 0; color: #999; font-size: 0.9rem;">Scf/STB</p>
                                     </div>
 
                                     <!-- Oil Density Card -->
-                                    <div style="background: white; border: 1px solid #e8ecf1; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: all 0.3s ease;">
+                                    <div style="background: var(--bs-secondary-bg); border: 1px solid #e8ecf1; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: all 0.3s ease;">
                                         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
                                             <div>
                                                 <p style="margin: 0; font-size: 0.9rem; color: #764ba2; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Oil Density (ρo)</p>
@@ -291,14 +291,14 @@
                                                 <i class="fe fe-hexagon"></i>
                                             </div>
                                         </div>
-                                        <div style="font-size: 1.8rem; font-weight: 700; color: #333; margin-bottom: 8px;">
+                                        <div style="font-size: 1.8rem; font-weight: 700; color: var(--bs-body-color); margin-bottom: 8px;">
                                             {{ number_format($mpfmTest->calculated_kpis['po'] ?? 0, 2) }}
                                         </div>
                                         <p style="margin: 0; color: #999; font-size: 0.9rem;">kg/m³</p>
                                     </div>
 
                                     <!-- Water Density Card -->
-                                    <div style="background: white; border: 1px solid #e8ecf1; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: all 0.3s ease;">
+                                    <div style="background: var(--bs-secondary-bg); border: 1px solid #e8ecf1; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: all 0.3s ease;">
                                         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
                                             <div>
                                                 <p style="margin: 0; font-size: 0.9rem; color: #764ba2; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Water Density (ρw)</p>
@@ -308,14 +308,14 @@
                                                 <i class="fe fe-droplet"></i>
                                             </div>
                                         </div>
-                                        <div style="font-size: 1.8rem; font-weight: 700; color: #333; margin-bottom: 8px;">
+                                        <div style="font-size: 1.8rem; font-weight: 700; color: var(--bs-body-color); margin-bottom: 8px;">
                                             {{ number_format($mpfmTest->calculated_kpis['pw'] ?? 0, 2) }}
                                         </div>
                                         <p style="margin: 0; color: #999; font-size: 0.9rem;">kg/m³</p>
                                     </div>
 
                                     <!-- Gas Density Card -->
-                                    <div style="background: white; border: 1px solid #e8ecf1; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: all 0.3s ease;">
+                                    <div style="background: var(--bs-secondary-bg); border: 1px solid #e8ecf1; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: all 0.3s ease;">
                                         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
                                             <div>
                                                 <p style="margin: 0; font-size: 0.9rem; color: #764ba2; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Gas Density (ρg)</p>
@@ -325,14 +325,14 @@
                                                 <i class="fe fe-cloud"></i>
                                             </div>
                                         </div>
-                                        <div style="font-size: 1.8rem; font-weight: 700; color: #333; margin-bottom: 8px;">
+                                        <div style="font-size: 1.8rem; font-weight: 700; color: var(--bs-body-color); margin-bottom: 8px;">
                                             {{ number_format($mpfmTest->calculated_kpis['pg'] ?? 0, 4) }}
                                         </div>
                                         <p style="margin: 0; color: #999; font-size: 0.9rem;">kg/m³</p>
                                     </div>
 
                                     <!-- Solution Gas-Oil Ratio Card -->
-                                    <div style="background: white; border: 1px solid #e8ecf1; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: all 0.3s ease;">
+                                    <div style="background: var(--bs-secondary-bg); border: 1px solid #e8ecf1; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: all 0.3s ease;">
                                         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
                                             <div>
                                                 <p style="margin: 0; font-size: 0.9rem; color: #764ba2; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Solution GOR (Rst)</p>
@@ -342,14 +342,14 @@
                                                 <i class="fe fe-share-2"></i>
                                             </div>
                                         </div>
-                                        <div style="font-size: 1.8rem; font-weight: 700; color: #333; margin-bottom: 8px;">
+                                        <div style="font-size: 1.8rem; font-weight: 700; color: var(--bs-body-color); margin-bottom: 8px;">
                                             {{ number_format($mpfmTest->calculated_kpis['rst'] ?? 0, 2) }}
                                         </div>
                                         <p style="margin: 0; color: #999; font-size: 0.9rem;">Scf/STB</p>
                                     </div>
 
                                     <!-- Compressibility Factor Card -->
-                                    <div style="background: white; border: 1px solid #e8ecf1; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: all 0.3s ease;">
+                                    <div style="background: var(--bs-secondary-bg); border: 1px solid #e8ecf1; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: all 0.3s ease;">
                                         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
                                             <div>
                                                 <p style="margin: 0; font-size: 0.9rem; color: #764ba2; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Compressibility (Z)</p>
@@ -359,7 +359,7 @@
                                                 <i class="fe fe-minimize"></i>
                                             </div>
                                         </div>
-                                        <div style="font-size: 1.8rem; font-weight: 700; color: #333; margin-bottom: 8px;">
+                                        <div style="font-size: 1.8rem; font-weight: 700; color: var(--bs-body-color); margin-bottom: 8px;">
                                             {{ number_format($mpfmTest->calculated_kpis['z_factor'] ?? 0, 4) }}
                                         </div>
                                         <p style="margin: 0; color: #999; font-size: 0.9rem;">dimensionless</p>
@@ -371,7 +371,7 @@
                         <!-- Production Rates Section -->
                         <div class="row" style="margin-bottom: 30px;">
                             <div class="col-md-12">
-                                <h5 style="margin-bottom: 20px; font-weight: 600; color: #333; border-bottom: 3px solid #667eea; padding-bottom: 10px; display: inline-block;">
+                                <h5 style="margin-bottom: 20px; font-weight: 600; color: var(--bs-body-color); border-bottom: 3px solid #667eea; padding-bottom: 10px; display: inline-block;">
                                     <i class="fe fe-trending-up" style="margin-right: 8px; color: #667eea;"></i>
                                     Production Rates & Ratios
                                 </h5>
@@ -403,7 +403,7 @@
                                     </div>
 
                                     <!-- Gas Rate -->
-                                    <div style="background: #f5f5f5; border-left: 4px solid #666; border-radius: 8px; padding: 16px;">
+                                    <div style="background: var(--bs-tertiary-bg); border-left: 4px solid #666; border-radius: 8px; padding: 16px;">
                                         <p style="margin: 0 0 8px 0; font-size: 0.85rem; color: #666; font-weight: 600; text-transform: uppercase;">Gas Rate (qg)</p>
                                         <div style="font-size: 1.6rem; font-weight: 700; color: #666;">{{ number_format($kpis['gas_rate'] ?? 0, 2) }}</div>
                                         <p style="margin: 0; color: #666; font-size: 0.85rem;">Mscf/d</p>
@@ -447,8 +447,8 @@
                 @if($mpfmTest && $mpfmTest->test_data)
                 <div class="row mt-5">
                     <div class="col-md-12">
-                        <h4 style="margin-bottom: 20px; font-weight: 600; color: #333; border-bottom: 3px solid #667eea; padding-bottom: 10px;">
-                            <i class="fe fe-bar-chart mr-2" style="color: #667eea;"></i>
+                        <h4 style="margin-bottom: 20px; font-weight: 600; color: var(--bs-body-color); border-bottom: 3px solid #667eea; padding-bottom: 10px;">
+                            <i class="fe fe-bar-chart me-2" style="color: #667eea;"></i>
                             Production Analysis Charts
                         </h4>
                     </div>
@@ -458,7 +458,7 @@
                         <div class="card">
                             <div class="card-header">
                                 <h5 class="card-title" style="margin: 0;">
-                                    <i class="fe fe-trending-up mr-2"></i>Production Rates Over Time
+                                    <i class="fe fe-trending-up me-2"></i>Production Rates Over Time
                                 </h5>
                             </div>
                             <div class="card-body" style="height: 350px; position: relative;">
@@ -472,7 +472,7 @@
                         <div class="card">
                             <div class="card-header">
                                 <h5 class="card-title" style="margin: 0;">
-                                    <i class="fe fe-bar-chart-2 mr-2"></i>Gas-Oil Ratio (GOR) Trend
+                                    <i class="fe fe-bar-chart-2 me-2"></i>Gas-Oil Ratio (GOR) Trend
                                 </h5>
                             </div>
                             <div class="card-body" style="height: 350px; position: relative;">
@@ -486,7 +486,7 @@
                         <div class="card">
                             <div class="card-header">
                                 <h5 class="card-title" style="margin: 0;">
-                                    <i class="fe fe-gauge mr-2"></i>Pressure Trend Over Time
+                                    <i class="fe fe-gauge me-2"></i>Pressure Trend Over Time
                                 </h5>
                             </div>
                             <div class="card-body" style="height: 350px; position: relative;">
@@ -500,7 +500,7 @@
                         <div class="card">
                             <div class="card-header">
                                 <h5 class="card-title" style="margin: 0;">
-                                    <i class="fe fe-thermometer mr-2"></i>Temperature Trend Over Time
+                                    <i class="fe fe-thermometer me-2"></i>Temperature Trend Over Time
                                 </h5>
                             </div>
                             <div class="card-body" style="height: 350px; position: relative;">
@@ -514,7 +514,7 @@
                         <div class="card">
                             <div class="card-header">
                                 <h5 class="card-title" style="margin: 0;">
-                                    <i class="fe fe-droplet mr-2"></i>Basic Sediment & Water (BSW) Trend
+                                    <i class="fe fe-droplet me-2"></i>Basic Sediment & Water (BSW) Trend
                                 </h5>
                             </div>
                             <div class="card-body" style="height: 350px; position: relative;">
@@ -528,7 +528,7 @@
                         <div class="card">
                             <div class="card-header">
                                 <h5 class="card-title" style="margin: 0;">
-                                    <i class="fe fe-activity mr-2"></i>Water-Liquid Ratio (WLR) Trend
+                                    <i class="fe fe-activity me-2"></i>Water-Liquid Ratio (WLR) Trend
                                 </h5>
                             </div>
                             <div class="card-body" style="height: 350px; position: relative;">
@@ -542,7 +542,7 @@
                         <div class="card">
                             <div class="card-header">
                                 <h5 class="card-title" style="margin: 0;">
-                                    <i class="fe fe-wind mr-2"></i>Gas Void Fraction (GVF) Trend
+                                    <i class="fe fe-wind me-2"></i>Gas Void Fraction (GVF) Trend
                                 </h5>
                             </div>
                             <div class="card-body" style="height: 350px; position: relative;">
@@ -578,20 +578,20 @@
 
                                     <div class="form-group">
                                         <label><strong>Make a Decision:</strong></label>
-                                        <div class="custom-control custom-radio mb-3">
-                                            <input type="radio" class="custom-control-input" id="approveRadio" name="action" value="approve">
-                                            <label class="custom-control-label" for="approveRadio">
-                                                <i class="fe fe-check-circle text-success mr-2"></i>
+                                        <div class="form-check  mb-3">
+                                            <input type="radio" class="form-check-input" id="approveRadio" name="action" value="approve">
+                                            <label class="form-check-label" for="approveRadio">
+                                                <i class="fe fe-check-circle text-success me-2"></i>
                                                 <strong>Approve Test</strong>
-                                                <br><small class="text-muted ml-4">Test data is acceptable and valid</small>
+                                                <br><small class="text-muted ms-4">Test data is acceptable and valid</small>
                                             </label>
                                         </div>
-                                        <div class="custom-control custom-radio">
-                                            <input type="radio" class="custom-control-input" id="rejectRadio" name="action" value="reject">
-                                            <label class="custom-control-label" for="rejectRadio">
-                                                <i class="fe fe-x-circle text-danger mr-2"></i>
+                                        <div class="form-check ">
+                                            <input type="radio" class="form-check-input" id="rejectRadio" name="action" value="reject">
+                                            <label class="form-check-label" for="rejectRadio">
+                                                <i class="fe fe-x-circle text-danger me-2"></i>
                                                 <strong>Reject Test</strong>
-                                                <br><small class="text-muted ml-4">Request operator to re-upload with corrections</small>
+                                                <br><small class="text-muted ms-4">Request operator to re-upload with corrections</small>
                                             </label>
                                         </div>
                                     </div>
@@ -607,11 +607,11 @@
 
                                     <div class="form-group mt-3">
                                         <button type="submit" class="btn btn-success" id="submitBtn">
-                                            <i class="fe fe-check mr-2"></i> Submit Decision
+                                            <i class="fe fe-check me-2"></i> Submit Decision
                                         </button>
                                         @if($mpfmTest->planTask?->monthlyPlan)
                                         <a href="{{ route('monthly-plans.show', $mpfmTest->planTask->monthlyPlan) }}" class="btn btn-secondary">
-                                            <i class="fe fe-arrow-left mr-2"></i> Back to Plan
+                                            <i class="fe fe-arrow-left me-2"></i> Back to Plan
                                         </a>
                                         @endif
                                     </div>
@@ -624,7 +624,7 @@
                 <div class="row mt-4">
                     <div class="col-md-12">
                         <div class="alert alert-success" role="alert">
-                            <i class="fe fe-check-circle mr-2"></i>
+                            <i class="fe fe-check-circle me-2"></i>
                             <strong>Test Approved!</strong> This test has been approved by the supervisor.
                         </div>
                     </div>
@@ -640,7 +640,7 @@
                         <div class="card mb-4">
                             <div class="card-header bg-primary">
                                 <h5 class="card-title mb-0" style="color: white;">
-                                    <i class="fe fe-clock mr-2"></i>Test Timing & Duration
+                                    <i class="fe fe-clock me-2"></i>Test Timing & Duration
                                 </h5>
                             </div>
                             <div class="card-body">
@@ -696,7 +696,7 @@
 @endsection
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script src="{{ asset('assets/vendor/chart-modern.umd.js') }}"></script>
 <script>
 // Chart.js initialization
 document.addEventListener('DOMContentLoaded', function() {

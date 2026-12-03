@@ -38,6 +38,7 @@
 @endsection
 
 @section('content')
+<div style="padding:12px 0"><a class="btn btn-outline-info" href="{{route('reports.history',['mpfm',$mpfmTest->id])}}">Report history &amp; review</a></div>
 @php
     $f = fn ($v, $d = 2) => is_numeric($v) ? number_format((float) $v, $d) : '—';
     $m = $metrics ?? [];
@@ -46,10 +47,10 @@
     $oil = $pick($m['oil_rate'] ?? null, $kp['oil_rate'] ?? null, $mpfmTest->oil_rate);
     $gas = $pick($m['gas_rate'] ?? null, $kp['gas_rate'] ?? null, $mpfmTest->gas_rate);
     $wrate = $pick($m['water_rate'] ?? null);
-    $bsw = $pick($m['bsw'] ?? null, $mpfmTest->water_cut);
+    $bsw = $pick($m['bsw'] ?? null, $mpfmTest->bsw);
     $gor = $pick($m['gor'] ?? null, $kp['gor'] ?? null, $mpfmTest->gor);
     $gvf = $pick($m['gvf'] ?? null, $mpfmTest->gvf);
-    $wlr = $pick($m['wlr'] ?? null, $mpfmTest->wlr, $bsw);
+    $wlr = $pick($m['wlr'] ?? null, $mpfmTest->wlr);
     $pAvg = $pick($m['avg_pressure'] ?? null, $kp['pressure'] ?? null, $mpfmTest->pressure);
     $pMin = $pick($m['min_pressure'] ?? null); $pMax = $pick($m['max_pressure'] ?? null);
     $tAvg = $pick($m['avg_temperature'] ?? null, $kp['temperature'] ?? null, $mpfmTest->temperature);
@@ -60,13 +61,14 @@
     foreach (($columns ?? []) as $c) { if (stripos($c, 'temp') !== false && preg_match('/\[(.*?)\]/', $c, $mm)) { $tUnit = $mm[1]; break; } }
     $pUnit = 'psi';
 
+    $tUnit = $m['units']['temperature'] ?? $tUnit;
     $nice = function ($v) { $v = max(($v ?? 0) * 1.25, 1); $mag = 10 ** floor(log10($v)); foreach ([1, 2, 2.5, 5, 10] as $s) { if ($v <= $s * $mag) return $s * $mag; } return 10 * $mag; };
     $pScale = $nice($pMax ?? $pAvg); $tScale = $nice($tMax ?? $tAvg);
 
     // phase fractions in the pipe cross-section
-    $gasF = $gvf !== null ? min(max($gvf, 0), 100) / 100 : 0;
-    $waterF = (1 - $gasF) * (min(max($wlr ?? 0, 0), 100) / 100);
-    $oilF = max(1 - $gasF - $waterF, 0);
+    $gasF = $gvf !== null ? min(max($gvf, 0), 100) / 100 : null;
+    $waterF = null; // No validated matching-condition oil/water phase volumes.
+    $oilF = null;
 
     $status = $mpfmTest->status;
     $title = $wellTest->well ?? $mpfmTest->oilString->name ?? 'MPFM Test #'.$mpfmTest->id;
@@ -218,9 +220,9 @@
                     <text x="100" y="118" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="2" fill="#9fb0cf">GAS (GVF)</text>
                 </svg>
                 <div class="lgd" style="min-width:150px">
-                    <div><b style="background:#22d3ee"></b> Gas <strong>{{ $f($gasF * 100, 1) }}%</strong></div>
-                    <div><b style="background:#fbbf24"></b> Oil <strong>{{ $f($oilF * 100, 1) }}%</strong></div>
-                    <div><b style="background:#38bdf8"></b> Water <strong>{{ $f($waterF * 100, 1) }}%</strong></div>
+                    <div><b style="background:#22d3ee"></b> Gas <strong>{{ $gasF === null ? 'Unavailable' : $f($gasF * 100, 1).'%' }}</strong></div>
+                    <div><b style="background:#fbbf24"></b> Oil <strong>{{ $oilF === null ? 'Unavailable' : $f($oilF * 100, 1).'%' }}</strong></div>
+                    <div><b style="background:#38bdf8"></b> Water <strong>{{ $waterF === null ? 'Unavailable' : $f($waterF * 100, 1).'%' }}</strong></div>
                 </div>
             </div>
             <div class="rng">

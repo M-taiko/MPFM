@@ -22,10 +22,13 @@ class StoreTestVesselRequest extends FormRequest
         return [
             'name' => 'required|string|max:255',
             'code' => 'required|string|max:255|unique:test_vessels,code',
+            'equipment_type'=>['sometimes','required',\Illuminate\Validation\Rule::in(array_keys(\App\Models\TestVessel::TYPES))],
+            'manufacturer'=>'nullable|string|max:255',
+            'equipment_model'=>'nullable|string|max:255',
+            'serial_number'=>'nullable|string|max:255',
             'description' => 'nullable|string',
-            'oil_field_id' => 'nullable|exists:oil_fields,id',
+            'oil_field_id' => ['nullable',\Illuminate\Validation\Rule::exists('oil_fields','id')->whereNull('deleted_at')],
             'status' => 'required|in:active,inactive,maintenance',
-            'location_id' => 'nullable|exists:locations,id',
         ];
     }
 }

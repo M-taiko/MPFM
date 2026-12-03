@@ -25,7 +25,7 @@ class UpdateOilStringRequest extends FormRequest
         $oilStringId = $this->route('oil_string')->id ?? $this->route('oil_string');
 
         return [
-            'tower_id' => 'required|exists:towers,id',
+            'tower_id' => ['required', \Illuminate\Validation\Rule::exists('towers', 'id')->whereNull('deleted_at')],
             'name' => 'required|string|max:255',
             'code' => ['required', 'string', 'max:255', Rule::unique('oil_strings', 'code')->ignore($oilStringId)],
             'string_number' => 'nullable|integer|min:1|max:99',
@@ -34,4 +34,3 @@ class UpdateOilStringRequest extends FormRequest
         ];
     }
 }
-

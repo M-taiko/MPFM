@@ -13,6 +13,11 @@ class OilString extends Model
 {
     use HasFactory, SoftDeletes;
 
+    public function integritySnapshot()
+    {
+        return $this->hasOne(IntegrityAssessment::class, 'oil_string_id');
+    }
+
     protected $fillable = [
         'tower_id',
         'name',
@@ -36,7 +41,7 @@ class OilString extends Model
 
     public function stringLabel(): string
     {
-        return $this->string_number ? 'String ' . $this->string_number : 'No string no.';
+        return $this->string_number ? 'String '.$this->string_number : 'No string no.';
     }
 
     /**
@@ -125,4 +130,3 @@ class OilString extends Model
         });
     }
 }
-

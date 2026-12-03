@@ -9,7 +9,7 @@ use App\Models\Department;
 use App\Models\MonthlyPlan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Foundation\Testing\WithFaker;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class TaskWorkflowTest extends TestCase
@@ -17,18 +17,28 @@ class TaskWorkflowTest extends TestCase
     use RefreshDatabase;
 
     protected User $jobOfficer;
+
     protected User $surveillanceSupervisor;
+
     protected User $departmentManager;
+
     protected User $operator;
+
     protected Department $department;
+
     protected MonthlyPlan $monthlyPlan;
+
     protected Task $task;
+
     protected TaskStateMachine $stateMachine;
 
     protected function setUp(): void
     {
         parent::setUp();
 
+        foreach (['job_officer', 'surveillance_supervisor', 'department_manager', 'operator'] as $role) {
+            Role::findOrCreate($role, 'web');
+        }
         // Create users with roles
         $this->jobOfficer = User::factory()->create();
         $this->jobOfficer->assignRole('job_officer');
@@ -249,7 +259,7 @@ class TaskWorkflowTest extends TestCase
         $this->assertNotNull($history);
         $this->assertEquals(TaskState::DRAFT->value, $history->from_state->value);
         $this->assertEquals(TaskState::SUBMITTED_TO_SURVEILLANCE->value, $history->to_state->value);
-        $this->assertEquals($this->jobOfficer->id, $history->changed_by_user_id);
+        $this->assertEquals($this->jobOfficer->id, $history->changed_by);
         $this->assertEquals('Testing', $history->notes);
     }
 

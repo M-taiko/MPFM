@@ -48,7 +48,7 @@
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">&nbsp;</label>
-                    <button type="submit" class="btn btn-success btn-block">
+                    <button type="submit" class="btn btn-success w-100">
                         <i class="fe fe-plus"></i> Assign Operator
                     </button>
                 </div>
@@ -90,16 +90,16 @@
                             </td>
                             <td>
                                 @if($operator->is_active ?? true)
-                                    <span class="badge badge-success">Active</span>
+                                    <span class="badge text-bg-success">Active</span>
                                 @else
-                                    <span class="badge badge-secondary">Inactive</span>
+                                    <span class="badge text-bg-secondary">Inactive</span>
                                 @endif
                             </td>
                             <td>
-                                <span class="badge badge-primary">{{ $operator->total_assigned ?? 0 }}</span>
+                                <span class="badge text-bg-primary">{{ $operator->total_assigned ?? 0 }}</span>
                             </td>
                             <td>
-                                <span class="badge badge-success">{{ $operator->completed_tasks ?? 0 }}</span>
+                                <span class="badge text-bg-success">{{ $operator->completed_tasks ?? 0 }}</span>
                             </td>
                             <td>
                                 @php
@@ -107,7 +107,7 @@
                                     $completed = $operator->completed_tasks ?? 0;
                                     $inProgress = $assigned - $completed;
                                 @endphp
-                                <span class="badge badge-warning">{{ $inProgress }}</span>
+                                <span class="badge text-bg-warning">{{ $inProgress }}</span>
                             </td>
                             <td>
                                 <small class="text-muted">{{ $operator->created_at->format('M d, Y') }}</small>

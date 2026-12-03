@@ -36,6 +36,6 @@ class MPFMReading extends Model
 
     public function step(): BelongsTo
     {
-        return $this->belongsTo(MPFMStep::class);
+        return $this->belongsTo(MPFMStep::class, 'step_id');
     }
 }

@@ -5,7 +5,6 @@ namespace App\Services;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
-use Carbon\Carbon;
 
 /**
  * Comprehensive Well Test Log Processing Service
@@ -17,7 +16,9 @@ use Carbon\Carbon;
 class WellTestLogProcessingService
 {
     protected $parsingService;
+
     protected $calculationService;
+
     protected $chartService;
 
     // Column mapping patterns for different systems
@@ -93,13 +94,13 @@ class WellTestLogProcessingService
         if ($validator->fails()) {
             return [
                 'success' => false,
-                'error' => 'Validation failed: ' . implode(', ', $validator->errors()->all()),
+                'error' => 'Validation failed: '.implode(', ', $validator->errors()->all()),
             ];
         }
 
         try {
             $file = $request->file('logfile');
-            if (!$file->isValid()) {
+            if (! $file->isValid()) {
                 throw new \Exception('Invalid file upload - file may be corrupted');
             }
 
@@ -109,8 +110,8 @@ class WellTestLogProcessingService
             }
 
             // Store file temporarily
-            $fileName = time() . '_' . preg_replace('/[^A-Za-z0-9\-_.]/', '_', $file->getClientOriginalName());
-            $tempFilePath = $file->storeAs('temp', $fileName, 'public');
+            $fileName = time().'_'.preg_replace('/[^A-Za-z0-9\-_.]/', '_', $file->getClientOriginalName());
+            $tempFilePath = $file->storeAs('temp', $fileName, 'test_logs');
 
             // Read and parse file content
             $content = $this->readFileContent($file);
@@ -158,8 +159,8 @@ class WellTestLogProcessingService
 
         } catch (\Exception $e) {
             // Clean up temporary file
-            if (isset($tempFilePath) && Storage::disk('public')->exists($tempFilePath)) {
-                Storage::disk('public')->delete($tempFilePath);
+            if (isset($tempFilePath) && Storage::disk('test_logs')->exists($tempFilePath)) {
+                Storage::disk('test_logs')->delete($tempFilePath);
             }
 
             return [
@@ -176,8 +177,8 @@ class WellTestLogProcessingService
     private function parseComprehensiveLogData(string $content): array
     {
         $lines = explode("\n", $content);
-        $lines = array_filter($lines, function($line) {
-            return !empty(trim($line));
+        $lines = array_filter($lines, function ($line) {
+            return ! empty(trim($line));
         });
 
         if (empty($lines)) {
@@ -193,8 +194,8 @@ class WellTestLogProcessingService
         $headers = array_map('trim', $headers);
 
         // Remove empty headers
-        $headers = array_filter($headers, function($header) {
-            return !empty($header);
+        $headers = array_filter($headers, function ($header) {
+            return ! empty($header);
         });
 
         $columns = array_values($headers);
@@ -203,7 +204,9 @@ class WellTestLogProcessingService
         // Parse data rows
         for ($i = 1; $i < count($lines); $i++) {
             $line = trim($lines[$i]);
-            if (empty($line)) continue;
+            if (empty($line)) {
+                continue;
+            }
 
             $values = str_getcsv($line, $delimiter);
             $values = array_map('trim', $values);
@@ -322,7 +325,7 @@ class WellTestLogProcessingService
                 }
             }
 
-            if (!empty($numericValues)) {
+            if (! empty($numericValues)) {
                 $stats[$column] = [
                     'count' => count($numericValues),
                     'average' => round(array_sum($numericValues) / count($numericValues), 4),
@@ -367,7 +370,7 @@ class WellTestLogProcessingService
             }
         }
 
-        if (!empty($gorValues)) {
+        if (! empty($gorValues)) {
             $metrics['gor'] = [
                 'values' => $gorValues,
                 'average' => round(array_sum($gorValues) / count($gorValues), 2),
@@ -389,7 +392,7 @@ class WellTestLogProcessingService
             }
         }
 
-        if (!empty($wlrValues)) {
+        if (! empty($wlrValues)) {
             $metrics['wlr'] = [
                 'values' => $wlrValues,
                 'average' => round(array_sum($wlrValues) / count($wlrValues), 2),
@@ -407,7 +410,7 @@ class WellTestLogProcessingService
             }
         }
 
-        if (!empty($bswValues)) {
+        if (! empty($bswValues)) {
             $metrics['bsw'] = [
                 'values' => $bswValues,
                 'average' => round(array_sum($bswValues) / count($bswValues), 2),
@@ -467,7 +470,7 @@ class WellTestLogProcessingService
             }
         }
 
-        if (!empty($gvfValues)) {
+        if (! empty($gvfValues)) {
             $metrics['gvf'] = [
                 'values' => $gvfValues,
                 'average' => round(array_sum($gvfValues) / count($gvfValues), 2),
@@ -489,7 +492,7 @@ class WellTestLogProcessingService
             }
         }
 
-        if (!empty($glrValues)) {
+        if (! empty($glrValues)) {
             $metrics['glr'] = [
                 'values' => $glrValues,
                 'average' => round(array_sum($glrValues) / count($glrValues), 2),
@@ -508,7 +511,7 @@ class WellTestLogProcessingService
         $patterns = $this->columnPatterns['flow_rates'];
 
         foreach ($patterns as $pattern) {
-            if (stripos($pattern, 'q' . $type) !== false || stripos($pattern, $type . '_rate') !== false) {
+            if (stripos($pattern, 'q'.$type) !== false || stripos($pattern, $type.'_rate') !== false) {
                 if (isset($row[$pattern]) && is_numeric($row[$pattern])) {
                     return (float) $row[$pattern];
                 }
@@ -516,7 +519,7 @@ class WellTestLogProcessingService
         }
 
         // Direct column name matching
-        $directNames = [$type . '_rate', 'q_' . $type, 'rate_' . $type];
+        $directNames = [$type.'_rate', 'q_'.$type, 'rate_'.$type];
         foreach ($directNames as $name) {
             if (isset($row[$name]) && is_numeric($row[$name])) {
                 return (float) $row[$name];
@@ -537,7 +540,9 @@ class WellTestLogProcessingService
             foreach ($columns as $column) {
                 $value = $row[$column] ?? null;
 
-                if (!is_numeric($value)) continue;
+                if (! is_numeric($value)) {
+                    continue;
+                }
 
                 $value = (float) $value;
                 $threshold = $this->getThresholdForColumn($column);
@@ -632,7 +637,7 @@ class WellTestLogProcessingService
             $data = [];
 
             foreach ($rows as $index => $row) {
-                $labels[] = 'Row ' . ($index + 1);
+                $labels[] = 'Row '.($index + 1);
                 $data[] = isset($row[$column]) && is_numeric($row[$column]) ? (float) $row[$column] : null;
             }
 
@@ -646,8 +651,8 @@ class WellTestLogProcessingService
                         'backgroundColor' => $this->getRandomColor(0.1),
                         'fill' => false,
                         'tension' => 0.1,
-                    ]
-                ]
+                    ],
+                ],
             ];
         }
 
@@ -676,16 +681,16 @@ class WellTestLogProcessingService
                                     'rgba(54, 162, 235, 0.8)',
                                     'rgba(255, 205, 86, 0.8)',
                                 ],
-                            ]
-                        ]
+                            ],
+                        ],
                     ],
                     'options' => [
                         'scales' => [
                             'y' => [
-                                'beginAtZero' => true
-                            ]
-                        ]
-                    ]
+                                'beginAtZero' => true,
+                            ],
+                        ],
+                    ],
                 ];
             }
         }
@@ -702,7 +707,7 @@ class WellTestLogProcessingService
 
         // Oil vs Gas correlation
         $oilGasData = $this->extractCorrelationData($rows, $columns, 'oil', 'gas');
-        if (!empty($oilGasData)) {
+        if (! empty($oilGasData)) {
             $charts['oil_vs_gas'] = [
                 'type' => 'scatter',
                 'data' => [
@@ -711,15 +716,15 @@ class WellTestLogProcessingService
                             'label' => 'Oil vs Gas Rate',
                             'data' => $oilGasData,
                             'backgroundColor' => 'rgba(75, 192, 192, 0.6)',
-                        ]
-                    ]
+                        ],
+                    ],
                 ],
                 'options' => [
                     'scales' => [
                         'x' => ['title' => ['display' => true, 'text' => 'Oil Rate (STB/d)']],
                         'y' => ['title' => ['display' => true, 'text' => 'Gas Rate (Mscf/d)']],
-                    ]
-                ]
+                    ],
+                ],
             ];
         }
 
@@ -735,7 +740,7 @@ class WellTestLogProcessingService
 
         if (isset($petroleumMetrics['gor'])) {
             $charts['gor_trend'] = [
-                'labels' => array_map(fn($i) => 'Point ' . ($i + 1), array_keys($petroleumMetrics['gor']['values'])),
+                'labels' => array_map(fn ($i) => 'Point '.($i + 1), array_keys($petroleumMetrics['gor']['values'])),
                 'datasets' => [
                     [
                         'label' => 'GOR (scf/STB)',
@@ -743,14 +748,14 @@ class WellTestLogProcessingService
                         'borderColor' => 'rgba(255, 159, 64, 1)',
                         'backgroundColor' => 'rgba(255, 159, 64, 0.1)',
                         'fill' => false,
-                    ]
-                ]
+                    ],
+                ],
             ];
         }
 
         if (isset($petroleumMetrics['wlr'])) {
             $charts['wlr_trend'] = [
-                'labels' => array_map(fn($i) => 'Point ' . ($i + 1), array_keys($petroleumMetrics['wlr']['values'])),
+                'labels' => array_map(fn ($i) => 'Point '.($i + 1), array_keys($petroleumMetrics['wlr']['values'])),
                 'datasets' => [
                     [
                         'label' => 'WLR (%)',
@@ -758,8 +763,8 @@ class WellTestLogProcessingService
                         'borderColor' => 'rgba(153, 102, 255, 1)',
                         'backgroundColor' => 'rgba(153, 102, 255, 0.1)',
                         'fill' => false,
-                    ]
-                ]
+                    ],
+                ],
             ];
         }
 
@@ -790,10 +795,12 @@ class WellTestLogProcessingService
      */
     private function calculateStandardDeviation(array $values): float
     {
-        if (count($values) <= 1) return 0;
+        if (count($values) <= 1) {
+            return 0;
+        }
 
         $mean = array_sum($values) / count($values);
-        $variance = array_sum(array_map(fn($x) => pow($x - $mean, 2), $values)) / (count($values) - 1);
+        $variance = array_sum(array_map(fn ($x) => pow($x - $mean, 2), $values)) / (count($values) - 1);
 
         return sqrt($variance);
     }

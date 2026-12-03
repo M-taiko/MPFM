@@ -63,7 +63,7 @@
     }
 
     .info-value {
-        color: #333;
+        color: var(--bs-body-color);
         margin-top: 3px;
     }
 
@@ -310,7 +310,7 @@
 
         <div style="text-align: center; padding-top: 10px;">
             <a href="{{ route('mpfm-tests.view', $task->mpfmTest->id) }}" class="btn btn-sm btn-primary" target="_blank">
-                <i class="fe fe-external-link mr-1"></i>View Full Test Report
+                <i class="fe fe-external-link me-1"></i>View Full Test Report
             </a>
         </div>
     </div>

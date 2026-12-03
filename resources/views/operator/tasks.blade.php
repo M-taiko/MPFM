@@ -3,9 +3,9 @@
 @section('title', 'My Tasks')
 
 @section('css')
-<link href="{{URL::asset('assets/plugins/datatable/css/dataTables.bootstrap4.min.css')}}" rel="stylesheet" />
-<link href="{{URL::asset('assets/plugins/datatable/css/buttons.bootstrap4.min.css')}}" rel="stylesheet">
-<link href="{{URL::asset('assets/plugins/datatable/css/responsive.bootstrap4.min.css')}}" rel="stylesheet" />
+<link href="{{URL::asset('assets/plugins/datatable/css/dataTables.bootstrap5.min.css')}}" rel="stylesheet" />
+<link href="{{URL::asset('assets/plugins/datatable/css/buttons.bootstrap5.min.css')}}" rel="stylesheet">
+<link href="{{URL::asset('assets/plugins/datatable/css/responsive.bootstrap5.min.css')}}" rel="stylesheet" />
 @endsection
 
 @section('content')
@@ -14,14 +14,14 @@
         <div class="page-leftheader">
             <h4 class="page-title mb-0">My Tasks</h4>
             <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url('/dashboard') }}"><i class="fe fe-home mr-2 fs-14"></i>Home</a></li>
+                <li class="breadcrumb-item"><a href="{{ url('/dashboard') }}"><i class="fe fe-home me-2 fs-14"></i>Home</a></li>
                 <li class="breadcrumb-item"><a href="{{ route('operator.dashboard') }}">Operator</a></li>
                 <li class="breadcrumb-item active" aria-current="page">My Tasks</li>
             </ol>
         </div>
         <div class="page-rightheader">
             <a href="{{ route('operator.dashboard') }}" class="btn btn-outline-primary">
-                <i class="fe fe-arrow-left mr-2"></i>Back to Dashboard
+                <i class="fe fe-arrow-left me-2"></i>Back to Dashboard
             </a>
         </div>
     </div>
@@ -65,10 +65,10 @@
                                     <label>&nbsp;</label>
                                     <div>
                                         <button type="submit" class="btn btn-primary">
-                                            <i class="fe fe-filter mr-1"></i>Filter
+                                            <i class="fe fe-filter me-1"></i>Filter
                                         </button>
                                         <a href="{{ route('operator.tasks') }}" class="btn btn-secondary">
-                                            <i class="fe fe-x mr-1"></i>Clear
+                                            <i class="fe fe-x me-1"></i>Clear
                                         </a>
                                     </div>
                                 </div>
@@ -101,19 +101,19 @@
                                     <td><strong>{{ $task->sno ?? '-' }}</strong></td>
                                     <td>
                                         @if($task->scheduled_date)
-                                            <span class="badge badge-light">{{ $task->scheduled_date->format('d M Y') }}</span>
+                                            <span class="badge text-bg-light">{{ $task->scheduled_date->format('d M Y') }}</span>
                                         @else
-                                            <span class="badge badge-secondary">Not scheduled</span>
+                                            <span class="badge text-bg-secondary">Not scheduled</span>
                                         @endif
                                     </td>
                                     <td>{{ $task->monthlyPlan->plan_name ?? '-' }}</td>
                                     <td>
                                         @if($task->towerModel && $task->towerModel->oilField)
-                                            <span class="badge badge-info">{{ $task->towerModel->oilField->name }} / {{ $task->towerModel->name }}</span>
+                                            <span class="badge text-bg-info">{{ $task->towerModel->oilField->name }} / {{ $task->towerModel->name }}</span>
                                         @elseif($task->tower)
-                                            <span class="badge badge-info">{{ $task->tower }}</span>
+                                            <span class="badge text-bg-info">{{ $task->tower }}</span>
                                         @else
-                                            <span class="badge badge-secondary">Not assigned</span>
+                                            <span class="badge text-bg-secondary">Not assigned</span>
                                         @endif
                                     </td>
                                     <td>
@@ -136,9 +136,9 @@
                                     </td>
                                     <td>
                                         @if($task->mpfm_device)
-                                            <span class="badge badge-primary">{{ $task->mpfm_device }}</span>
+                                            <span class="badge text-bg-primary">{{ $task->mpfm_device }}</span>
                                         @else
-                                            <span class="badge badge-secondary">Not specified</span>
+                                            <span class="badge text-bg-secondary">Not specified</span>
                                         @endif
                                     </td>
                                     <td>
@@ -237,5 +237,5 @@
 
 @section('js')
 <script src="{{URL::asset('assets/plugins/datatable/js/jquery.dataTables.min.js')}}"></script>
-<script src="{{URL::asset('assets/plugins/datatable/js/dataTables.bootstrap4.js')}}"></script>
+<script src="{{URL::asset('assets/plugins/datatable/js/dataTables.bootstrap5.js')}}"></script>
 @endsection

@@ -9,7 +9,7 @@
             <div class="card">
                 <div class="card-header bg-primary">
                     <h5 class="card-title mb-0" style="color: white;">
-                        <i class="fe fe-clock mr-2"></i>Test Timing Information
+                        <i class="fe fe-clock me-2"></i>Test Timing Information
                     </h5>
                 </div>
                 <div class="card-body">
@@ -42,7 +42,7 @@
                     <div class="row mt-3">
                         <div class="col-md-12">
                             <p class="text-muted small">
-                                <i class="fe fe-info mr-2"></i>
+                                <i class="fe fe-info me-2"></i>
                                 Data Points: {{ $metrics['timing']['test_total_data_points'] ?? 0 }}
                             </p>
                         </div>
@@ -60,7 +60,7 @@
             <div class="card">
                 <div class="card-header bg-info">
                     <h5 class="card-title mb-0" style="color: white;">
-                        <i class="fe fe-arrow-right mr-2"></i>Flow Rates
+                        <i class="fe fe-arrow-right me-2"></i>Flow Rates
                     </h5>
                 </div>
                 <div class="card-body">
@@ -104,7 +104,7 @@
             <div class="card">
                 <div class="card-header bg-warning">
                     <h5 class="card-title mb-0" style="color: white;">
-                        <i class="fe fe-droplet mr-2"></i>Water Cut Metrics
+                        <i class="fe fe-droplet me-2"></i>Water Cut Metrics
                     </h5>
                 </div>
                 <div class="card-body">
@@ -127,7 +127,7 @@
             <div class="card">
                 <div class="card-header bg-success">
                     <h5 class="card-title mb-0" style="color: white;">
-                        <i class="fe fe-wind mr-2"></i>Gas-Oil Relations
+                        <i class="fe fe-wind me-2"></i>Gas-Oil Relations
                     </h5>
                 </div>
                 <div class="card-body">
@@ -154,7 +154,7 @@
             <div class="card">
                 <div class="card-header bg-secondary">
                     <h5 class="card-title mb-0" style="color: white;">
-                        <i class="fe fe-layers mr-2"></i>Density & Mass Flow
+                        <i class="fe fe-layers me-2"></i>Density & Mass Flow
                     </h5>
                 </div>
                 <div class="card-body">
@@ -184,7 +184,7 @@
             <div class="card">
                 <div class="card-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
                     <h5 class="card-title mb-0" style="color: white;">
-                        <i class="fe fe-volume-2 mr-2"></i>Cumulative Volumes
+                        <i class="fe fe-volume-2 me-2"></i>Cumulative Volumes
                     </h5>
                 </div>
                 <div class="card-body">
@@ -214,7 +214,7 @@
             <div class="card">
                 <div class="card-header" style="background: #e74c3c;">
                     <h5 class="card-title mb-0" style="color: white;">
-                        <i class="fe fe-thermometer mr-2"></i>PVT Relationships
+                        <i class="fe fe-thermometer me-2"></i>PVT Relationships
                     </h5>
                 </div>
                 <div class="card-body">
@@ -234,7 +234,7 @@
             <div class="card">
                 <div class="card-header" style="background: #3498db;">
                     <h5 class="card-title mb-0" style="color: white;">
-                        <i class="fe fe-activity mr-2"></i>Pressure & Temperature
+                        <i class="fe fe-activity me-2"></i>Pressure & Temperature
                     </h5>
                 </div>
                 <div class="card-body">
@@ -261,7 +261,7 @@
             <div class="card">
                 <div class="card-header" style="background: #27ae60;">
                     <h5 class="card-title mb-0" style="color: white;">
-                        <i class="fe fe-check-circle mr-2"></i>Data Quality Assessment
+                        <i class="fe fe-check-circle me-2"></i>Data Quality Assessment
                     </h5>
                 </div>
                 <div class="card-body">
@@ -311,7 +311,7 @@
 
     @else
     <div class="alert alert-info">
-        <i class="fe fe-info mr-2"></i>
+        <i class="fe fe-info me-2"></i>
         No detailed metrics available.
     </div>
     @endif

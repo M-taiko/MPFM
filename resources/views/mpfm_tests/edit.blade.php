@@ -27,8 +27,8 @@
 .ofp .stp input:checked + label { border-color:var(--c); background:color-mix(in srgb, var(--c) 14%, transparent); color:#fff; }
 .ofp .stp input:focus-visible + label { outline:2px solid var(--cyan); }
 .ofp input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:8px; border-radius:50px; background:linear-gradient(90deg,#f59e0b,#0ea5e9); outline:none; margin-top:12px; }
-.ofp input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:20px; height:20px; border-radius:50%; background:#fff; border:3px solid var(--cyan); box-shadow:0 0 12px rgba(34,211,238,.6); cursor:pointer; }
-.ofp input[type=range]::-moz-range-thumb { width:16px; height:16px; border-radius:50%; background:#fff; border:3px solid var(--cyan); cursor:pointer; }
+.ofp input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:20px; height:20px; border-radius:50%; background:var(--bs-secondary-bg); border:3px solid var(--cyan); box-shadow:0 0 12px rgba(34,211,238,.6); cursor:pointer; }
+.ofp input[type=range]::-moz-range-thumb { width:16px; height:16px; border-radius:50%; background:var(--bs-secondary-bg); border:3px solid var(--cyan); cursor:pointer; }
 .ofp .rl { display:flex; justify-content:space-between; font-size:10.5px; color:var(--mute); margin-top:4px; }
 .ofp .locknote { margin-bottom:14px; padding:10px 14px; border-radius:12px; border:1px solid rgba(251,191,36,.3); background:rgba(251,191,36,.07); color:#fde68a; font-size:12.5px; }
 .ofp .live svg { width:100%; height:auto; display:block; } .ofp .live text { font-family:'Inter',sans-serif; }
@@ -53,6 +53,7 @@
     $v = fn ($k, $d = '') => old($k, $mpfmTest->{$k} ?? $d);
     $shiftSel = $v('shift');
     $statusSel = $v('status', 'draft');
+    if (! in_array($statusSel, ['draft', 'submitted'], true)) $statusSel = 'draft';
     $stColors = ['draft' => '#94a3b8', 'submitted' => '#fbbf24', 'approved' => '#34d399', 'rejected' => '#f87171'];
 @endphp
 <div class="ofp" id="ofp">
@@ -165,7 +166,7 @@
                     <div class="ph num"><span class="n">5</span><div><h3>Status &amp; notes</h3><small>Where this test is in the review flow</small></div></div>
                     <div class="f {{ $errors->has('status') ? 'has-err' : '' }}" style="margin-bottom:16px"><label class="lb"><i class="fe fe-flag"></i> Status</label>
                         <div class="stp">
-                            @foreach(['draft' => 'Draft', 'submitted' => 'Submitted', 'approved' => 'Approved', 'rejected' => 'Rejected'] as $sv => $sl)
+                            @foreach(['draft' => 'Draft', 'submitted' => 'Submit for review'] as $sv => $sl)
                                 <input type="radio" name="status" id="st_{{ $sv }}" value="{{ $sv }}" @checked($statusSel === $sv)><label for="st_{{ $sv }}" style="--c:{{ $stColors[$sv] }}">{{ $sl }}</label>
                             @endforeach
                         </div>
@@ -242,7 +243,7 @@
                     <ul class="tips">
                         <li><i class="fe fe-check-circle"></i> Changing the field or tower reloads the towers and strings below it.</li>
                         <li><i class="fe fe-check-circle"></i> Water cut is a percentage of liquid, from 0 to 100.</li>
-                        <li><i class="fe fe-check-circle"></i> <span>Setting the status to <b>Approved</b> here skips the review steps — use it only to correct a record.</span></li>
+                        <li><i class="fe fe-check-circle"></i> <span>Save as a draft or submit for review. Approval and rejection are handled through the review workflow.</span></li>
                     </ul>
                 </div>
             </aside>

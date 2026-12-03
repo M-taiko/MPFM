@@ -35,7 +35,7 @@
     }
 
     .info-card {
-        background: white;
+        background: var(--bs-secondary-bg);
         border: none;
         border-radius: 12px;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
@@ -81,7 +81,7 @@
 
     .info-value {
         font-size: 1rem;
-        color: #333;
+        color: var(--bs-body-color);
         font-weight: 500;
     }
 
@@ -119,7 +119,7 @@
     .transitions-container {
         margin-top: 1.5rem;
         padding: 1.5rem;
-        background: #f8f9fa;
+        background: var(--bs-tertiary-bg);
         border-radius: 8px;
     }
 
@@ -152,7 +152,7 @@
 
     .timeline-title {
         font-weight: 600;
-        color: #333;
+        color: var(--bs-body-color);
         margin-bottom: 0.25rem;
     }
 
@@ -174,7 +174,7 @@
             <div>
                 <h1><i class="fe fe-check-square"></i> {{ $task->title }}</h1>
                 <p class="mb-2" style="opacity: 0.9;">
-                    <i class="fe fe-clock"></i> Created {{ $task->created_at->diffForHumans() }} by {{ $task->createdBy->name }}
+                    <i class="fe fe-clock"></i> Created {{ $task->created_at->diffForHumans() }} by {{ ($task->createdBy?->name ?? 'Unknown user') }}
                 </p>
                 <div>
                     <span class="task-badge priority-{{ $task->priority }}" style="background-color: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); color: white;">
@@ -232,7 +232,7 @@
                         <div>
                             <div class="info-label">Department</div>
                             <div class="info-value">
-                                <i class="fe fe-briefcase"></i> {{ $task->department->name }}
+                                <i class="fe fe-briefcase"></i> {{ ($task->department?->name ?? 'Not assigned') }}
                             </div>
                         </div>
                         <div>
@@ -288,7 +288,7 @@
                             </div>
                             <div class="timeline-content">
                                 <div class="timeline-title">
-                                    {{ $history->from_state }} → {{ $history->to_state }}
+                                    {{ $history->from_state?->label() ?? 'Created' }} → {{ $history->to_state?->label() ?? '—' }}
                                 </div>
                                 <div class="timeline-date">
                                     {{ $history->created_at->format('M d, Y H:i') }}

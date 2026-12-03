@@ -9,6 +9,20 @@ use Illuminate\Database\Eloquent\Relations\HasMany as EloquentHasMany;
 
 class WellTest extends Model
 {
+    public function mpfmTests(): HasMany
+    {
+        return $this->hasMany(\App\Models\MPFMTest::class, 'well_test_id');
+    }
+
+    public function scopeAccessibleTo($query, \App\Models\User $user)
+    {
+        if (\Illuminate\Support\Facades\Gate::forUser($user)->allows('viewAll', \App\Models\MPFMTest::class)) {
+            return $query;
+        }
+
+        return $query->whereHas('mpfmTests', fn ($q) => $q->accessibleByOperator($user));
+    }
+
     protected $fillable = [
         'client', 'field', 'well', 'operator', 'test_date', 'test_type', 'wellhead_tower', 'wellhead_string',
         'choke_size', 'upstream_choke', 'downstream_choke',

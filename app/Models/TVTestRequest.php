@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\CoordinationAccess;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -50,6 +51,11 @@ class TVTestRequest extends Model
         return $this->belongsTo(User::class, 'requested_by_user_id');
     }
 
+    public function readings()
+    {
+        return $this->hasMany(TVTestReading::class, 'tv_test_request_id');
+    }
+
     public function wells()
     {
         return $this->hasMany(TVTestRequestWell::class, 'tv_test_request_id');
@@ -70,22 +76,15 @@ class TVTestRequest extends Model
 
     public function scopeVisibleToUser($query, User $user)
     {
-        if ($user->hasRole('admin')) {
+        if ($user->hasAnyRole(config('well_testing.viewer_roles')) || $user->can('view_live_well_tests') || $user->can('record_live_well_tests')) {
             return $query;
         }
 
-        if ($user->hasRole(['job_officer', 'surveillance_supervisor'])) {
-            // These roles can see all requests
+        $dept = (int) Department::where('code', 'WELL_TESTING')->value('id');
+        if ($dept && app(CoordinationAccess::class)->coordinates($user, $dept)) {
             return $query;
         }
 
-        // Operators see only requests for their oil field
-        if ($user->hasRole(['mpfm_operator', 'operator'])) {
-            // Assuming user has a department with oil_field_id
-            // This requires user/department relationship
-            return $query;
-        }
-
-        return $query->whereRaw('0 = 1'); // No access
+        return $query->whereHas('wells', fn ($q) => $q->where('supervisor_id', $user->id)->orWhere('operator_id', $user->id)->orWhere('assistant_id', $user->id));
     }
 }

@@ -2,13 +2,23 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\WellTest;
 use App\Models\MPFMTest;
+use App\Models\OilField;
+use App\Models\OilString;
 use App\Models\TestVessel;
 use App\Models\TestVesselTest;
+use App\Models\Tower;
 use App\Models\TVTestRequest;
+use App\Models\User;
+use App\Models\WellTest;
+use App\Models\WirelineGaugeRun;
+use App\Models\WirelineOperation;
+use App\Services\AssetOverview;
+use App\Services\Integrity\WellIntegrityOverview;
 use App\Services\MPFMCalculationService;
+use App\Services\Wireline\WirelineOverview;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -24,6 +34,7 @@ class DashboardController extends Controller
      */
     public function index()
     {
+        if (! auth()->user()->isStrictAdmin() && ! auth()->user()->isFullAccess()) return redirect()->route('my_work.index');
         $statusCounts = fn ($model) => $model::selectRaw('status, COUNT(*) as c')->groupBy('status')->pluck('c', 'status')->all();
 
         $mpfmByStatus = $statusCounts(MPFMTest::class);
@@ -74,7 +85,8 @@ class DashboardController extends Controller
         ];
 
         $months = collect(range(11, 0))->map(fn ($i) => now()->startOfMonth()->subMonths($i));
-        $perMonth = fn ($model) => $model::selectRaw("DATE_FORMAT(test_date, '%Y-%m') as m, COUNT(*) as c")
+        $monthExpression = DB::connection()->getDriverName() === 'sqlite' ? "strftime('%Y-%m', test_date)" : "DATE_FORMAT(test_date, '%Y-%m')";
+        $perMonth = fn ($model) => $model::selectRaw($monthExpression.' as m, COUNT(*) as c')
             ->where('test_date', '>=', $months->first()->toDateString())->groupBy('m')->pluck('c', 'm');
         $mpfmMonthly = $perMonth(MPFMTest::class);
         $tvMonthly = $perMonth(TestVesselTest::class);
@@ -103,7 +115,7 @@ class DashboardController extends Controller
         }
 
         // ---- production trends (MPFM) ------------------------------------------------------
-        $mpfm = MPFMTest::with('oilString.tower.oilField.locationRef', 'user')
+        $mpfm = MPFMTest::with('oilString.tower.oilField', 'user')
             ->orderBy('test_date')->orderBy('id')->get();
         $trend = $mpfm->filter(fn ($t) => $t->oil_rate !== null)->take(-40)->values()->map(fn ($t) => [
             'id' => $t->id,
@@ -151,7 +163,7 @@ class DashboardController extends Controller
                 $opRows[$r->user_id][$key] = (int) $r->c;
             }
         }
-        $names = \App\Models\User::whereIn('id', array_keys($opRows))->pluck('name', 'id');
+        $names = User::whereIn('id', array_keys($opRows))->pluck('name', 'id');
         $operators = collect($opRows)->map(fn ($v, $id) => [
             'name' => $names[$id] ?? 'User #'.$id,
             'mpfm' => $v['mpfm'] ?? 0,
@@ -166,7 +178,8 @@ class DashboardController extends Controller
         $oldRequests = TVTestRequest::where('status', '!=', 'completed')->where('created_at', '<', now()->subDays(7))->count();
         $maintenance = TestVessel::where('status', 'maintenance')->count();
         $offTolerance = $allPairs->filter(fn ($p) => abs($p['oil']) > 10)->count();
-        $testedStrings = $mpfm->where('test_date', '>=', now()->subDays(30))->pluck('oil_string_id')->unique()->count();
+        $testedStrings = OilString::whereHas('tower.oilField')
+            ->whereHas('mpfmTests', fn ($q) => $q->where('test_date', '>=', now()->subDays(30)))->count();
         $attention = collect([
             ['n' => $awaiting, 'label' => 'tests waiting for review', 'icon' => 'clock', 'color' => '#fbbf24', 'url' => route('mpfm_tests.index')],
             ['n' => $stale, 'label' => 'MPFM drafts older than 3 days', 'icon' => 'edit-3', 'color' => '#fb923c', 'url' => route('mpfm_tests.index')],
@@ -191,14 +204,18 @@ class DashboardController extends Controller
         $extra = ['persona' => $persona, 'canSwitchView' => $user->hasRole('admin')];
 
         // production by location (latest test per well)
-        $extra['byLocation'] = $latestPerString->groupBy(fn ($t) => optional(optional(optional($t->oilString)->tower)->oilField)->locationRef->name ?? 'No location')
+        $extra['byLocation'] = $latestPerString->groupBy(fn ($t) => $t->oilString?->tower?->oilField?->envLabel() ?? 'Unclassified')
             ->map(fn ($g, $name) => ['name' => $name, 'oil' => round($g->sum(fn ($t) => (float) $t->oil_rate), 1), 'wells' => $g->count()])->sortByDesc('oil')->values();
 
         // watch lists from the last six tests of every well
         $watch = $mpfm->filter(fn ($t) => $t->oil_string_id && $t->status !== 'rejected' && $t->oil_rate !== null)->groupBy('oil_string_id')->map(function ($g) {
             $g = $g->sortBy('test_date')->values()->take(-6);
-            if ($g->count() < 4) { return null; }
-            $a = $g->first(); $b = $g->last();
+            if ($g->count() < 4) {
+                return null;
+            }
+            $a = $g->first();
+            $b = $g->last();
+
             return [
                 'id' => $b->oil_string_id, 'name' => $b->oilString->name ?? '—', 'tower' => $b->oilString->tower->name ?? '',
                 'oil_from' => (float) $a->oil_rate, 'oil_to' => (float) $b->oil_rate,
@@ -213,15 +230,15 @@ class DashboardController extends Controller
         $extra['wcRiseCount'] = $watch->where('wc_delta', '>', 3)->count();
 
         // wells that are due a test
-        $due = \App\Models\OilString::where('status', 'active')->with('tower')->withMax('mpfmTests as last_test', 'test_date')->get()
-            ->filter(fn ($w) => !$w->last_test || \Carbon\Carbon::parse($w->last_test)->lt(now()->subDays(30)))
+        $due = OilString::where('status', 'active')->with('tower')->withMax('mpfmTests as last_test', 'test_date')->get()
+            ->filter(fn ($w) => ! $w->last_test || Carbon::parse($w->last_test)->lt(now()->subDays(30)))
             ->sortBy(fn ($w) => $w->last_test ?? '0000')->values();
         $extra['dueWells'] = $due->take(8);
         $extra['dueCount'] = $due->count();
 
         // integrity picture for the roles that may see it
         $extra['integrity'] = ($user->canAccessIntegrity() && $needs(['admin', 'manager', 'supervisor', 'production', 'reservoir']))
-            ? app(\App\Services\Integrity\WellIntegrityOverview::class)->build() : null;
+            ? app(WellIntegrityOverview::class)->build() : null;
 
         // review desk (supervisors, managers, admin)
         if ($needs(['admin', 'manager', 'supervisor'])) {
@@ -235,7 +252,7 @@ class DashboardController extends Controller
             $extra['reviewQueue'] = $q->sortBy('date')->take(9)->values();
             $extra['validationAlerts'] = MPFMTest::with('oilString')->whereIn('validation_status', ['warning', 'fail'])->latest('test_date')->limit(6)->get();
             $extra['turnaround'] = round((float) MPFMTest::where('status', 'approved')->whereNotNull('approved_by_surveillance_at')->where('test_date', '>=', now()->subDays(90))
-                ->selectRaw('AVG(TIMESTAMPDIFF(HOUR, created_at, approved_by_surveillance_at)) as h')->value('h'), 1);
+                ->selectRaw((DB::connection()->getDriverName() === 'sqlite' ? 'AVG((julianday(approved_by_surveillance_at)-julianday(created_at))*24)' : 'AVG(TIMESTAMPDIFF(HOUR, created_at, approved_by_surveillance_at))').' as h')->value('h'), 1);
             $extra['rejected30'] = MPFMTest::where('status', 'rejected')->where('test_date', '>=', now()->subDays(30))->count();
         }
 
@@ -243,21 +260,25 @@ class DashboardController extends Controller
         if ($needs(['admin', 'manager'])) {
             $extra['monthMpfm'] = MPFMTest::whereBetween('test_date', [now()->startOfMonth(), now()])->count();
             $extra['prevMonthMpfm'] = MPFMTest::whereBetween('test_date', [now()->subMonthNoOverflow()->startOfMonth(), now()->subMonthNoOverflow()->endOfMonth()])->count();
-            $extra['upcomingWl'] = \App\Models\WirelineOperation::with('oilString')->whereIn('status', ['planned', 'in_progress'])->orderBy('operation_date')->limit(6)->get();
+            $extra['upcomingWl'] = WirelineOperation::with('oilString')->whereIn('status', ['planned', 'in_progress'])->orderBy('operation_date')->limit(6)->get();
             $extra['upcomingRequests'] = TVTestRequest::with(['testVessel', 'tower'])->whereIn('status', ['open', 'in_progress'])->orderBy('test_date')->limit(6)->get();
         }
 
         // reservoir view: static pressures from the memory-gauge surveys
         if ($needs(['admin', 'reservoir'])) {
-            $runs = \App\Models\WirelineGaugeRun::with('operation.oilString')->whereHas('operation')->get()
+            $runs = WirelineGaugeRun::with('operation.oilString')->whereHas('operation')->get()
                 ->filter(fn ($r) => isset($r->analysis['stats']['bhp']))
                 ->map(fn ($r) => ['well' => optional($r->operation->oilString)->name ?? '—', 'well_id' => $r->operation->oil_string_id, 'date' => ($r->started_at ?? $r->operation->operation_date)->copy()->startOfDay(),
                     'bhp' => (float) $r->analysis['stats']['bhp'], 'bht' => (float) ($r->analysis['stats']['bht'] ?? 0), 'type' => $r->survey_type, 'op' => $r->operation, 'run' => $r])->sortBy('date')->values();
             $static = $runs->filter(fn ($r) => in_array($r['type'], ['bhcip', 'static_gradient', 'pbu'], true));
             $depl = $static->groupBy('well_id')->map(function ($g) {
                 $g = $g->sortBy('date')->values();
-                if ($g->count() < 2) { return null; }
-                $a = $g->first(); $b = $g->last();
+                if ($g->count() < 2) {
+                    return null;
+                }
+                $a = $g->first();
+                $b = $g->last();
+
                 return ['name' => $b['well'], 'id' => $b['well_id'], 'from' => $a['bhp'], 'to' => $b['bhp'], 'pct' => $a['bhp'] > 0 ? round(($a['bhp'] - $b['bhp']) / $a['bhp'] * 100, 1) : 0, 'months' => max(1, round($a['date']->diffInDays($b['date']) / 30.4)), 'date' => $b['date']];
             })->filter()->sortByDesc('pct')->values();
             $latestStatic = $static->groupBy('well_id')->map->last();
@@ -266,7 +287,7 @@ class DashboardController extends Controller
                 'runs' => $runs->count(), 'static' => $static->count(), 'recent90' => $runs->filter(fn ($r) => $r['date']->gte(now()->subDays(90)))->count(),
                 'avgBhp' => $latestStatic->isNotEmpty() ? round($latestStatic->avg('bhp')) : null, 'avgBht' => $latestStatic->isNotEmpty() ? round($latestStatic->avg('bht'), 1) : null,
                 'maxDepl' => $depl->first()['pct'] ?? null, 'deplCount' => $depl->where('pct', '>', 5)->count(), 'depl' => $depl->take(7),
-                'trend' => ['labels' => $monthAvg->keys()->map(fn ($m) => \Carbon\Carbon::createFromFormat('Y-m', $m)->format('M y'))->all(), 'bhp' => $monthAvg->values()->all()],
+                'trend' => ['labels' => $monthAvg->keys()->map(fn ($m) => Carbon::createFromFormat('Y-m', $m)->format('M y'))->all(), 'bhp' => $monthAvg->values()->all()],
                 'latest' => $runs->sortByDesc('date')->take(6)->values(),
             ];
         }
@@ -286,6 +307,7 @@ class DashboardController extends Controller
             $extra['mineDaily'] = ['labels' => $d14->map(fn ($d) => substr($d, 5))->all(), 'data' => $d14->map(fn ($d) => (int) ($per[$d] ?? 0))->all()];
             $extra['myRequests'] = TVTestRequest::with(['testVessel', 'tower'])->whereIn('status', ['open', 'in_progress'])->orderBy('test_date')->limit(5)->get();
         }
+
         return view('dashboard', $extra + [
             'mpfmTotal' => $mpfmTotal,
             'mpfmWeek' => MPFMTest::where('test_date', '>=', now()->subDays(7))->count(),
@@ -297,19 +319,7 @@ class DashboardController extends Controller
             'requestsByStatus' => $requestsByStatus,
             'openRequests' => TVTestRequest::where('status', '!=', 'completed')->count(),
             'vessels' => TestVessel::withCount('tests')->withMax('tests as last_test_at', 'test_date')->orderBy('name')->get(),
-            'locSummary' => (function () {
-                $locs = \App\Models\Location::orderBy('environment')->orderBy('name')->get();
-                $stats = \App\Models\Location::stats();
-                return [
-                    'total' => $locs->count(),
-                    'types' => $locs->countBy('environment'),
-                    'stats' => $stats,
-                    'fields' => array_sum(array_column($stats, 'fields')),
-                    'towers' => array_sum(array_column($stats, 'towers')),
-                    'wells' => array_sum(array_column($stats, 'wells')),
-                    'list' => $locs->take(6),
-                ];
-            })(),
+            'assetOverview' => app(AssetOverview::class)->build(),
             'archiveCount' => WellTest::count(),
             'approvedRate' => $approvedRate,
             'avgOilDeviation' => $avgOilDeviation,
@@ -328,10 +338,10 @@ class DashboardController extends Controller
             'operators' => $operators,
             'attention' => $attention,
             'feed' => $feed,
-            'counts' => ['fields' => \App\Models\OilField::count(), 'towers' => \App\Models\Tower::count(), 'strings' => \App\Models\OilString::count(), 'activeStrings' => \App\Models\OilString::where('status', 'active')->count(), 'testedStrings' => $testedStrings],
+            'counts' => ['fields' => OilField::count(), 'towers' => Tower::whereHas('oilField')->count(), 'strings' => OilString::whereHas('tower.oilField')->count(), 'activeStrings' => OilString::whereHas('tower.oilField')->where('status', 'active')->count(), 'testedStrings' => $testedStrings],
             'recentMpfm' => MPFMTest::with('oilString')->latest('test_date')->latest('id')->limit(6)->get(),
             'recentTv' => TestVesselTest::with(['testVessel', 'oilString'])->latest('test_date')->latest('id')->limit(6)->get(),
-            'wireline' => auth()->user()?->canAccessWireline() ? app(\App\Services\Wireline\WirelineOverview::class)->build() : null,
+            'wireline' => auth()->user()?->canAccessWireline() ? app(WirelineOverview::class)->build() : null,
             'recentRequests' => TVTestRequest::with('testVessel')->where('status', '!=', 'completed')->latest('test_date')->limit(5)->get(),
         ]);
     }
@@ -343,6 +353,7 @@ class DashboardController extends Controller
         if ($view && in_array($view, $all, true) && $user->hasRole('admin')) {
             return $view;
         }
+
         return match (true) {
             $user->hasRole('admin') => 'admin',
             $user->hasAnyRole(['department_manager', 'job_officer']) => 'manager',
@@ -357,30 +368,30 @@ class DashboardController extends Controller
     public function jobOfficerReport()
     {
         // Job officer specific report logic
-        return view('reports.job_officer');
+        return app(ReportController::class)->index(request());
     }
 
     public function reservoirEngineerReport()
     {
         // Reservoir engineer specific report logic
-        return view('reports.reservoir_engineer');
+        return app(ReportController::class)->index(request());
     }
 
     public function productionSupervisorReport()
     {
         // Production supervisor specific report logic
-        return view('reports.production_supervisor');
+        return app(ReportController::class)->index(request());
     }
 
     public function mpfmSupervisorReport()
     {
         // MPFM supervisor specific report logic
-        return view('reports.mpfm_supervisor');
+        return app(ReportController::class)->index(request());
     }
 
     public function mpfmOperatorReport()
     {
         // MPFM operator specific report logic
-        return view('reports.mpfm_operator');
+        return app(ReportController::class)->index(request());
     }
 }

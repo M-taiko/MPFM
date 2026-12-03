@@ -68,10 +68,10 @@
 <div class="page-header">
     <div class="page-leftheader">
         <h4 class="page-title mb-0">
-            <i class="fe fe-eye mr-2"></i>Surveillance Review
+            <i class="fe fe-eye me-2"></i>Surveillance Review
         </h4>
         <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{{ url('/dashboard') }}"><i class="fe fe-home mr-2 fs-14"></i>Home</a></li>
+            <li class="breadcrumb-item"><a href="{{ url('/dashboard') }}"><i class="fe fe-home me-2 fs-14"></i>Home</a></li>
             <li class="breadcrumb-item active">Plans for Review</li>
         </ol>
     </div>
@@ -147,12 +147,12 @@
 
                     <div style="margin-top: 15px;">
                         <a href="{{ route('surveillance.review-plan', $plan) }}" class="btn btn-primary">
-                            <i class="fe fe-eye mr-2"></i>Review Plan & Tasks
+                            <i class="fe fe-eye me-2"></i>Review Plan & Tasks
                         </a>
                     </div>
                     @else
                     <div class="alert alert-info mb-0">
-                        <i class="fe fe-check-circle mr-2"></i>
+                        <i class="fe fe-check-circle me-2"></i>
                         All tasks have been reviewed
                     </div>
                     @endif

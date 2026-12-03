@@ -17,7 +17,7 @@ class TVTestRequestWell extends Model
         'test_vessel_test_id',
         'started_by_user_id',
         'status',
-        'started_at',
+        'started_at', 'supervisor_id', 'operator_id', 'assistant_id', 'team_id',
     ];
 
     protected $casts = [
@@ -40,6 +40,41 @@ class TVTestRequestWell extends Model
     public function testVesselTest()
     {
         return $this->belongsTo(TestVesselTest::class, 'test_vessel_test_id');
+    }
+
+    public function supervisor()
+    {
+        return $this->belongsTo(User::class, 'supervisor_id');
+    }
+
+    public function operator()
+    {
+        return $this->belongsTo(User::class, 'operator_id');
+    }
+
+    public function assistant()
+    {
+        return $this->belongsTo(User::class, 'assistant_id');
+    }
+
+    public function team()
+    {
+        return $this->belongsTo(OperationTeam::class, 'team_id');
+    }
+
+    public function chokeSteps()
+    {
+        return $this->hasMany(TVChokeStep::class, 'tv_test_request_well_id');
+    }
+
+    public function simulations()
+    {
+        return $this->hasMany(TVChokeSimulation::class, 'tv_test_request_well_id');
+    }
+
+    public function readings()
+    {
+        return $this->hasMany(TVTestReading::class, 'tv_test_request_well_id');
     }
 
     public function startedBy()

@@ -80,7 +80,7 @@
                             </td>
                             <td>
                                 @forelse($user->roles as $role)
-                                    <span class="badge badge-info">
+                                    <span class="badge text-bg-info">
                                         {{ str_replace('_', ' ', ucfirst($role->name)) }}
                                     </span>
                                 @empty
@@ -89,9 +89,9 @@
                             </td>
                             <td>
                                 @if($user->is_active ?? true)
-                                    <span class="badge badge-success">Active</span>
+                                    <span class="badge text-bg-success">Active</span>
                                 @else
-                                    <span class="badge badge-secondary">Inactive</span>
+                                    <span class="badge text-bg-secondary">Inactive</span>
                                 @endif
                             </td>
                             <td>

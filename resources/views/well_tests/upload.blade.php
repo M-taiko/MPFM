@@ -115,7 +115,7 @@
 }
 
 .kpi-table {
-    background: white;
+    background: var(--bs-secondary-bg);
     border-radius: 8px;
     overflow: hidden;
     box-shadow: 0 2px 10px rgba(0,0,0,0.1);
@@ -234,7 +234,7 @@
     <div class="page-header">
         <div class="page-leftheader">
             <h4 class="page-title">
-                <i class="fe fe-upload mr-2"></i>Upload Well Test Log File
+                <i class="fe fe-upload me-2"></i>Upload Well Test Log File
             </h4>
             <ol class="breadcrumb">
                 <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Home</a></li>
@@ -244,7 +244,7 @@
         </div>
         <div class="page-rightheader">
             <a href="{{ route('well_tests.index') }}" class="btn btn-secondary">
-                <i class="fe fe-arrow-left mr-1"></i>Back to Tests
+                <i class="fe fe-arrow-left me-1"></i>Back to Tests
             </a>
         </div>
     </div>
@@ -265,7 +265,7 @@
                 <div class="card">
                     <div class="card-header">
                         <h4 class="card-title mb-0">
-                            <i class="fe fe-file mr-2"></i>Step 1: Upload Log File
+                            <i class="fe fe-file me-2"></i>Step 1: Upload Log File
                         </h4>
                     </div>
                     <div class="card-body">
@@ -278,7 +278,7 @@
 
                         <div id="fileInfo" class="file-info" style="display: none;">
                             <div class="d-flex align-items-center">
-                                <i class="fe fe-file mr-3 text-success" style="font-size: 1.5rem;"></i>
+                                <i class="fe fe-file me-3 text-success" style="font-size: 1.5rem;"></i>
                                 <div>
                                     <div class="file-name" id="fileName">No file selected</div>
                                     <div class="file-size" id="fileSize">0 KB</div>
@@ -291,7 +291,7 @@
 
                         <div class="text-center mt-4">
                             <button type="button" id="processButton" class="btn btn-primary btn-lg" disabled>
-                                <i class="fe fe-play mr-2"></i>Process Log File
+                                <i class="fe fe-play me-2"></i>Process Log File
                             </button>
                         </div>
                     </div>
@@ -327,22 +327,22 @@
             <ul class="nav nav-tabs" id="resultsTabs" role="tablist">
                 <li class="nav-item" role="presentation">
                     <button class="nav-link active" id="kpis-tab" data-bs-toggle="tab" data-bs-target="#kpis" type="button" role="tab">
-                        <i class="fe fe-bar-chart mr-1"></i>KPIs & Data
+                        <i class="fe fe-bar-chart me-1"></i>KPIs & Data
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="charts-tab" data-bs-toggle="tab" data-bs-target="#charts" type="button" role="tab">
-                        <i class="fe fe-trending-up mr-1"></i>Charts
+                        <i class="fe fe-trending-up me-1"></i>Charts
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="raw-tab" data-bs-toggle="tab" data-bs-target="#raw" type="button" role="tab">
-                        <i class="fe fe-file-text mr-1"></i>Raw Data
+                        <i class="fe fe-file-text me-1"></i>Raw Data
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="save-tab" data-bs-toggle="tab" data-bs-target="#save" type="button" role="tab">
-                        <i class="fe fe-save mr-1"></i>Save Test
+                        <i class="fe fe-save me-1"></i>Save Test
                     </button>
                 </li>
             </ul>
@@ -464,7 +464,7 @@
                 <div class="tab-pane fade" id="raw" role="tabpanel">
                     <div class="card">
                         <div class="card-body">
-                            <pre id="rawDataContent" class="bg-light p-3 rounded" style="max-height: 500px; overflow-y: auto; font-size: 0.85rem;">No data available</pre>
+                            <pre id="rawDataContent" class="bg-body-tertiary p-3 rounded" style="max-height: 500px; overflow-y: auto; font-size: 0.85rem;">No data available</pre>
                         </div>
                     </div>
                 </div>
@@ -473,7 +473,7 @@
                 <div class="tab-pane fade" id="save" role="tabpanel">
                     <div class="asset-form">
                         <h4 class="mb-4">
-                            <i class="fe fe-save mr-2"></i>Save Well Test
+                            <i class="fe fe-save me-2"></i>Save Well Test
                         </h4>
 
                         <form id="saveWellTestForm" action="{{ route('well_tests.store_from_log') }}" method="POST">
@@ -529,10 +529,10 @@
 
                             <div class="text-center mt-4">
                                 <button type="submit" class="btn btn-success btn-lg">
-                                    <i class="fe fe-save mr-2"></i>Save Well Test
+                                    <i class="fe fe-save me-2"></i>Save Well Test
                                 </button>
                                 <button type="button" class="btn btn-secondary btn-lg ms-2" onclick="resetForm()">
-                                    <i class="fe fe-refresh mr-2"></i>Start Over
+                                    <i class="fe fe-refresh me-2"></i>Start Over
                                 </button>
                             </div>
                         </form>
@@ -545,7 +545,7 @@
 @endsection
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ asset('assets/vendor/chart-modern.umd.js') }}"></script>
 <script>
 let selectedFile = null;
 let processingResult = null;

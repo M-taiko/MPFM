@@ -10,15 +10,14 @@
             'newrun'   => ['#f59e0b', 'plus-square', 'New test run', 'Record a result', 'tv_tests.create'],
             'requests' => ['#a78bfa', 'clipboard', 'Test requests', 'Plan & track', 'tv_test_requests.index'],
             'compare'  => ['#f87171', 'repeat', 'Compare vs MPFM', 'Meter agreement', 'tv_tests.compare'],
-            'locations' => ['#34d399', 'map-pin', 'Locations', 'Onshore & offshore sites', 'locations.index'],
             'fields'   => ['#38bdf8', 'map', 'Field setup', 'Fields, towers, wells', 'oil_fields.index'],
         ];
         $sets = [
-            'admin'      => ['upload', 'mpfm', 'archive', 'analytics', 'units', 'runs', 'requests', 'compare', 'locations', 'fields'],
-            'manager'    => ['mpfm', 'requests', 'runs', 'compare', 'analytics', 'locations', 'fields', 'archive'],
+            'admin'      => ['upload', 'mpfm', 'archive', 'analytics', 'units', 'runs', 'requests', 'compare', 'fields'],
+            'manager'    => ['mpfm', 'requests', 'runs', 'compare', 'analytics', 'fields', 'archive'],
             'supervisor' => ['mpfm', 'compare', 'runs', 'analytics', 'archive', 'requests'],
-            'production' => ['analytics', 'mpfm', 'requests', 'runs', 'locations', 'archive'],
-            'reservoir'  => ['analytics', 'mpfm', 'locations', 'fields', 'archive'],
+            'production' => ['analytics', 'mpfm', 'requests', 'runs', 'fields', 'archive'],
+            'reservoir'  => ['analytics', 'mpfm', 'fields', 'archive'],
             'operator'   => ['upload', 'newrun', 'requests', 'mpfm', 'archive'],
         ][$persona];
     @endphp

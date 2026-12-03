@@ -33,7 +33,7 @@ class WellTestMpfmSync
         $end = $wellTest->end_time;
         $user ??= User::where('name', $wellTest->operator)->first() ?? auth()->user() ?? User::role('admin')->first() ?? User::first();
 
-        return MPFMTest::create([
+        $report = MPFMTest::create([
             'user_id' => $user?->id,
             'oil_field_id' => $string->tower->oil_field_id,
             'tower_id' => $string->tower_id,
@@ -44,7 +44,7 @@ class WellTestMpfmSync
             'status' => 'draft',
             'oil_rate' => $num('oil_rate'),
             'gas_rate' => $num('gas_rate'),
-            'water_cut' => $num('bsw') ?? $num('water_cut'),
+            'water_cut' => $num('water_cut') ?? $num('wlr'),
             'pressure' => $num('avg_pressure') ?? $num('pressure'),
             'temperature' => $num('avg_temperature') ?? $num('temperature'),
             'gor' => $num('gor'),
@@ -61,6 +61,11 @@ class WellTestMpfmSync
             'test_duration_minutes' => ($start && $end) ? (int) round(abs($end->diffInMinutes($start))) : null,
             'test_total_data_points' => count($wellTest->test_data['rows'] ?? []),
         ]);
+        if ($user) {
+            app(ReportHistory::class)->capture($report, $user, 'log.imported');
+        }
+
+        return $report;
     }
 
     private function resolveString(WellTest $wellTest): ?OilString

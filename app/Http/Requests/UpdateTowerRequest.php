@@ -23,15 +23,14 @@ class UpdateTowerRequest extends FormRequest
     public function rules(): array
     {
         $towerId = $this->route('tower')->id ?? $this->route('tower');
-        
+
         return [
-            'oil_field_id' => 'required|exists:oil_fields,id',
+            'oil_field_id' => ['required', \Illuminate\Validation\Rule::exists('oil_fields', 'id')->whereNull('deleted_at')],
             'name' => 'required|string|max:255',
             'code' => ['required', 'string', 'max:255', Rule::unique('towers', 'code')->ignore($towerId)],
             'description' => 'nullable|string',
             'status' => 'required|in:active,inactive,maintenance',
-            'tower_type' => 'required|in:' . implode(',', array_keys(\App\Models\Tower::TYPES)),
+            'tower_type' => 'required|in:'.implode(',', array_keys(\App\Models\Tower::TYPES)),
         ];
     }
 }
-

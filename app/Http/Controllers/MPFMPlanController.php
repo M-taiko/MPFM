@@ -15,6 +15,15 @@ class MPFMPlanController extends Controller
 
     public function __construct(MPFMPlanService $planService)
     {
+        $this->middleware('auth');
+        $this->middleware(function ($request, $next) {
+            $this->authorize('viewAll', \App\Models\MPFMTest::class);
+            if (! in_array($request->route()->getActionMethod(), ['index', 'show', 'generateReport'])) {
+                abort_unless($request->user()->hasAnyRole(['admin', 'mpfm_supervisor']), 403);
+            }
+
+            return $next($request);
+        });
         $this->planService = $planService;
     }
 
@@ -24,15 +33,17 @@ class MPFMPlanController extends Controller
         return view('mpfm_plans.index', compact('plans'));
     }
 
-    public function create($wellTestId)
+    public function create($wellTestId = null)
     {
+        $wellTestId ??= request('well_test_id');
+        if (! $wellTestId) return redirect()->route('well_tests.index')->with('info', 'Open an archived test to create its MPFM plan.');
         $wellTest = WellTest::findOrFail($wellTestId);
         return view('mpfm_plans.create', compact('wellTest'));
     }
 
     public function store(Request $request, $wellTestId)
     {
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
             'planned_oil_rate' => 'nullable|numeric',
@@ -52,7 +63,7 @@ class MPFMPlanController extends Controller
             'steps.*.description' => 'nullable|string',
         ]);
 
-        $planData = $request->all();
+        $planData = $validated;
         $plan = $this->planService->createPlan($wellTestId, $planData);
 
         return redirect()->route('well_tests.show', $wellTestId)

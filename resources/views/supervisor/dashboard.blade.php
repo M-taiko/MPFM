@@ -43,13 +43,13 @@
         <div class="page-leftheader">
             <h4 class="page-title mb-0">Supervisor Dashboard</h4>
             <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url('/dashboard') }}"><i class="fe fe-home mr-2 fs-14"></i>Home</a></li>
+                <li class="breadcrumb-item"><a href="{{ url('/dashboard') }}"><i class="fe fe-home me-2 fs-14"></i>Home</a></li>
                 <li class="breadcrumb-item active" aria-current="page">Supervisor Dashboard</li>
             </ol>
         </div>
         <div class="page-rightheader">
             <a href="{{ route('daily-plans.create') }}" class="btn btn-primary">
-                <i class="fe fe-plus mr-2"></i>Create New Plan
+                <i class="fe fe-plus me-2"></i>Create New Plan
             </a>
         </div>
     </div>
@@ -61,7 +61,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="mb-1 text-white-50">Total Plans (30d)</h6>
-                        <h2 class="mb-0 font-weight-bold">{{ $recentStats['total_plans'] }}</h2>
+                        <h2 class="mb-0 fw-bold">{{ $recentStats['total_plans'] }}</h2>
                     </div>
                     <div>
                         <i class="fe fe-calendar" style="font-size: 3rem; opacity: 0.3;"></i>
@@ -74,7 +74,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="mb-1 text-white-50">Active Plans</h6>
-                        <h2 class="mb-0 font-weight-bold">{{ $recentStats['active_plans'] }}</h2>
+                        <h2 class="mb-0 fw-bold">{{ $recentStats['active_plans'] }}</h2>
                     </div>
                     <div>
                         <i class="fe fe-activity" style="font-size: 3rem; opacity: 0.3;"></i>
@@ -87,7 +87,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="mb-1 text-white-50">Completed Today</h6>
-                        <h2 class="mb-0 font-weight-bold">{{ $recentStats['completed_today'] }}</h2>
+                        <h2 class="mb-0 fw-bold">{{ $recentStats['completed_today'] }}</h2>
                     </div>
                     <div>
                         <i class="fe fe-check-circle" style="font-size: 3rem; opacity: 0.3;"></i>
@@ -100,7 +100,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="mb-1 text-white-50">Pending Tasks</h6>
-                        <h2 class="mb-0 font-weight-bold">{{ $recentStats['pending_tasks'] }}</h2>
+                        <h2 class="mb-0 fw-bold">{{ $recentStats['pending_tasks'] }}</h2>
                     </div>
                     <div>
                         <i class="fe fe-clock" style="font-size: 3rem; opacity: 0.3;"></i>
@@ -118,10 +118,10 @@
                     <h3 class="card-title">Today's Plans ({{ now()->format('d M Y') }})</h3>
                     <div class="card-options">
                         <a href="{{ route('task-archive.index') }}" class="btn btn-sm btn-outline-success">
-                            <i class="fe fe-archive mr-1"></i>View Archive
+                            <i class="fe fe-archive me-1"></i>View Archive
                         </a>
                         <a href="{{ route('supervisor.calendar') }}" class="btn btn-sm btn-outline-primary">
-                            <i class="fe fe-calendar mr-1"></i>Calendar View
+                            <i class="fe fe-calendar me-1"></i>Calendar View
                         </a>
                     </div>
                 </div>
@@ -131,7 +131,7 @@
                             <i class="fe fe-calendar" style="font-size: 4rem; opacity: 0.2;"></i>
                             <p class="text-muted mt-3">No plans scheduled for today</p>
                             <a href="{{ route('daily-plans.create') }}" class="btn btn-primary">
-                                <i class="fe fe-plus mr-2"></i>Create Today's Plan
+                                <i class="fe fe-plus me-2"></i>Create Today's Plan
                             </a>
                         </div>
                     @else
@@ -148,21 +148,21 @@
                                         </div>
 
                                         <p class="text-muted mb-2">
-                                            <i class="fe fe-calendar mr-1"></i>{{ $task->monthlyPlan->plan_name ?? 'No Plan' }}
+                                            <i class="fe fe-calendar me-1"></i>{{ $task->monthlyPlan->plan_name ?? 'No Plan' }}
                                             @if($task->tower)
-                                                <br><i class="fe fe-map-pin mr-1"></i>{{ $task->tower }}
+                                                <br><i class="fe fe-map-pin me-1"></i>{{ $task->tower }}
                                             @endif
                                         </p>
 
                                         <div class="mb-3">
                                             <div class="d-flex justify-content-between mb-1">
                                                 <small class="text-muted">Priority</small>
-                                                <small class="font-weight-bold">{{ ucfirst($task->priority ?? 'normal') }}</small>
+                                                <small class="fw-bold">{{ ucfirst($task->priority ?? 'normal') }}</small>
                                             </div>
                                             @if($task->operator)
                                             <div class="d-flex justify-content-between">
                                                 <small class="text-muted">Assigned to</small>
-                                                <small class="font-weight-bold">{{ $task->operator->name }}</small>
+                                                <small class="fw-bold">{{ $task->operator->name }}</small>
                                             </div>
                                             @endif
                                         </div>
@@ -178,7 +178,7 @@
 
                                         <div class="d-flex gap-2">
                                             <a href="{{ route('monthly-plans.show', $task->monthlyPlan) }}" class="btn btn-sm btn-info flex-grow-1">
-                                                <i class="fe fe-eye mr-1"></i>View Plan
+                                                <i class="fe fe-eye me-1"></i>View Plan
                                             </a>
                                             @if($task->mpfmTest && $task->mpfmTest->test_data)
                                             <a href="{{ route('mpfm-tests.view', $task->mpfmTest->id) }}" class="btn btn-sm btn-success" title="View Test with Charts" target="_blank">
@@ -203,11 +203,11 @@
             <div class="card">
                 <div class="card-header" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white;">
                     <h3 class="card-title mb-0">
-                        <i class="fe fe-alert-triangle mr-2"></i>
+                        <i class="fe fe-alert-triangle me-2"></i>
                         Unassigned Tasks
                     </h3>
-                    <div class="ml-auto">
-                        <span class="badge badge-light">{{ $unassignedTasks->count() }} tasks</span>
+                    <div class="ms-auto">
+                        <span class="badge text-bg-light">{{ $unassignedTasks->count() }} tasks</span>
                     </div>
                 </div>
                 <div class="card-body">
@@ -239,7 +239,7 @@
                                         </td>
                                         <td>
                                             @if($task->tower)
-                                                <span class="badge badge-secondary">{{ $task->tower }}</span>
+                                                <span class="badge text-bg-secondary">{{ $task->tower }}</span>
                                             @else
                                                 <span class="text-muted">-</span>
                                             @endif
@@ -256,11 +256,11 @@
                                         </td>
                                         <td>
                                             @if($task->priority === 'top')
-                                                <span class="badge badge-danger">Top</span>
+                                                <span class="badge text-bg-danger">Top</span>
                                             @elseif($task->priority === 'high')
-                                                <span class="badge badge-warning">High</span>
+                                                <span class="badge text-bg-warning">High</span>
                                             @else
-                                                <span class="badge badge-secondary">Normal</span>
+                                                <span class="badge text-bg-secondary">Normal</span>
                                             @endif
                                         </td>
                                         <td>
@@ -288,7 +288,7 @@
                                                     </select>
                                                 </div>
 
-                                                <button type="submit" class="btn btn-sm btn-primary btn-block">
+                                                <button type="submit" class="btn btn-sm btn-primary w-100">
                                                     <i class="fe fe-arrow-right"></i> Assign
                                                 </button>
                                             </form>
@@ -359,7 +359,7 @@
                                             @endif
                                         </td>
                                         <td>
-                                            <span class="badge badge-light">{{ $plan->total_tasks ?? 0 }} tasks</span>
+                                            <span class="badge text-bg-light">{{ $plan->total_tasks ?? 0 }} tasks</span>
                                         </td>
                                         <td>
                                             <span class="badge badge-{{ $plan->status_badge_class ?? 'secondary' }}">
@@ -393,11 +393,11 @@
             <div class="card">
                 <div class="card-header" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white;">
                     <h3 class="card-title mb-0">
-                        <i class="fe fe-check-circle mr-2"></i>
+                        <i class="fe fe-check-circle me-2"></i>
                         Recently Completed Tasks
                     </h3>
-                    <div class="ml-auto">
-                        <span class="badge badge-light">{{ $recentCompletedTests->count() }} tasks</span>
+                    <div class="ms-auto">
+                        <span class="badge text-bg-light">{{ $recentCompletedTests->count() }} tasks</span>
                     </div>
                 </div>
                 <div class="card-body">
@@ -448,7 +448,7 @@
                                             @endif
                                         </td>
                                         <td>
-                                            <span class="badge badge-success">{{ ucfirst($task->completion_status) }}</span>
+                                            <span class="badge text-bg-success">{{ ucfirst($task->completion_status) }}</span>
                                         </td>
                                         <td>
                                             <div class="btn-group" role="group">
@@ -472,7 +472,7 @@
 
                 <!-- Pagination -->
                 @if($recentCompletedTests->count() > 0)
-                <div class="card-footer bg-light">
+                <div class="card-footer bg-body-tertiary">
                     <div class="d-flex justify-content-between align-items-center">
                         <small class="text-muted">
                             Showing {{ $recentCompletedTests->firstItem() }} to {{ $recentCompletedTests->lastItem() }} of {{ $recentCompletedTests->total() }} completed tasks
@@ -514,7 +514,7 @@
 @endsection
 
 @section('js')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{{ asset('assets/vendor/chart-modern.umd.js') }}"></script>
 <script>
 // Plan Status Pie Chart
 const statusCtx = document.getElementById('planStatusChart').getContext('2d');

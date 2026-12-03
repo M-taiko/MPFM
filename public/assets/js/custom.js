@@ -12,42 +12,8 @@ $(function() {
 		$('.main-navbar .active').removeClass('show');
 		$('.main-header-menu .active').removeClass('show');
 	}
-	// Shows header dropdown while hiding others
-	$('.main-header .dropdown > a').on('click', function(e) {
-		e.preventDefault();
-		$(this).parent().toggleClass('show');
-		$(this).parent().siblings().removeClass('show');
-		$(this).find('.drop-flag').removeClass('show');
-	});
-	$('.country-flag1').on('click', function(e){
-		$('.main-header .dropdown > a').parent().siblings().removeClass('show');
-	});
-	
-	
-	// ______________Full screen
-	$(document).on("click", ".fullscreen-button", function toggleFullScreen() {
-		if ((document.fullScreenElement !== undefined && document.fullScreenElement === null) || (document.msFullscreenElement !== undefined && document.msFullscreenElement === null) || (document.mozFullScreen !== undefined && !document.mozFullScreen) || (document.webkitIsFullScreen !== undefined && !document.webkitIsFullScreen)) {
-			if (document.documentElement.requestFullScreen) {
-				document.documentElement.requestFullScreen();
-			} else if (document.documentElement.mozRequestFullScreen) {
-				document.documentElement.mozRequestFullScreen();
-			} else if (document.documentElement.webkitRequestFullScreen) {
-				document.documentElement.webkitRequestFullScreen(Element.ALLOW_KEYBOARD_INPUT);
-			} else if (document.documentElement.msRequestFullscreen) {
-				document.documentElement.msRequestFullscreen();
-			}
-		} else {
-			if (document.cancelFullScreen) {
-				document.cancelFullScreen();
-			} else if (document.mozCancelFullScreen) {
-				document.mozCancelFullScreen();
-			} else if (document.webkitCancelFullScreen) {
-				document.webkitCancelFullScreen();
-			} else if (document.msExitFullscreen) {
-				document.msExitFullscreen();
-			}
-		}
-	})
+	// Bootstrap 5 owns dropdown interaction and outside-click handling.
+	// Fullscreen is managed by app-fullscreen.js.
 
 	// ______________ RATING STAR
 	var ratingOptions = {
@@ -73,7 +39,7 @@ $(function() {
 	
 	
 	// ______________Toast
-	$(".toast").toast();	
+	document.querySelectorAll(".toast").forEach(el=>bootstrap.Toast.getOrCreateInstance(el));	
 	
 	/* Headerfixed */
 	$(window).on("scroll", function(e){
@@ -159,10 +125,6 @@ $(function() {
 	$(document).on('click touchstart', function(e) {
 		e.stopPropagation();
 		// closing of dropdown menu in header when clicking outside of it
-		var dropTarg = $(e.target).closest('.main-header .dropdown').length;
-		if (!dropTarg) {
-			$('.main-header .dropdown').removeClass('show');
-		}
 		// closing nav sub menu of header when clicking outside of it
 		if (window.matchMedia('(min-width: 992px)').matches) {
 			// Navbar
@@ -216,45 +178,8 @@ $(function() {
 		$(this).toggleClass("fe fe-chevron-right").fadeIn("slow")
 	});
 	
-	 // ___________TOOLTIP	
-	$('[data-toggle="tooltip"]').tooltip();
-	// colored tooltip
-	$('[data-toggle="tooltip-primary"]').tooltip({
-		template: '<div class="tooltip tooltip-primary" role="tooltip"><div class="arrow"><\/div><div class="tooltip-inner"><\/div><\/div>'
-	});
-	$('[data-toggle="tooltip-secondary"]').tooltip({
-		template: '<div class="tooltip tooltip-secondary" role="tooltip"><div class="arrow"><\/div><div class="tooltip-inner"><\/div><\/div>'
-	});
-	
-	// __________POPOVER
-	$('[data-toggle="popover"]').popover();
-	$('[data-popover-color="head-primary"]').popover({
-		template: '<div class="popover popover-head-primary" role="tooltip"><div class="arrow"><\/div><h3 class="popover-header"><\/h3><div class="popover-body"><\/div><\/div>'
-	});
-	$('[data-popover-color="head-secondary"]').popover({
-		template: '<div class="popover popover-head-secondary" role="tooltip"><div class="arrow"><\/div><h3 class="popover-header"><\/h3><div class="popover-body"><\/div><\/div>'
-	});
-	$('[data-popover-color="primary"]').popover({
-		template: '<div class="popover popover-primary" role="tooltip"><div class="arrow"><\/div><h3 class="popover-header"><\/h3><div class="popover-body"><\/div><\/div>'
-	});
-	$('[data-popover-color="secondary"]').popover({
-		template: '<div class="popover popover-secondary" role="tooltip"><div class="arrow"><\/div><h3 class="popover-header"><\/h3><div class="popover-body"><\/div><\/div>'
-	});
-	$(document).on('click', function(e) {
-		$('[data-toggle="popover"],[data-original-title]').each(function() {
-			//the 'is' for buttons that trigger popups
-			//the 'has' for icons within a button that triggers a popup
-			if (!$(this).is(e.target) && $(this).has(e.target).length === 0 && $('.popover').has(e.target).length === 0) {
-				(($(this).popover('hide').data('bs.popover') || {}).inState || {}).click = false // fix for BS 3.3.6
-			}
-		});
-	});
-	
-	// Enable Eva-icons with SVG markup
-	eva.replace();
-	
-	
-	// ______________Horizontal-menu Active Class
+	 // Tooltips and popovers are initialized by app-ui.js.
+
 	$(document).ready(function() {
 		$(".horizontalMenu-list li a").each(function() {
 			var pageUrl = window.location.href.split(/[?#]/)[0];

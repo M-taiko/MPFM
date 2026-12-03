@@ -9,10 +9,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TaskStateHistory extends Model
 {
-    protected $table = 'task_state_histories';
+    protected $table = 'execution_task_state_histories';
 
     // The table has no updated_at column — only created_at
     public $timestamps = false;
+
     const CREATED_AT = 'created_at';
 
     protected $fillable = [
@@ -36,7 +37,6 @@ class TaskStateHistory extends Model
     /**
      * RELATIONSHIPS
      */
-
     public function task(): BelongsTo
     {
         return $this->belongsTo(Task::class, 'task_id');
@@ -50,10 +50,9 @@ class TaskStateHistory extends Model
     /**
      * SCOPES
      */
-
     public function scopeForTask($query, $taskId)
     {
-        return $query->where('task_id', $taskId)->orderBy('changed_at', 'desc');
+        return $query->where('task_id', $taskId)->orderBy('created_at', 'desc');
     }
 
     public function scopeToState($query, TaskState $state)
@@ -64,7 +63,6 @@ class TaskStateHistory extends Model
     /**
      * HELPER METHODS
      */
-
     public function getDurationInState(): int
     {
         $nextHistory = TaskStateHistory::where('task_id', $this->task_id)
@@ -101,6 +99,6 @@ class TaskStateHistory extends Model
 
     public function isRejection(): bool
     {
-        return !$this->isForwardTransition();
+        return ! $this->isForwardTransition();
     }
 }

@@ -87,7 +87,7 @@
 .how-bar {
     display: flex;
     gap: 0;
-    background: #fff;
+    background: var(--bs-secondary-bg);
     border-radius: 16px;
     padding: .45rem;
     margin-bottom: 1.75rem;
@@ -138,7 +138,7 @@
 
 /* ─── Cards ─── */
 .imp-card {
-    background: #fff;
+    background: var(--bs-secondary-bg);
     border-radius: 20px;
     border: 1px solid #e8edf2;
     box-shadow: 0 2px 12px rgba(0,0,0,.06);
@@ -172,7 +172,7 @@
     margin: 0;
     font-size: .97rem;
     font-weight: 700;
-    color: #1e293b;
+    color: var(--bs-body-color);
 }
 .card-head p {
     margin: 0;
@@ -202,7 +202,7 @@
 .template-tile .tpl-icon {
     width: 52px; height: 52px;
     border-radius: 14px;
-    background: #fff;
+    background: var(--bs-secondary-bg);
     box-shadow: 0 3px 10px rgba(5,150,105,.15);
     display: flex;
     align-items: center;
@@ -256,7 +256,7 @@
     border: 1px solid;
 }
 .col-pill.required { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
-.col-pill.optional  { background: #f8fafc; border-color: #e2e8f0; color: #64748b; }
+.col-pill.optional  { background: var(--bs-tertiary-bg); border-color: #e2e8f0; color: #64748b; }
 .col-pill i { font-size: .65rem; }
 
 /* ─── Drop Zone ─── */
@@ -335,7 +335,7 @@
     align-items: center;
     gap: 1rem;
     padding: .85rem 1.25rem;
-    background: #fff;
+    background: var(--bs-secondary-bg);
     border: 1.5px solid #a7f3d0;
     border-radius: 14px;
     margin-top: 1rem;
@@ -498,7 +498,7 @@
 }
 .stat-box {
     flex: 1;
-    background: #fff;
+    background: var(--bs-secondary-bg);
     border-radius: 14px;
     padding: 1.1rem;
     border: 1px solid #e8edf2;
@@ -984,7 +984,7 @@
                             <span style="font-weight: 700; color: #374151; display: block; margin-bottom: .3rem; font-size: .75rem; text-transform: uppercase; letter-spacing: .3px;">Task Type</span>
                             <div style="display: flex; gap: .35rem; flex-wrap: wrap;">
                                 @foreach(['plan_task', 'daily_plan', 'operator_plan'] as $t)
-                                <code style="background: #f1f5f9; border-radius: 5px; padding: .15rem .45rem; font-size: .72rem; color: #1e293b;">{{ $t }}</code>
+                                <code style="background: var(--bs-tertiary-bg); border-radius: 5px; padding: .15rem .45rem; font-size: .72rem; color: var(--bs-body-color);">{{ $t }}</code>
                                 @endforeach
                             </div>
                         </div>
@@ -1000,7 +1000,7 @@
 
                         <div>
                             <span style="font-weight: 700; color: #374151; display: block; margin-bottom: .3rem; font-size: .75rem; text-transform: uppercase; letter-spacing: .3px;">Date Format</span>
-                            <code style="background: #f1f5f9; border-radius: 5px; padding: .2rem .6rem; font-size: .72rem; color: #1e293b; display: inline-block;">YYYY-MM-DD HH:MM</code>
+                            <code style="background: var(--bs-tertiary-bg); border-radius: 5px; padding: .2rem .6rem; font-size: .72rem; color: var(--bs-body-color); display: inline-block;">YYYY-MM-DD HH:MM</code>
                             <div style="color: #9ca3af; font-size: .72rem; margin-top: .3rem;">e.g. 2026-03-15 08:00</div>
                         </div>
                     </div>

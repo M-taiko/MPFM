@@ -5,7 +5,7 @@
 @section('css')
 <style>
     .validation-card {
-        background: white;
+        background: var(--bs-secondary-bg);
         border-radius: 8px;
         padding: 20px;
         margin-bottom: 20px;
@@ -60,7 +60,7 @@
     }
 
     .comparison-table th {
-        background: #f8f9fa;
+        background: var(--bs-tertiary-bg);
         padding: 10px;
         text-align: left;
         border-bottom: 2px solid #dee2e6;
@@ -135,20 +135,20 @@
         <div class="col-12">
             <ul class="nav nav-tabs" role="tablist">
                 <li class="nav-item">
-                    <a class="nav-link active" data-toggle="tab" href="#validation-results">Validation Results</a>
+                    <a class="nav-link active" data-bs-toggle="tab" href="#validation-results">Validation Results</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" data-toggle="tab" href="#historical-comparison">Historical Comparison</a>
+                    <a class="nav-link" data-bs-toggle="tab" href="#historical-comparison">Historical Comparison</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" data-toggle="tab" href="#anomalies">Anomalies</a>
+                    <a class="nav-link" data-bs-toggle="tab" href="#anomalies">Anomalies</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" data-toggle="tab" href="#test-data">Test Data</a>
+                    <a class="nav-link" data-bs-toggle="tab" href="#test-data">Test Data</a>
                 </li>
             </ul>
 
-            <div class="tab-content" style="padding: 20px; background: white; border: 1px solid #dee2e6; border-top: none;">
+            <div class="tab-content" style="padding: 20px; background: var(--bs-secondary-bg); border: 1px solid #dee2e6; border-top: none;">
                 <!-- Validation Results Tab -->
                 <div id="validation-results" class="tab-pane fade show active">
                     <h5 class="mb-3">Rule Execution Results</h5>
@@ -158,7 +158,7 @@
                                 <strong>{{ $result['rule_name'] }}</strong>
                                 <p class="mb-0 text-muted small">{{ $result['message'] }}</p>
                             </div>
-                            <div class="text-right">
+                            <div class="text-end">
                                 <span class="badge badge-{{ $result['result'] === 'pass' ? 'success' : ($result['result'] === 'warning' ? 'warning' : 'danger') }}">
                                     {{ ucfirst($result['result']) }}
                                 </span>
@@ -269,15 +269,15 @@
 
                     <div class="form-group">
                         <label for="action"><strong>Supervisor Decision</strong></label>
-                        <div class="custom-control custom-radio">
-                            <input type="radio" class="custom-control-input" id="approve" name="action" value="approve" required>
-                            <label class="custom-control-label" for="approve">
+                        <div class="form-check ">
+                            <input type="radio" class="form-check-input" id="approve" name="action" value="approve" required>
+                            <label class="form-check-label" for="approve">
                                 Approve Test
                             </label>
                         </div>
-                        <div class="custom-control custom-radio">
-                            <input type="radio" class="custom-control-input" id="reject" name="action" value="reject">
-                            <label class="custom-control-label" for="reject">
+                        <div class="form-check ">
+                            <input type="radio" class="form-check-input" id="reject" name="action" value="reject">
+                            <label class="form-check-label" for="reject">
                                 Reject Test
                             </label>
                         </div>
@@ -292,9 +292,9 @@
                     </div>
 
                     @if(auth()->user()->hasAnyRole(['mpfm_supervisor', 'surveillance_supervisor']))
-                        <div class="custom-control custom-checkbox mb-3">
-                            <input type="checkbox" class="custom-control-input" id="override" name="override_validation">
-                            <label class="custom-control-label" for="override">
+                        <div class="form-check  mb-3">
+                            <input type="checkbox" class="form-check-input" id="override" name="override_validation">
+                            <label class="form-check-label" for="override">
                                 Override validation and approve anyway
                             </label>
                         </div>

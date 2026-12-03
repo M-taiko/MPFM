@@ -4,7 +4,7 @@
 
 @section('css')
 <link href="{{URL::asset('assets/plugins/datatable/css/jquery.dataTables.min.css')}}" rel="stylesheet">
-<link href="{{URL::asset('assets/plugins/datatable/css/dataTables.bootstrap4.min.css')}}" rel="stylesheet">
+<link href="{{URL::asset('assets/plugins/datatable/css/dataTables.bootstrap5.min.css')}}" rel="stylesheet">
 <style>
     .dept-header {
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -21,7 +21,7 @@
     }
 
     .stat-card {
-        background: white;
+        background: var(--bs-secondary-bg);
         border-radius: 8px;
         padding: 20px;
         margin-bottom: 20px;
@@ -112,7 +112,7 @@
     <!-- Department Header -->
     <div class="dept-header">
         <h1>
-            <i class="fe fe-briefcase mr-3"></i>
+            <i class="fe fe-briefcase me-3"></i>
             {{ auth()->user()->department->name }} Department Dashboard
         </h1>
         <p style="margin: 10px 0 0 0; opacity: 0.9;">{{ auth()->user()->department->description }}</p>
@@ -123,25 +123,25 @@
         <div class="col-xl-3 col-lg-6 col-md-6">
             <div class="stat-card">
                 <div class="stat-value">{{ $stats['total_tasks'] }}</div>
-                <div class="stat-label"><i class="fe fe-layers mr-2"></i>Total Tasks</div>
+                <div class="stat-label"><i class="fe fe-layers me-2"></i>Total Tasks</div>
             </div>
         </div>
         <div class="col-xl-3 col-lg-6 col-md-6">
             <div class="stat-card warning">
                 <div class="stat-value">{{ $stats['unassigned_count'] }}</div>
-                <div class="stat-label"><i class="fe fe-alert-circle mr-2"></i>Unassigned</div>
+                <div class="stat-label"><i class="fe fe-alert-circle me-2"></i>Unassigned</div>
             </div>
         </div>
         <div class="col-xl-3 col-lg-6 col-md-6">
             <div class="stat-card info">
                 <div class="stat-value">{{ $stats['in_progress_count'] }}</div>
-                <div class="stat-label"><i class="fe fe-zap mr-2"></i>In Progress</div>
+                <div class="stat-label"><i class="fe fe-zap me-2"></i>In Progress</div>
             </div>
         </div>
         <div class="col-xl-3 col-lg-6 col-md-6">
             <div class="stat-card success">
                 <div class="stat-value">{{ $stats['completed_count'] }}</div>
-                <div class="stat-label"><i class="fe fe-check-circle mr-2"></i>Completed</div>
+                <div class="stat-label"><i class="fe fe-check-circle me-2"></i>Completed</div>
             </div>
         </div>
     </div>
@@ -246,9 +246,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Assign Operator to Task</h5>
-                <button type="button" class="close" data-dismiss="modal">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form id="assignOperatorForm">
                 @csrf
@@ -268,7 +266,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary">Assign Operator</button>
                 </div>
             </form>
@@ -279,7 +277,7 @@
 
 @push('scripts')
 <script src="{{URL::asset('assets/plugins/datatable/js/jquery.dataTables.min.js')}}"></script>
-<script src="{{URL::asset('assets/plugins/datatable/js/dataTables.bootstrap4.min.js')}}"></script>
+<script src="{{URL::asset('assets/plugins/datatable/js/dataTables.bootstrap5.min.js')}}"></script>
 <script>
 $(document).ready(function() {
     // Initialize DataTable
@@ -313,7 +311,7 @@ $(document).ready(function() {
                     });
                 }
 
-                $('#assignOperatorModal').modal('show');
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('assignOperatorModal')).show();
             },
             error: function() {
                 alert('Error loading operators. Please try again.');
@@ -355,7 +353,7 @@ $(document).ready(function() {
             }
         });
 
-        $('#assignOperatorModal').modal('hide');
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('assignOperatorModal')).hide();
     });
 });
 </script>

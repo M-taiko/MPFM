@@ -123,10 +123,10 @@
         : ['mpfm' => $latest ? (float) $latest->oil_rate : null, 'tv' => null, 'dev' => null];
     // sections of each role's dashboard, in order
     $layout = [
-        'admin'      => ['_illustrations', '_production', '_review', '_activity', '_integrity', '_locations', '_wireline', '_wells', '_vessels', '_team', '_launcher'],
-        'manager'    => ['_manager', '_illustrations', '_review', '_integrity', '_locations', '_wireline', '_team', '_launcher'],
+        'admin'      => ['_illustrations', '_production', '_review', '_activity', '_integrity', '_assets', '_wireline', '_wells', '_vessels', '_team', '_launcher'],
+        'manager'    => ['_manager', '_illustrations', '_review', '_integrity', '_assets', '_wireline', '_team', '_launcher'],
         'supervisor' => ['_review', '_watch', '_illustrations', '_activity', '_integrity', '_team', '_launcher'],
-        'production' => ['_illustrations', '_production', '_bylocation', '_watch', '_wells', '_integrity', '_locations', '_vessels', '_launcher'],
+        'production' => ['_illustrations', '_production', '_bylocation', '_watch', '_wells', '_integrity', '_assets', '_vessels', '_launcher'],
         'reservoir'  => ['_reservoir', '_wireline', '_watch', '_integrity', '_wells', '_launcher'],
         'operator'   => ['_my_work', '_illustrations', '_launcher'],
     ][$persona];
@@ -141,7 +141,7 @@
 </div>
 @endsection
 @section('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{{ asset('assets/vendor/chart-modern.umd.js') }}"></script>
 <script>
 (function () {
     if (!window.Chart) return;

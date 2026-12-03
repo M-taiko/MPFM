@@ -19,6 +19,7 @@ class MPFMTest extends Model
     protected $table = 'mpfm_tests';
 
     protected $fillable = [
+        'department_id', 'workflow_config', 'is_active', 'processing_status', 'processing_errors',
         'user_id',
         'oil_field_id',
         'tower_id',
@@ -85,6 +86,7 @@ class MPFMTest extends Model
     ];
 
     protected $casts = [
+        'workflow_config' => 'array', 'processing_errors' => 'array', 'is_active' => 'boolean',
         'test_date' => 'date',
         'shift' => 'string',
         'oil_rate' => 'decimal:2',
@@ -226,8 +228,7 @@ class MPFMTest extends Model
     {
         // Get all operational plans assigned to this user
         $planIds = MPFMOperationalPlan::where('assigned_user_id', $user->id)
-            ->pluck('id')
-            ->toArray();
+            ->select('id');
 
         return $query->where(function ($q) use ($user, $planIds) {
             // Tests created by the user
@@ -275,7 +276,7 @@ class MPFMTest extends Model
     public function scopeNeedsValidation($query)
     {
         return $query->whereNull('last_validated_at')
-                     ->orWhere('last_validated_at', '<', \DB::raw('updated_at'));
+            ->orWhere('last_validated_at', '<', \DB::raw('updated_at'));
     }
 
     /**
@@ -295,4 +296,3 @@ class MPFMTest extends Model
                $this->last_validated_at < $this->updated_at;
     }
 }
-

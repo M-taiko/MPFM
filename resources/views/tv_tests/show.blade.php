@@ -196,6 +196,8 @@
 @endsection
 
 @section('content')
+<div style="padding:12px 0"><a class="btn btn-outline-info" href="{{route('reports.history',['well_test',$tvTest->id])}}">Report history &amp; review</a></div>
+<div class="assets">@include('assets._style')<div class="asset-panel"><div class="asset-panel-head"><h2>Sample properties &amp; traceability</h2>@if($tvTest->requestWell)<a class="abtn" href="{{ route('well_testing.show',$tvTest->requestWell) }}">Test workspace</a>@endif</div><p>API: {{ $tvTest->api_gravity ?? 'Unavailable' }} · BS&amp;W: {{ $tvTest->bsw ?? 'Unavailable' }}% · Gas SG: {{ $tvTest->gas_sg ?? 'Unavailable' }} · Water SG: {{ $tvTest->water_sg ?? 'Unavailable' }}</p>@if($tvTest->reading_selection)<small>Final report method: {{ $tvTest->reading_selection['method'] ?? '—' }} · Selected readings: {{ implode(', ',$tvTest->reading_selection['ids'] ?? []) }}</small>@endif</div></div>
 @php
     $f = fn ($v, $d = 2) => number_format((float) $v, $d);
     $oil = (float) $tvTest->oil_rate;

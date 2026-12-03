@@ -32,6 +32,6 @@
 
 <span class="badge {{ $badgeClasses }} {{ $sizeClass }}"
       title="{{ $expectedAt ? 'Expected: ' . $expectedAt->format('d M Y H:i') : 'No SLA deadline' }}"
-      data-toggle="tooltip">
+      data-bs-toggle="tooltip">
     {{ $badgeText }}
 </span>

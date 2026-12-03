@@ -17,7 +17,7 @@
 
     /* ── KPI Cards ── */
     .kpi-card {
-        background: white;
+        background: var(--bs-secondary-bg);
         border-radius: 12px;
         padding: 1.5rem;
         box-shadow: 0 2px 8px rgba(0,0,0,.08);
@@ -48,7 +48,7 @@
 
     /* ── Department Cards ── */
     .department-card {
-        background: white;
+        background: var(--bs-secondary-bg);
         border-radius: 12px;
         padding: 1.5rem;
         box-shadow: 0 2px 8px rgba(0,0,0,.08);
@@ -63,7 +63,7 @@
         text-decoration: none;
     }
     .department-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
-    .department-name { font-size: 1.3rem; font-weight: 700; color: #333; }
+    .department-name { font-size: 1.3rem; font-weight: 700; color: var(--bs-body-color); }
 
     .completion-badge { display: inline-block; padding: .5rem 1rem; border-radius: 20px; font-weight: 600; font-size: .9rem; }
     .completion-badge.high   { background: #d4edda; color: #155724; }
@@ -80,7 +80,7 @@
     /* ── Metric boxes (clickable) ── */
     .dept-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px,1fr)); gap: .75rem; margin-top: 1rem; }
     .metric {
-        text-align: center; padding: .75rem; background: #f8f9fa; border-radius: 8px;
+        text-align: center; padding: .75rem; background: var(--bs-tertiary-bg); border-radius: 8px;
         text-decoration: none; color: inherit; display: block; transition: all .2s;
     }
     .metric:hover { background: #e9ecef; transform: scale(1.04); text-decoration: none; color: inherit; }
@@ -88,7 +88,7 @@
     .metric-label { font-size: .75rem; color: #666; text-transform: uppercase; margin-top: .3rem; }
 
     /* ── Table cards ── */
-    .table-card { background: white; border-radius: 12px; padding: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,.08); margin-bottom: 2rem; }
+    .table-card { background: var(--bs-secondary-bg); border-radius: 12px; padding: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,.08); margin-bottom: 2rem; }
     .table-card-header {
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
         color: white; padding: 1rem;
@@ -98,9 +98,9 @@
     .table-card-header h5 { margin: 0; font-weight: 600; }
 
     .data-table { width: 100%; border-collapse: collapse; }
-    .data-table thead th { background: #f8f9fa; padding: .85rem 1rem; text-align: left; font-weight: 600; color: #333; border-bottom: 2px solid #e0e0e0; }
+    .data-table thead th { background: var(--bs-tertiary-bg); padding: .85rem 1rem; text-align: left; font-weight: 600; color: var(--bs-body-color); border-bottom: 2px solid #e0e0e0; }
     .data-table tbody td { padding: .85rem 1rem; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
-    .data-table tbody tr:hover { background: #f8fafc; cursor: pointer; }
+    .data-table tbody tr:hover { background: var(--bs-tertiary-bg); cursor: pointer; }
     .data-table tbody td a { color: inherit; text-decoration: none; }
     .data-table tbody td a:hover { color: #667eea; text-decoration: underline; }
 
@@ -115,16 +115,16 @@
 
     /* ── Tower/OilString cards ── */
     .infra-card {
-        background: white; border-radius: 10px; padding: 1.25rem;
+        background: var(--bs-secondary-bg); border-radius: 10px; padding: 1.25rem;
         box-shadow: 0 2px 8px rgba(0,0,0,.07); margin-bottom: 1rem;
         border-left: 4px solid #667eea; transition: all .25s;
         text-decoration: none; color: inherit; display: block;
     }
     .infra-card:hover { box-shadow: 0 6px 20px rgba(102,126,234,.2); transform: translateY(-2px); text-decoration: none; color: inherit; }
-    .infra-card-title { font-size: 1rem; font-weight: 700; color: #1e293b; margin-bottom: .25rem; }
+    .infra-card-title { font-size: 1rem; font-weight: 700; color: var(--bs-body-color); margin-bottom: .25rem; }
     .infra-card-sub { font-size: .8rem; color: #64748b; }
     .infra-stats { display: flex; gap: .75rem; margin-top: .75rem; }
-    .infra-stat { text-align: center; flex: 1; background: #f8f9fa; border-radius: 6px; padding: .4rem; }
+    .infra-stat { text-align: center; flex: 1; background: var(--bs-tertiary-bg); border-radius: 6px; padding: .4rem; }
     .infra-stat-val { font-size: 1.2rem; font-weight: 700; color: #667eea; }
     .infra-stat-lbl { font-size: .65rem; color: #94a3b8; text-transform: uppercase; }
 
@@ -150,12 +150,12 @@
                 <p class="mb-0 mt-2" style="opacity:.9;">Monitor all departments, tasks, wells and infrastructure</p>
             </div>
             <div>
-                <a href="{{ route('tasks.create') }}" class="btn btn-light mr-2">
+                <a href="{{ route('tasks.create') }}" class="btn btn-light me-2">
                     <i class="fe fe-plus"></i> New Task
                 </a>
-                <button type="button" class="btn btn-light" data-bs-toggle="modal" data-bs-target="#assignTaskModal">
-                    <i class="fe fe-send"></i> Assign Legacy Task
-                </button>
+                <a class="btn btn-light" href="{{ route('tasks.index') }}">
+                    <i class="fe fe-send"></i> View tasks
+                </a>
             </div>
         </div>
     </div>
@@ -232,7 +232,7 @@
         <div class="tab-pane fade show active" id="pending-review" role="tabpanel">
 
             @if($newTasksForReview->isEmpty())
-            <div style="background:#fff;border-radius:16px;padding:3rem;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.06);">
+            <div style="background:var(--bs-secondary-bg);border-radius:16px;padding:3rem;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.06);">
                 <i class="fe fe-check-circle" style="font-size:3rem;color:#22c55e;display:block;margin-bottom:1rem;"></i>
                 <h5 style="color:#374151;font-weight:700;">All caught up!</h5>
                 <p style="color:#9ca3af;">No tasks pending your review.</p>
@@ -266,7 +266,7 @@
                         <td><span style="font-weight:600;color:#64748b;">#{{ $task->id }}</span></td>
                         <td>
                             <a href="{{ route('tasks.show', $task) }}" onclick="event.stopPropagation();">
-                                <div style="font-weight:600;color:#1e293b;">{{ $task->title }}</div>
+                                <div style="font-weight:600;color:var(--bs-body-color);">{{ $task->title }}</div>
                                 @if($task->description)
                                 <div style="font-size:.75rem;color:#9ca3af;margin-top:.2rem;">{{ Str::limit($task->description, 60) }}</div>
                                 @endif
@@ -275,7 +275,7 @@
                         <td>
                             @if($task->department_id)
                             <a href="{{ route('dept.dashboard', $task->department->code ?? '') }}" onclick="event.stopPropagation();"
-                               style="background:#f1f5f9;border-radius:8px;padding:.25rem .65rem;font-size:.8rem;font-weight:600;color:#475569;text-decoration:none;display:inline-block;">
+                               style="background:var(--bs-tertiary-bg);border-radius:8px;padding:.25rem .65rem;font-size:.8rem;font-weight:600;color:#475569;text-decoration:none;display:inline-block;">
                                 {{ $task->department->name ?? '—' }}
                             </a>
                             @else
@@ -315,7 +315,7 @@
                                     <i class="fe fe-x"></i> Reject
                                 </button>
                                 <a href="{{ route('tasks.show', $task) }}" class="btn btn-sm"
-                                   style="background:#f1f5f9;color:#475569;border:none;border-radius:8px;padding:.3rem .7rem;font-size:.75rem;font-weight:600;">
+                                   style="background:var(--bs-tertiary-bg);color:#475569;border:none;border-radius:8px;padding:.3rem .7rem;font-size:.75rem;font-weight:600;">
                                     <i class="fe fe-eye"></i>
                                 </a>
                             </div>
@@ -371,7 +371,7 @@
                     @foreach($assignedNewTasks as $task)
                     <tr onclick="window.location='{{ route('tasks.show', $task) }}'" style="cursor:pointer;">
                         <td><span style="font-weight:600;color:#64748b;">#{{ $task->id }}</span></td>
-                        <td style="font-weight:600;color:#1e293b;">
+                        <td style="font-weight:600;color:var(--bs-body-color);">
                             <a href="{{ route('tasks.show', $task) }}" onclick="event.stopPropagation();">{{ $task->title }}</a>
                         </td>
                         <td>
@@ -386,7 +386,7 @@
                         <td style="font-size:.78rem;color:#94a3b8;">{{ $task->updated_at->format('d M Y') }}</td>
                         <td onclick="event.stopPropagation();">
                             <a href="{{ route('tasks.show', $task) }}" class="btn btn-sm"
-                               style="background:#f1f5f9;color:#475569;border:none;border-radius:8px;padding:.3rem .7rem;font-size:.75rem;">
+                               style="background:var(--bs-tertiary-bg);color:#475569;border:none;border-radius:8px;padding:.3rem .7rem;font-size:.75rem;">
                                 <i class="fe fe-eye"></i>
                             </a>
                         </td>
@@ -474,7 +474,7 @@
 
             <!-- Towers Section -->
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 style="font-weight:700;color:#1e293b;margin:0;"><i class="fe fe-grid" style="color:#667eea;"></i> Towers ({{ count($towers) }})</h5>
+                <h5 style="font-weight:700;color:var(--bs-body-color);margin:0;"><i class="fe fe-grid" style="color:#667eea;"></i> Towers ({{ count($towers) }})</h5>
                 <a href="{{ route('towers.index') }}" class="btn btn-sm btn-outline-primary">
                     <i class="fe fe-list"></i> View All Towers
                 </a>
@@ -511,7 +511,7 @@
 
             <!-- Oil Strings Section -->
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 style="font-weight:700;color:#1e293b;margin:0;"><i class="fe fe-git-branch" style="color:#667eea;"></i> Oil Strings ({{ count($oilStrings) }})</h5>
+                <h5 style="font-weight:700;color:var(--bs-body-color);margin:0;"><i class="fe fe-git-branch" style="color:#667eea;"></i> Oil Strings ({{ count($oilStrings) }})</h5>
                 <a href="{{ route('oil_strings.index') }}" class="btn btn-sm btn-outline-primary">
                     <i class="fe fe-list"></i> View All Strings
                 </a>
@@ -532,7 +532,7 @@
                     <tbody>
                     @forelse($oilStrings as $string)
                     <tr onclick="window.location='{{ route('oil_strings.show', $string['id']) }}'" style="cursor:pointer;">
-                        <td style="font-weight:600;color:#1e293b;">{{ $string['name'] }}</td>
+                        <td style="font-weight:600;color:var(--bs-body-color);">{{ $string['name'] }}</td>
                         <td style="font-size:.82rem;color:#64748b;">{{ $string['code'] }}</td>
                         <td>
                             @if($string['tower_id'])
@@ -596,7 +596,7 @@
                             <tr onclick="window.location='{{ route('surveillance.viewTask', $task->id) }}'" style="cursor:pointer;">
                                 <td><strong>#{{ $task->id }}</strong></td>
                                 <td>
-                                    <a href="{{ route('surveillance.viewTask', $task->id) }}" onclick="event.stopPropagation();" style="font-weight:600;color:#1e293b;">
+                                    <a href="{{ route('surveillance.viewTask', $task->id) }}" onclick="event.stopPropagation();" style="font-weight:600;color:var(--bs-body-color);">
                                         {{ $task->well_full_name ?? $task->well_number }}
                                     </a>
                                 </td>
@@ -609,20 +609,20 @@
                                 </td>
                                 <td>
                                     @if($task->completion_status === 'pending')
-                                        <span class="badge badge-warning">Pending</span>
+                                        <span class="badge text-bg-warning">Pending</span>
                                     @elseif($task->completion_status === 'in_progress')
-                                        <span class="badge badge-info">In Progress</span>
+                                        <span class="badge text-bg-info">In Progress</span>
                                     @else
-                                        <span class="badge badge-secondary">{{ ucfirst($task->completion_status) }}</span>
+                                        <span class="badge text-bg-secondary">{{ ucfirst($task->completion_status) }}</span>
                                     @endif
                                 </td>
                                 <td>
                                     @if($task->department)
-                                        <a href="{{ route('dept.dashboard', $task->department->code) }}" onclick="event.stopPropagation();" class="badge badge-primary" style="text-decoration:none;">
+                                        <a href="{{ route('dept.dashboard', $task->department->code) }}" onclick="event.stopPropagation();" class="badge text-bg-primary" style="text-decoration:none;">
                                             {{ $task->department->name }}
                                         </a>
                                     @else
-                                        <span class="badge badge-danger">Not Assigned</span>
+                                        <span class="badge text-bg-danger">Not Assigned</span>
                                     @endif
                                 </td>
                                 <td onclick="event.stopPropagation();">
@@ -717,7 +717,7 @@
             <div class="modal-body">
                 <div id="modalContent">
                     <div class="text-center">
-                        <div class="spinner-border text-primary" role="status"><span class="sr-only">Loading...</span></div>
+                        <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
                     </div>
                 </div>
             </div>
@@ -730,17 +730,7 @@
 @push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        // Tab switching
-        document.querySelectorAll('.nav-link[data-bs-toggle="tab"]').forEach(button => {
-            button.addEventListener('click', function(e) {
-                e.preventDefault();
-                document.querySelectorAll('.nav-link').forEach(b => b.classList.remove('active'));
-                document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active','show'));
-                this.classList.add('active');
-                const pane = document.querySelector(this.getAttribute('data-bs-target'));
-                if (pane) pane.classList.add('active','show');
-            });
-        });
+        // Bootstrap 5 owns tab selection, ARIA state and keyboard navigation.
 
         // Assign modal
         document.querySelectorAll('.btn-assign-task').forEach(button => {
@@ -749,7 +739,7 @@
                 fetch(`/surveillance/tasks/${taskId}/assign-modal`, {
                     headers: { 'X-Requested-With': 'XMLHttpRequest' }
                 })
-                .then(r => r.text())
+                .then(r => { if(!r.ok) throw new Error('Could not load assignment'); return r.text(); })
                 .then(html => { document.getElementById('modalContent').innerHTML = html; })
                 .catch(() => { document.getElementById('modalContent').innerHTML = '<p class="text-danger p-3">Error loading form.</p>'; });
             });

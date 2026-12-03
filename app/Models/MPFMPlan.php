@@ -41,6 +41,6 @@ class MPFMPlan extends Model
 
     public function steps(): HasMany
     {
-        return $this->hasMany(MPFMStep::class);
+        return $this->hasMany(MPFMStep::class, 'plan_id');
     }
 }

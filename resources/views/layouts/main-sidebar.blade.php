@@ -61,14 +61,22 @@
         @endphp
 
         <ul class="side-menu">
+<li class="slide"><a class="side-menu__item {{ request()->routeIs('my_work.*') ? 'active' : '' }}" href="{{ route('my_work.index') }}"><i class="side-menu__icon fe fe-check-square"></i><span class="side-menu__label">My work today</span></a></li>
+<li class="slide"><a class="side-menu__item {{ request()->is('operations-centre*') ? 'active' : '' }}" href="{{route('operations.centre')}}"><i class="side-menu__icon fe fe-calendar"></i><span class="side-menu__label">Operations centre</span></a></li>
+        @if(app(\App\Services\CoordinationAccess::class)->enter(auth()->user()))
+        <li class="slide"><a class="side-menu__item {{ (request()->is('teams*') || request()->is('coordination*')) ? 'active' : '' }}" href="{{ route('coordination.index') }}"><i class="side-menu__icon fe fe-users"></i><span class="side-menu__label">Coordination & Teams</span></a></li>
+        @endif
 
+            @if(auth()->user()->isStrictAdmin() || auth()->user()->isFullAccess())
             {{-- ══════════ Dashboard ══════════ --}}
             <li class="slide">
                 <a class="side-menu__item {{ request()->is('dashboard') ? 'active' : '' }}" href="{{ url('/dashboard') }}">
                     <i class="side-menu__icon fe fe-home"></i>
-                    <span class="side-menu__label">Dashboard</span>
+                    <span class="side-menu__label">{{ auth()->user()->isStrictAdmin() || auth()->user()->isFullAccess() ? 'Operations overview' : 'My dashboard' }}</span>
                 </a>
             </li>
+
+            @endif
 
             @if($focus)
             {{-- ══════════ Focus mode: flat lists — Dashboard, MPFM links, Testing Unit links, then everything else as "Soon" ══════════ --}}
@@ -92,16 +100,15 @@
             @endif
             @endif
 
-            @if($canTv)
+            @can('viewAny', \App\Models\TVTestRequest::class)
             <li class="side-item side-item-category">Well Testing</li>
-            {!! $link('fe-anchor', 'Testing Units', route('test_vessels.index'), request()->is('test-vessels*') && !request()->routeIs('test_vessels.create')) !!}
+            {!! $link('fe-activity', 'Tests & Requests', route('well_testing.index'), request()->is('tv-test-requests*','well-testing*')) !!}
+            @endcan
+            @if($canTv)
+            {!! $link('fe-anchor', 'Testing Equipment', route('test_vessels.index'), request()->is('test-vessels*') && !request()->routeIs('test_vessels.create')) !!}
             @if($canTvManage)
-                {!! $link('fe-plus-circle', 'Add Testing Unit', route('test_vessels.create'), request()->routeIs('test_vessels.create')) !!}
+                {!! $link('fe-plus-circle', 'Add Equipment', route('test_vessels.create'), request()->routeIs('test_vessels.create')) !!}
             @endif
-            {!! $link('fe-clipboard', 'Test Requests', route('tv_test_requests.index'), request()->is('tv-test-requests*')) !!}
-            {!! $link('fe-list', 'Test Runs', route('tv_tests.index'), request()->is('tv-tests*') && !request()->routeIs('tv_tests.create', 'tv_tests.compare', 'tv_tests.compare_result')) !!}
-            {!! $link('fe-plus-square', 'New Test Run', route('tv_tests.create'), request()->routeIs('tv_tests.create')) !!}
-            {!! $link('fe-repeat', 'Compare vs MPFM', route('tv_tests.compare'), request()->routeIs('tv_tests.compare', 'tv_tests.compare_result')) !!}
             @endif
 
             @php
@@ -125,10 +132,10 @@
             {!! $link('fe-alert-octagon', 'Anomalies', route('integrity.anomalies'), request()->routeIs('integrity.anomalies')) !!}
             @endif
 
-            <li class="side-item side-item-category">Locations</li>
-            {!! $link('fe-map-pin', 'All Locations', route('locations.index'), request()->routeIs('locations.index', 'locations.show', 'locations.edit')) !!}
-            @if(auth()->user()->canManageLocations())
-                {!! $link('fe-plus-circle', 'Add Location', route('locations.create'), request()->routeIs('locations.create')) !!}
+            <li class="side-item side-item-category">Oil Fields</li>
+            {!! $link('fe-map-pin', 'Oil Fields', route('oil_fields.index'), request()->routeIs('oil_fields.index', 'oil_fields.show', 'oil_fields.edit', 'towers.*', 'oil_strings.*')) !!}
+            @if(auth()->user()->can('create', \App\Models\OilField::class))
+                {!! $link('fe-plus-circle', 'Add Oil Field', route('oil_fields.create'), request()->routeIs('oil_fields.create')) !!}
             @endif
 
             @can('manage_users')
@@ -137,15 +144,6 @@
             {!! $link('fe-shield', 'Roles', route('roles.index'), request()->is('roles*')) !!}
             {!! $link('fe-lock', 'Permissions', route('permissions.index'), request()->is('permissions*')) !!}
             @endcan
-            <li class="side-item side-item-category">Coming soon</li>
-            {!! $disabledItem('fe-clipboard', 'My Tasks') !!}
-            {!! $disabledItem('fe-check-square', 'Tasks') !!}
-            {!! $disabledItem('fe-calendar', 'Monthly Plans') !!}
-            @foreach($deptMap as $code => $dept)
-                @if(!in_array($code, ['MPFM', 'WIRELINE'])) {!! $disabledItem($dept['icon'], $dept['label']) !!} @endif
-            @endforeach
-            {!! $disabledItem('fe-eye', 'Surveillance') !!}
-            {!! $disabledItem('fe-map', 'Field Setup') !!}
             @else
             {{-- ══════════ My Tasks — Operator only ══════════ --}}
             @if($isOp && !$isAdmin)
@@ -335,8 +333,8 @@
                            href="{{ route('test_vessels.create') }}">Add Vessel</a></li>
                     @endif
                     @if($isAdmin || auth()->user()->hasRole('surveillance_supervisor') || auth()->user()->hasRole('job_officer') || $isOp)
-                    <li><a class="slide-item {{ request()->is('tv-test-requests*') ? 'active' : '' }}"
-                           href="{{ route('tv_test_requests.index') }}">Test Requests</a></li>
+                    <li><a class="slide-item {{ request()->is('tv-test-requests*','well-testing*') ? 'active' : '' }}"
+                           href="{{ route('well_testing.index') }}">Test Requests</a></li>
                     @endif
                     <li><a class="slide-item {{ request()->is('tv-tests*') && !request()->routeIs('tv_tests.compare', 'tv_tests.compare_result') ? 'active' : '' }}"
                            href="{{ route('tv_tests.index') }}">TV Tests</a></li>
@@ -361,8 +359,7 @@
                     <i class="angle fe fe-chevron-down"></i>
                 </a>
                 <ul class="slide-menu">
-                    <li><a class="slide-item {{ request()->is('oil-fields*') ? 'active' : '' }}" href="{{ route('oil_fields.index') }}">Oil Fields</a></li>
-                    <li><a class="slide-item {{ request()->is('locations*') ? 'active' : '' }}" href="{{ route('locations.index') }}">Locations</a></li>
+                    <li><a class="slide-item {{ request()->is('oil-fields*', 'towers*', 'oil-strings*') ? 'active' : '' }}" href="{{ route('oil_fields.index') }}">Oil Fields</a></li>
                     <li><a class="slide-item {{ request()->is('towers*') ? 'active' : '' }}" href="{{ route('towers.index') }}">Towers</a></li>
                     <li><a class="slide-item {{ request()->is('oil-strings*') ? 'active' : '' }}" href="{{ route('oil_strings.index') }}">Oil Strings</a></li>
                 </ul>
@@ -404,7 +401,7 @@
                 <path d="M92,60 V62" stroke="#64748b" stroke-width="3"/>
             </svg>
             <b>MPFM &amp; Well Testing</b>
-            <small>Demo mode — other modules are coming soon</small>
+            <small>Operations workspace · Help & shortcuts in the top bar</small>
         </div>
         @endif
     </div>

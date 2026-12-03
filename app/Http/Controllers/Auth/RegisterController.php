@@ -10,6 +10,15 @@ use Illuminate\Support\Facades\Hash;
 
 class RegisterController extends Controller
 {
+    public function __construct()
+    {
+        $this->middleware(function ($request, $next) {
+            abort_unless(config('auth.allow_registration', false), 404);
+
+            return $next($request);
+        });
+    }
+
     /**
      * Show the registration form.
      */

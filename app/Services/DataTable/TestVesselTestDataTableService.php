@@ -3,8 +3,8 @@
 namespace App\Services\DataTable;
 
 use App\Models\TestVesselTest;
-use Yajra\DataTables\DataTables;
 use Illuminate\Http\Request;
+use Yajra\DataTables\DataTables;
 
 class TestVesselTestDataTableService
 {
@@ -64,28 +64,31 @@ class TestVesselTestDataTableService
             })
             ->addColumn('mpfm_test_link', function ($test) {
                 if ($test->mpfm_test_id) {
-                    return '<a href="' . route('mpfm_tests.show', $test->mpfmTest?->id) . '" class="btn btn-sm btn-outline-primary">View MPFM</a>';
+                    return '<a href="'.route('mpfm_tests.show', $test->mpfmTest?->id).'" class="btn btn-sm btn-outline-primary">View MPFM</a>';
                 }
+
                 return '-';
             })
             ->addColumn('status_badge', function ($test) {
-                $badgeClass = match($test->status) {
+                $badgeClass = match ($test->status) {
                     'draft' => 'badge-secondary',
                     'submitted' => 'badge-info',
                     'approved' => 'badge-success',
                     'rejected' => 'badge-danger',
                     default => 'badge-secondary',
                 };
-                return '<span class="badge ' . $badgeClass . '">' . ucfirst($test->status) . '</span>';
+
+                return '<span class="badge '.$badgeClass.'">'.ucfirst($test->status).'</span>';
             })
             ->addColumn('action', function ($test) {
-                $actions = '<a href="' . route('tv_tests.show', $test->id) . '" class="btn btn-sm btn-info">View</a> ';
-                $actions .= '<a href="' . route('tv_tests.edit', $test->id) . '" class="btn btn-sm btn-primary">Edit</a> ';
-                $actions .= '<form action="' . route('tv_tests.destroy', $test->id) . '" method="POST" style="display:inline;">
-                    ' . csrf_field() . '
-                    ' . method_field('DELETE') . '
+                $actions = '<a href="'.route('tv_tests.show', $test->id).'" class="btn btn-sm btn-info">View</a> ';
+                $actions .= '<a href="'.route('tv_tests.edit', $test->id).'" class="btn btn-sm btn-primary">Edit</a> ';
+                $actions .= '<form action="'.route('tv_tests.destroy', $test->id).'" method="POST" style="display:inline;">
+                    '.csrf_field().'
+                    '.method_field('DELETE').'
                     <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm(\'Are you sure?\')">Delete</button>
                 </form>';
+
                 return $actions;
             })
             ->editColumn('test_date', function ($test) {

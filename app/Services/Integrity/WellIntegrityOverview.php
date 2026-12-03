@@ -2,35 +2,30 @@
 
 namespace App\Services\Integrity;
 
+use App\Models\IntegrityAssessment;
 use App\Models\OilString;
 use App\Models\WellBarrierElement;
 use App\Models\WellIntegrityAnomaly;
+use Illuminate\Support\Collection;
 
 /**
  * Field-wide integrity picture for the Well Integrity dashboard and register.
  */
 class WellIntegrityOverview
 {
-    public function __construct(private WellIntegrityAssessor $assessor)
-    {
-    }
+    public function __construct(private WellIntegrityAssessor $assessor) {}
 
     /** Assessed rows for every well (red first) */
-    public function wells(): \Illuminate\Support\Collection
+    public function wells(): Collection
     {
-        $order = ['red' => 0, 'amber' => 1, 'none' => 2, 'green' => 3];
-
-        return OilString::with(['tower.oilField', 'integrityProfile', 'integrityAnnuli.readings', 'barrierElements', 'integrityInspections', 'integrityAnomalies', 'wellheadChecks.items'])
-            ->orderBy('name')->get()
-            ->map(fn (OilString $w) => ['well' => $w, 'a' => $this->assessor->assess($w)])
-            ->sortBy(fn ($r) => [$order[$r['a']['key']], $r['a']['score'] ?? 101])
-            ->values();
+        return app(IntegrityReadModel::class)->rows(100);
     }
 
     public function build(): array
     {
         $rows = $this->wells();
-        $by = $rows->countBy(fn ($r) => $r['a']['key']);
+        $by = IntegrityAssessment::whereHas('oilString')->selectRaw('status_key, COUNT(*) as total')->groupBy('status_key')->pluck('total', 'status_key');
+        $totalWells = OilString::count();
 
         $overdue = WellBarrierElement::with('oilString')
             ->whereNotNull('next_due_date')->whereDate('next_due_date', '<', now()->toDateString())
@@ -45,20 +40,20 @@ class WellIntegrityOverview
             ->sortByDesc(fn ($x) => $x['an']['pct'] ?? 0)->take(8)->values();
 
         return [
-            'rows'  => $rows,
+            'rows' => $rows,
             'stats' => [
-                'wells'    => $rows->count(),
-                'green'    => $by['green'] ?? 0,
-                'amber'    => $by['amber'] ?? 0,
-                'red'      => $by['red'] ?? 0,
-                'none'     => $by['none'] ?? 0,
-                'failed'   => $rows->sum(fn ($r) => $r['a']['counts']['failed']),
-                'overdue'  => WellBarrierElement::whereNotNull('next_due_date')->whereDate('next_due_date', '<', now()->toDateString())->count(),
+                'wells' => $totalWells,
+                'green' => $by['green'] ?? 0,
+                'amber' => $by['amber'] ?? 0,
+                'red' => $by['red'] ?? 0,
+                'none' => $totalWells - ($by['green'] ?? 0) - ($by['amber'] ?? 0) - ($by['red'] ?? 0),
+                'failed' => IntegrityAssessment::whereHas('oilString')->sum('failed_count'),
+                'overdue' => WellBarrierElement::whereNotNull('next_due_date')->whereDate('next_due_date', '<', now()->toDateString())->count(),
                 'anomalies' => WellIntegrityAnomaly::active()->count(),
                 'critical' => WellIntegrityAnomaly::active()->where('risk_score', '>=', 15)->count(),
             ],
-            'overdueTests'  => $overdue,
-            'topAnomalies'  => $anomalies,
+            'overdueTests' => $overdue,
+            'topAnomalies' => $anomalies,
             'annulusAlerts' => $annulusAlerts,
         ];
     }

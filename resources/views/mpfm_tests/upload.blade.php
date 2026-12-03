@@ -230,7 +230,7 @@
             <div class="card glass-card">
                 <div class="card-header bg-primary text-white">
                     <h3 class="card-title mb-0">
-                        <i class="fe fe-upload-cloud mr-2"></i>
+                        <i class="fe fe-upload-cloud me-2"></i>
                         Log File Upload
                     </h3>
                 </div>
@@ -250,7 +250,7 @@
                                 <input type="file" id="logFileInput" name="logfile" class="d-none" accept=".txt,.vxlog,.log,.csv">
 
                                 <button type="button" class="btn btn-upload" onclick="document.getElementById('logFileInput').click()">
-                                    <i class="fe fe-folder mr-2"></i> Browse Files
+                                    <i class="fe fe-folder me-2"></i> Browse Files
                                 </button>
 
                                 <div class="mt-3 text-sm text-muted">
@@ -288,7 +288,7 @@
                         <!-- Upload Button -->
                         <div class="text-center mt-4">
                             <button type="submit" class="btn btn-upload btn-lg d-none" id="uploadBtn">
-                                <i class="fe fe-play mr-2"></i> Process Log File
+                                <i class="fe fe-play me-2"></i> Process Log File
                             </button>
                         </div>
                     </form>
@@ -298,7 +298,7 @@
             <!-- Features -->
             <div class="feature-list glass-card mt-4">
                 <h5 class="mb-4 text-center">
-                    <i class="fe fe-zap text-warning mr-2"></i>
+                    <i class="fe fe-zap text-warning me-2"></i>
                     What happens when you upload?
                 </h5>
                 <div class="row">
@@ -354,7 +354,7 @@
             <div class="card glass-card">
                 <div class="card-header bg-success text-white">
                     <h5 class="card-title mb-0">
-                        <i class="fe fe-check-circle mr-2"></i>
+                        <i class="fe fe-check-circle me-2"></i>
                         Compatible Devices
                     </h5>
                 </div>
@@ -398,7 +398,7 @@
             <div class="card glass-card mt-4">
                 <div class="card-header bg-info text-white">
                     <h5 class="card-title mb-0">
-                        <i class="fe fe-database mr-2"></i>
+                        <i class="fe fe-database me-2"></i>
                         Data Extracted
                     </h5>
                 </div>
@@ -407,24 +407,24 @@
                         <div class="col-6">
                             <h6 class="text-info">Production Rates</h6>
                             <ul class="list-unstyled small">
-                                <li><i class="fe fe-check text-success mr-1"></i> Oil Rate (STB/d)</li>
-                                <li><i class="fe fe-check text-success mr-1"></i> Gas Rate (Mscf/d)</li>
-                                <li><i class="fe fe-check text-success mr-1"></i> Water Rate (STB/d)</li>
+                                <li><i class="fe fe-check text-success me-1"></i> Oil Rate (STB/d)</li>
+                                <li><i class="fe fe-check text-success me-1"></i> Gas Rate (Mscf/d)</li>
+                                <li><i class="fe fe-check text-success me-1"></i> Water Rate (STB/d)</li>
                             </ul>
                         </div>
                         <div class="col-6">
                             <h6 class="text-info">Calculated KPIs</h6>
                             <ul class="list-unstyled small">
-                                <li><i class="fe fe-check text-success mr-1"></i> GOR (Scf/STB)</li>
-                                <li><i class="fe fe-check text-success mr-1"></i> WLR (%)</li>
-                                <li><i class="fe fe-check text-success mr-1"></i> BSW (%)</li>
+                                <li><i class="fe fe-check text-success me-1"></i> GOR (Scf/STB)</li>
+                                <li><i class="fe fe-check text-success me-1"></i> WLR (%)</li>
+                                <li><i class="fe fe-check text-success me-1"></i> BSW (%)</li>
                             </ul>
                         </div>
                     </div>
                     <hr>
                     <div class="text-center">
                         <small class="text-muted">
-                            <i class="fe fe-info mr-1"></i>
+                            <i class="fe fe-info me-1"></i>
                             Missing data fields are handled gracefully
                         </small>
                     </div>
@@ -433,22 +433,22 @@
 
             <!-- Quick Actions -->
             <div class="card glass-card mt-4">
-                <div class="card-header bg-warning text-dark">
+                <div class="card-header bg-warning text-body-emphasis">
                     <h5 class="card-title mb-0">
-                        <i class="fe fe-settings mr-2"></i>
+                        <i class="fe fe-settings me-2"></i>
                         Quick Actions
                     </h5>
                 </div>
                 <div class="card-body">
                     <div class="d-grid gap-2">
                         <a href="{{ route('mpfm_tests.index') }}" class="btn btn-outline-primary">
-                            <i class="fe fe-list mr-2"></i> View All Tests
+                            <i class="fe fe-list me-2"></i> View All Tests
                         </a>
                         <a href="{{ route('mpfm_operational_plans.index') }}" class="btn btn-outline-success">
-                            <i class="fe fe-calendar mr-2"></i> View Plans
+                            <i class="fe fe-calendar me-2"></i> View Plans
                         </a>
                         <a href="{{ route('reports.operator_performance') }}" class="btn btn-outline-info">
-                            <i class="fe fe-bar-chart-2 mr-2"></i> Performance Reports
+                            <i class="fe fe-bar-chart-2 me-2"></i> Performance Reports
                         </a>
                     </div>
                 </div>

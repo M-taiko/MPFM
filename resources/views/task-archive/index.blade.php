@@ -19,7 +19,7 @@
     }
 
     .filter-card {
-        background: white;
+        background: var(--bs-secondary-bg);
         padding: 20px;
         border-radius: 12px;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
@@ -28,12 +28,12 @@
 
     .filter-card h5 {
         margin-bottom: 15px;
-        color: #333;
+        color: var(--bs-body-color);
         font-weight: 600;
     }
 
     .task-item {
-        background: white;
+        background: var(--bs-secondary-bg);
         border: 1px solid #e8ecf1;
         border-radius: 8px;
         padding: 20px;
@@ -57,7 +57,7 @@
     .task-identifier {
         font-weight: 600;
         font-size: 1.1rem;
-        color: #333;
+        color: var(--bs-body-color);
         margin-bottom: 8px;
     }
 
@@ -141,12 +141,12 @@
 <div class="container-fluid">
     <!-- Page Header -->
     <div class="page-header">
-        <h1><i class="fe fe-archive mr-2"></i>Completed Tasks Archive</h1>
+        <h1><i class="fe fe-archive me-2"></i>Completed Tasks Archive</h1>
     </div>
 
     <!-- Filters Section -->
     <div class="filter-card">
-        <h5><i class="fe fe-filter mr-2"></i>Filter Tasks</h5>
+        <h5><i class="fe fe-filter me-2"></i>Filter Tasks</h5>
         <form method="GET" action="{{ route('task-archive.index') }}" class="row g-3">
             <div class="col-md-3">
                 <label class="form-label">Tower</label>
@@ -181,14 +181,14 @@
 
             <div class="col-md-2" style="display: flex; align-items: flex-end;">
                 <button type="submit" class="btn btn-primary w-100">
-                    <i class="fe fe-search mr-2"></i>Search
+                    <i class="fe fe-search me-2"></i>Search
                 </button>
             </div>
 
             @if(request()->hasAny(['tower_id', 'status', 'date_from', 'date_to']))
             <div class="col-md-12">
                 <a href="{{ route('task-archive.index') }}" class="btn btn-outline-secondary">
-                    <i class="fe fe-x mr-2"></i>Clear Filters
+                    <i class="fe fe-x me-2"></i>Clear Filters
                 </a>
             </div>
             @endif
@@ -235,28 +235,28 @@
             </div>
             <div class="task-actions" style="display: flex; gap: 10px; flex-wrap: wrap;">
                 <a href="{{ route('task-archive.show', $task) }}" style="background: #667eea;" title="View Task Details">
-                    <i class="fe fe-eye mr-2"></i>Details
+                    <i class="fe fe-eye me-2"></i>Details
                 </a>
                 @if($task->mpfmTest)
                     @if($task->mpfmTest->test_data)
                     <a href="{{ route('mpfm-tests.view', $task->mpfmTest->id) }}" target="_blank" style="background: #28a745;" title="View Charts">
-                        <i class="fe fe-bar-chart-2 mr-2"></i>Charts
+                        <i class="fe fe-bar-chart-2 me-2"></i>Charts
                     </a>
                     @endif
                     <!-- Validation & History -->
                     <a href="{{ route('mpfm_tests.show_history', $task->mpfmTest->id) }}" style="background: #ff9800;" title="View Validation & History">
-                        <i class="fe fe-check-circle mr-2"></i>Validation
+                        <i class="fe fe-check-circle me-2"></i>Validation
                     </a>
                     <!-- String Analysis -->
                     <a href="{{ route('mpfm_tests.string_analysis', $task->mpfmTest->oil_string_id) }}" style="background: #2196F3;" title="View String Analysis">
-                        <i class="fe fe-trending-up mr-2"></i>Analysis
+                        <i class="fe fe-trending-up me-2"></i>Analysis
                     </a>
                 @endif
             </div>
         </div>
         @empty
         <div class="alert alert-info" role="alert">
-            <i class="fe fe-info mr-2"></i>
+            <i class="fe fe-info me-2"></i>
             No completed tasks found. Try adjusting your filters.
         </div>
         @endforelse

@@ -6,7 +6,7 @@ use App\Domains\Task\Models\Task;
 use App\Enums\TaskState;
 use App\Models\MonthlyPlan;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class TaskWorkflowEngine
@@ -77,13 +77,14 @@ class TaskWorkflowEngine
 
         foreach ($tasks as $task) {
             try {
-                if (!$task->canTransitionTo($newState)) {
+                if (! $task->canTransitionTo($newState)) {
                     $results->push([
                         'task_id' => $task->id,
                         'title' => $task->title,
                         'success' => false,
                         'error' => "Cannot transition from {$task->state->label()} to {$newState->label()}",
                     ]);
+
                     continue;
                 }
 
@@ -194,9 +195,9 @@ class TaskWorkflowEngine
      */
     public function getWorkflowStats(MonthlyPlan $plan): array
     {
-        $tasks = $plan->tasks()->get();
-        $completedTasks = $tasks->where('state', TaskState::COMPLETED->value);
-        $overdueTasks = $tasks->filter(fn($t) => $t->isOverdue());
+        $tasks = $plan->executionTasks()->get();
+        $completedTasks = $tasks->filter(fn ($task) => $task->state === TaskState::COMPLETED);
+        $overdueTasks = $tasks->filter(fn ($t) => $t->isOverdue());
 
         return [
             'total' => $tasks->count(),
@@ -206,13 +207,12 @@ class TaskWorkflowEngine
                 ? (int) ($completedTasks->count() / $tasks->count() * 100)
                 : 0,
             'on_time_percentage' => $completedTasks->count() > 0
-                ? (int) ($completedTasks->filter(fn($t) =>
-                    $t->actual_completion_at <= $t->expected_completion_at
+                ? (int) ($completedTasks->filter(fn ($t) => $t->actual_completion_at <= $t->expected_completion_at
                 )->count() / $completedTasks->count() * 100)
                 : 0,
-            'by_state' => $tasks->groupBy('state')->map(fn($group) => $group->count()),
-            'by_priority' => $tasks->groupBy('priority')->map(fn($group) => $group->count()),
-            'by_department' => $tasks->groupBy('department_id')->map(fn($group) => $group->count()),
+            'by_state' => $tasks->groupBy(fn ($task) => $task->state->value)->map(fn ($group) => $group->count()),
+            'by_priority' => $tasks->groupBy('priority')->map(fn ($group) => $group->count()),
+            'by_department' => $tasks->groupBy('department_id')->map(fn ($group) => $group->count()),
         ];
     }
 
@@ -222,7 +222,7 @@ class TaskWorkflowEngine
     public function getDepartmentManager(Task $task): ?User
     {
         return $task->department?->users()
-            ->whereHas('roles', fn($q) => $q->where('name', 'department_manager'))
+            ->whereHas('roles', fn ($q) => $q->where('name', 'department_manager'))
             ->first();
     }
 
@@ -233,13 +233,10 @@ class TaskWorkflowEngine
     {
         return match ($level) {
             1 => $this->getDepartmentManager($task),
-            2 => User::whereHas('roles', fn($q) =>
-                $q->where('name', 'surveillance_supervisor')
+            2 => User::whereHas('roles', fn ($q) => $q->where('name', 'surveillance_supervisor')
             )->first(),
-            default => User::whereHas('roles', fn($q) =>
-                $q->where('name', 'admin')
-            )->first() ?? User::whereHas('roles', fn($q) =>
-                $q->where('name', 'job_officer')
+            default => User::whereHas('roles', fn ($q) => $q->where('name', 'admin')
+            )->first() ?? User::whereHas('roles', fn ($q) => $q->where('name', 'job_officer')
             )->first(),
         };
     }

@@ -28,15 +28,19 @@ class TestVesselController extends Controller
             return $this->dataTableService->getDataTable($request);
         }
 
-        $oilFields = OilField::active()->get();
+        $oilFields = OilField::orderBy('name')->get();
         $vessels = TestVessel::with('oilField')
             ->withCount('tests')
             ->withAvg('tests as avg_oil', 'oil_rate')
             ->withMax('tests as last_test_at', 'test_date')
-            ->orderBy('name')
-            ->get();
+            ->when($request->filled('q'),fn($q)=>$q->where(fn($q)=>$q->where('name','like','%'.$request->input('q').'%')->orWhere('code','like','%'.$request->input('q').'%')->orWhere('serial_number','like','%'.$request->input('q').'%')))
+            ->when($request->filled('equipment_type'),fn($q)=>$q->where('equipment_type',$request->input('equipment_type')))
+            ->when($request->filled('status'),fn($q)=>$q->where('status',$request->input('status')))
+            ->when($request->filled('oil_field_id'),fn($q)=>$q->where('oil_field_id',$request->input('oil_field_id')))
+            ->orderBy('name')->paginate(12)->withQueryString();
+        $stats=['total'=>TestVessel::count(),'active'=>TestVessel::active()->count(),'maintenance'=>TestVessel::where('status','maintenance')->count(),'types'=>TestVessel::distinct()->count('equipment_type')];
 
-        return view('test_vessels.index', compact('oilFields', 'vessels'));
+        return view('test_vessels.index', compact('oilFields', 'vessels','stats'));
     }
 
     /**
@@ -64,8 +68,9 @@ class TestVesselController extends Controller
      */
     public function show(TestVessel $testVessel)
     {
-        $testVessel->load('oilField', 'tests.user');
-        return view('test_vessels.show', compact('testVessel'));
+        $testVessel->load('oilField')->loadCount(['tests','requests']);
+        $tests=$testVessel->tests()->with(['user','oilString'])->orderByDesc('test_date')->orderByDesc('id')->paginate(15);
+        return view('test_vessels.show', compact('testVessel','tests'));
     }
 
     /**
@@ -93,6 +98,9 @@ class TestVesselController extends Controller
      */
     public function destroy(TestVessel $testVessel)
     {
+        if($testVessel->tests()->withTrashed()->exists() || $testVessel->requests()->withTrashed()->exists()){
+            return back()->withErrors(['delete'=>'This unit has test or request history. Set it inactive to preserve its records.']);
+        }
         $testVessel->delete();
 
         return redirect()->route('test_vessels.index')
@@ -104,6 +112,7 @@ class TestVesselController extends Controller
      */
     public function getTests(TestVessel $testVessel)
     {
+        $this->authorize('view',$testVessel);
         return response()->json([
             'tests' => $testVessel->tests()
                 ->with('user', 'oilField', 'tower', 'oilString')

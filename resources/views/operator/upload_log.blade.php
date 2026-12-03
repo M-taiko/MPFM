@@ -167,14 +167,14 @@
 
 <style>
     .info-box {
-        background: #f8f9fa;
+        background: var(--bs-tertiary-bg);
         padding: 1rem;
         border-radius: 0.375rem;
         border-left: 4px solid #0d6efd;
     }
 
     .upload-area {
-        background: #f8f9fa;
+        background: var(--bs-tertiary-bg);
         transition: all 0.3s ease;
     }
 

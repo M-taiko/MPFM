@@ -23,8 +23,8 @@ class StoreMPFMTestRequest extends FormRequest
     {
         return [
             'oil_field_id' => 'required|exists:oil_fields,id',
-            'tower_id' => 'required|exists:towers,id',
-            'oil_string_id' => 'required|exists:oil_strings,id',
+            'tower_id' => ['required', \Illuminate\Validation\Rule::exists('towers', 'id')->where('oil_field_id', $this->input('oil_field_id'))],
+            'oil_string_id' => ['required', \Illuminate\Validation\Rule::exists('oil_strings', 'id')->where('tower_id', $this->input('tower_id'))],
             'mpfm_operational_plan_id' => 'nullable|exists:mpfm_operational_plans,id',
             'test_date' => 'required|date',
             'shift' => 'required|in:morning,afternoon,night',
@@ -34,7 +34,7 @@ class StoreMPFMTestRequest extends FormRequest
             'pressure' => 'nullable|numeric|min:0',
             'temperature' => 'nullable|numeric',
             'notes' => 'nullable|string',
-            'status' => 'nullable|in:draft,submitted,approved,rejected',
+            'status' => 'nullable|in:draft,submitted',
         ];
     }
 }

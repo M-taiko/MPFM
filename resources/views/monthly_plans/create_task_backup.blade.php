@@ -38,7 +38,7 @@
                             <li>{{ $error }}</li>
                         @endforeach
                     </ul>
-                    <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
                 @endif
 
@@ -54,7 +54,7 @@
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label for="department_id" class="form-label" style="font-weight: 600;">
-                                    القسم <span class="badge badge-danger">مطلوب</span>
+                                    القسم <span class="badge text-bg-danger">مطلوب</span>
                                 </label>
                                 <select class="form-control form-control-lg @error('department_id') is-invalid @enderror"
                                         id="department_id"
@@ -79,7 +79,7 @@
                         <div class="col-md-3">
                             <div class="form-group">
                                 <label for="sno" class="form-label" style="font-weight: 600;">
-                                    رقم التسلسل <span class="badge badge-danger">مطلوب</span>
+                                    رقم التسلسل <span class="badge text-bg-danger">مطلوب</span>
                                 </label>
                                 <input type="number"
                                        class="form-control form-control-lg @error('sno') is-invalid @enderror"
@@ -283,7 +283,7 @@ $(document).ready(function() {
                 // Create help alert if it doesn't exist
                 const newAlert = $('<div class="alert alert-info alert-dismissible fade show" role="alert">')
                     .html('<i class="fe fe-info"></i> ' + config.help_text)
-                    .prepend('<button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>');
+                    .prepend('<button type="button" class="btn-close" data-bs-dismiss="alert"></button>');
                 $('.card-body').first().prepend(newAlert);
             }
         }

@@ -139,7 +139,7 @@
                     <a class="lnk" href="{{ route('users.show', $u->id) }}"><i class="fe fe-eye"></i> View</a>
                     <a class="lnk" href="{{ route('users.edit', $u->id) }}"><i class="fe fe-edit"></i> Edit</a>
                     @unless($me)
-                        <form method="POST" action="{{ route('users.destroy', $u->id) }}" onsubmit="return confirm('Delete {{ addslashes($u->name) }}? This cannot be undone.')">@csrf @method('DELETE')<button class="lnk d" type="submit"><i class="fe fe-trash-2"></i> Delete</button></form>
+                        <form method="POST" action="{{ route('users.destroy', $u->id) }}" data-confirm="Delete {{ ($u->name) }}? This cannot be undone.">@csrf @method('DELETE')<button class="lnk d" type="submit"><i class="fe fe-trash-2"></i> Delete</button></form>
                     @endunless
                 </div>
             </div>

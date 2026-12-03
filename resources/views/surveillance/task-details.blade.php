@@ -8,17 +8,17 @@
     <div class="page-header">
         <div class="page-leftheader">
             <h4 class="page-title mb-0">
-                <i class="fe fe-eye mr-2"></i>{{ $task->well_full_name ?? 'Task #' . $task->id }}
+                <i class="fe fe-eye me-2"></i>{{ $task->well_full_name ?? 'Task #' . $task->id }}
             </h4>
             <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url('/dashboard') }}"><i class="fe fe-home mr-2 fs-14"></i>Home</a></li>
+                <li class="breadcrumb-item"><a href="{{ url('/dashboard') }}"><i class="fe fe-home me-2 fs-14"></i>Home</a></li>
                 <li class="breadcrumb-item"><a href="{{ route('surveillance.dashboard') }}">Surveillance Dashboard</a></li>
                 <li class="breadcrumb-item active">Task Details</li>
             </ol>
         </div>
         <div class="page-rightheader">
             <a href="{{ route('surveillance.dashboard') }}" class="btn btn-outline-primary">
-                <i class="fe fe-arrow-left mr-2"></i>Back to Dashboard
+                <i class="fe fe-arrow-left me-2"></i>Back to Dashboard
             </a>
         </div>
     </div>
@@ -54,7 +54,7 @@
                         </tr>
                         <tr>
                             <th>Department:</th>
-                            <td><span class="badge badge-primary">{{ ucfirst($task->category ?? '-') }}</span></td>
+                            <td><span class="badge text-bg-primary">{{ ucfirst($task->category ?? '-') }}</span></td>
                         </tr>
                         <tr>
                             <th>Operation Type:</th>
@@ -192,19 +192,19 @@
                     <div class="mt-3" style="display: flex; gap: 10px; flex-wrap: wrap;">
                         @if($task->mpfmTest->test_data)
                         <a href="{{ route('mpfm-tests.view', $task->mpfmTest) }}" class="btn btn-success" target="_blank" title="View Charts">
-                            <i class="fe fe-bar-chart-2 mr-2"></i>Charts
+                            <i class="fe fe-bar-chart-2 me-2"></i>Charts
                         </a>
                         @endif
                         <a href="{{ route('mpfm_tests.show', $task->mpfmTest) }}" class="btn btn-primary" title="View Full Test Report">
-                            <i class="fe fe-eye mr-2"></i>Details
+                            <i class="fe fe-eye me-2"></i>Details
                         </a>
                         <!-- Validation & History -->
                         <a href="{{ route('mpfm_tests.show_history', $task->mpfmTest->id) }}" class="btn btn-warning" title="View Validation & History">
-                            <i class="fe fe-check-circle mr-2"></i>Validation
+                            <i class="fe fe-check-circle me-2"></i>Validation
                         </a>
                         <!-- String Analysis -->
                         <a href="{{ route('mpfm_tests.string_analysis', $task->mpfmTest->oil_string_id) }}" class="btn btn-info" title="View String Analysis">
-                            <i class="fe fe-trending-up mr-2"></i>Analysis
+                            <i class="fe fe-trending-up me-2"></i>Analysis
                         </a>
                     </div>
                 </div>

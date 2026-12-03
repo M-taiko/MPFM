@@ -25,17 +25,17 @@ class LogFileController extends Controller
         ]);
 
         $file = $request->file('logfile');
-        $filename = time() . '_' . $file->getClientOriginalName();
+        $filename = time().'_'.$file->getClientOriginalName();
 
         // Store the file
-        $path = $file->storeAs('logfiles', $filename, 'public');
+        $path = $file->storeAs('logfiles', $filename, 'test_logs');
 
         // Process the file to extract well testing data
-        $data = $this->processLogFile(storage_path('app/public/' . $path));
+        $data = $this->processLogFile(Storage::disk('test_logs')->path($path));
 
         return view('logs.results', [
             'data' => $data,
-            'filename' => $filename
+            'filename' => $filename,
         ]);
     }
 
@@ -68,7 +68,7 @@ class LogFileController extends Controller
 
         return [
             'headers' => $headers,
-            'data' => $data
+            'data' => $data,
         ];
     }
 }

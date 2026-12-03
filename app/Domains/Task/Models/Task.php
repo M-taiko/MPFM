@@ -3,17 +3,18 @@
 namespace App\Domains\Task\Models;
 
 use App\Enums\TaskState;
-use App\Models\User;
 use App\Models\Department;
-use App\Models\OilString;
-use App\Models\Tower;
 use App\Models\MonthlyPlan;
 use App\Models\MPFMTest;
+use App\Models\OilString;
+use App\Models\Tower;
+use App\Models\User;
+use App\Services\CoordinationAccess;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Task extends Model
 {
@@ -67,7 +68,6 @@ class Task extends Model
     /**
      * RELATIONSHIPS
      */
-
     public function monthlyPlan(): BelongsTo
     {
         return $this->belongsTo(MonthlyPlan::class, 'monthly_plan_id');
@@ -96,7 +96,7 @@ class Task extends Model
             'task_id',
             'user_id'
         )->withPivot('assigned_at', 'is_primary')
-         ->withTimestamps();
+            ->withTimestamps();
     }
 
     public function oilString(): BelongsTo
@@ -116,12 +116,12 @@ class Task extends Model
 
     public function stateHistories(): HasMany
     {
-        return $this->hasMany(TaskStateHistory::class, 'plan_task_id')->orderBy('created_at', 'desc');
+        return $this->hasMany(TaskStateHistory::class, 'task_id')->orderBy('created_at', 'desc');
     }
 
     public function slaHistories(): HasMany
     {
-        return $this->hasMany(TaskSLAHistory::class, 'plan_task_id')->orderBy('created_at', 'desc');
+        return $this->hasMany(TaskSLAHistory::class, 'task_id')->orderBy('created_at', 'desc');
     }
 
     public function surveillanceSupervisor(): BelongsTo
@@ -132,7 +132,6 @@ class Task extends Model
     /**
      * STATE MACHINE METHODS
      */
-
     public function isInState(TaskState $state): bool
     {
         return $this->state === $state;
@@ -191,6 +190,18 @@ class Task extends Model
     /**
      * SCOPES
      */
+    public function scopeVisibleTo($query, User $user)
+    {
+        $query->whereNull('tasks.deleted_at');
+        if ($user->hasAnyRole(['admin', 'surveillance_supervisor', 'job_officer'])) {
+            return $query;
+        }
+        $departments = app(CoordinationAccess::class)->departmentIds($user);
+
+        return $query->where(fn ($q) => $q->where('tasks.assigned_to_user_id', $user->id)
+            ->orWhereHas('operators', fn ($a) => $a->where('users.id', $user->id))
+            ->orWhereIn('tasks.department_id', $departments));
+    }
 
     public function scopeByState($query, TaskState $state)
     {
@@ -240,16 +251,15 @@ class Task extends Model
 
     public function scopeAssignedTo($query, $userId)
     {
-        return $query->whereHas('operators', fn($q) => $q->where('user_id', $userId));
+        return $query->whereHas('operators', fn ($q) => $q->where('user_id', $userId));
     }
 
     /**
      * HELPER METHODS
      */
-
     public function isAssigned(): bool
     {
-        return !is_null($this->assigned_to_user_id) || $this->operators()->exists();
+        return ! is_null($this->assigned_to_user_id) || $this->operators()->exists();
     }
 
     public function isCompleted(): bool
@@ -261,30 +271,30 @@ class Task extends Model
     {
         return $this->expected_completion_at &&
                $this->expected_completion_at < now() &&
-               !$this->isCompleted();
+               ! $this->isCompleted();
     }
 
     public function isAssignedTo($userId): bool
     {
-        return $this->operators()->where('user_id', $userId)->exists();
+        return ($this->assigned_to_user_id !== null && (int) $this->assigned_to_user_id === (int) $userId) || $this->operators()->where('user_id', $userId)->exists();
     }
 
     public function getDaysUntilDue(): ?int
     {
-        if (!$this->expected_completion_at) {
+        if (! $this->expected_completion_at) {
             return null;
         }
 
-        return now()->diffInDays($this->expected_completion_at, false);
+        return (int) ceil(now()->diffInDays($this->expected_completion_at, false));
     }
 
     public function getDaysOverdue(): int
     {
-        if (!$this->isOverdue()) {
+        if (! $this->isOverdue()) {
             return 0;
         }
 
-        return $this->expected_completion_at->diffInDays(now());
+        return (int) floor($this->expected_completion_at->diffInDays(now()));
     }
 
     public function getProgressPercentage(): int

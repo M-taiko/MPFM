@@ -7,6 +7,7 @@ use App\Models\WirelineGaugeRun;
 use App\Models\WirelineOperation;
 use App\Services\Wireline\GaugeLogParser;
 use App\Services\Wireline\GaugeRunAnalyzer;
+use App\Services\Wireline\WirelineOverview;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -19,20 +20,19 @@ class WirelineController extends Controller
     public function __construct(
         private GaugeLogParser $parser,
         private GaugeRunAnalyzer $analyzer,
-    ) {
-    }
+    ) {}
 
     // ── Access ───────────────────────────────────────────────────
     private function canManage(): bool
     {
         $u = auth()->user();
-        return $u && ($u->hasAnyRole(['admin', 'department_manager', 'job_officer', 'surveillance_supervisor'])
-            || $u->department?->code === 'WIRELINE');
+
+        return $u && ($u->hasRole('admin') || $u->departmentCan('WIRELINE', 'record'));
     }
 
     private function canDelete(): bool
     {
-        return auth()->user()?->hasAnyRole(['admin', 'department_manager', 'job_officer']) ?? false;
+        return auth()->user()?->hasRole('admin') || auth()->user()?->supervises('WIRELINE');
     }
 
     private function requireManage(): void
@@ -43,7 +43,7 @@ class WirelineController extends Controller
     // ── Dashboard ────────────────────────────────────────────────
     public function dashboard()
     {
-        return view('wireline.dashboard', app(\App\Services\Wireline\WirelineOverview::class)->build() + [
+        return view('wireline.dashboard', app(WirelineOverview::class)->build() + [
             'canManage' => $this->canManage(),
         ]);
     }
@@ -72,8 +72,8 @@ class WirelineController extends Controller
 
         return view('wireline.index', [
             'operations' => $q->paginate(15)->withQueryString(),
-            'wells'      => OilString::orderBy('name')->get(['id', 'name', 'code']),
-            'canManage'  => $this->canManage(),
+            'wells' => OilString::orderBy('name')->get(['id', 'name', 'code']),
+            'canManage' => $this->canManage(),
         ]);
     }
 
@@ -84,7 +84,7 @@ class WirelineController extends Controller
 
         return view('wireline.create', [
             'operation' => null,
-            'wells'     => OilString::active()->with('tower.oilField')->orderBy('name')->get(),
+            'wells' => OilString::active()->with('tower.oilField')->orderBy('name')->get(),
             'selectedWell' => $request->integer('well') ?: null,
         ]);
     }
@@ -101,6 +101,7 @@ class WirelineController extends Controller
                 if ($request->hasFile('gauge_file')) {
                     $this->storeGaugeRun($operation, $request->file('gauge_file'), $request->input('survey_type', 'bhcip'));
                 }
+
                 return $operation;
             });
         } catch (InvalidArgumentException $e) {
@@ -108,7 +109,7 @@ class WirelineController extends Controller
         }
 
         return redirect()->route('wireline.show', $operation)
-            ->with('success', 'Wire Line operation recorded' . ($operation->gaugeRuns()->exists() ? ' and gauge data analysed.' : '.'));
+            ->with('success', 'Wire Line operation recorded'.($operation->gaugeRuns()->exists() ? ' and gauge data analysed.' : '.'));
     }
 
     // ── Show (analysis) ──────────────────────────────────────────
@@ -122,16 +123,16 @@ class WirelineController extends Controller
         if ($run) {
             $rows = $run->readings()->get(['t_sec', 'pressure', 'temperature']);
             $series = [
-                'min'  => $rows->map(fn ($r) => round($r->t_sec / 60, 2))->all(),
-                'p'    => $rows->map(fn ($r) => round($r->pressure, 2))->all(),
-                't'    => $rows->map(fn ($r) => round($r->temperature, 2))->all(),
+                'min' => $rows->map(fn ($r) => round($r->t_sec / 60, 2))->all(),
+                'p' => $rows->map(fn ($r) => round($r->pressure, 2))->all(),
+                't' => $rows->map(fn ($r) => round($r->temperature, 2))->all(),
             ];
         }
 
         return view('wireline.show', [
             'operation' => $operation,
-            'run'       => $run,
-            'series'    => $series,
+            'run' => $run,
+            'series' => $series,
             'canManage' => $this->canManage(),
             'canDelete' => $this->canDelete(),
         ]);
@@ -144,7 +145,7 @@ class WirelineController extends Controller
 
         return view('wireline.create', [
             'operation' => $operation,
-            'wells'     => OilString::with('tower.oilField')->orderBy('name')->get(),
+            'wells' => OilString::with('tower.oilField')->orderBy('name')->get(),
             'selectedWell' => $operation->oil_string_id,
         ]);
     }
@@ -233,24 +234,24 @@ class WirelineController extends Controller
     private function validateOperation(Request $request): array
     {
         return $request->validate([
-            'oil_string_id'  => 'required|exists:oil_strings,id',
+            'oil_string_id' => 'required|exists:oil_strings,id',
             'operation_type' => ['required', Rule::in(array_keys(WirelineOperation::TYPES))],
-            'run_number'     => 'required|integer|min:1|max:999',
+            'run_number' => 'required|integer|min:1|max:999',
             'operation_date' => 'required|date',
-            'status'         => ['required', Rule::in(array_keys(WirelineOperation::STATUSES))],
-            'tool_string'    => 'nullable|string|max:255',
-            'depth_from'     => 'nullable|numeric|min:0|max:20000',
-            'depth_to'       => array_filter(['nullable', 'numeric', 'min:0', 'max:20000', $request->filled('depth_from') ? 'gte:depth_from' : null]),
-            'crew_leader'    => 'nullable|string|max:255',
-            'objective'      => 'nullable|string|max:2000',
-            'remarks'        => 'nullable|string|max:5000',
+            'status' => ['required', Rule::in(array_keys(WirelineOperation::STATUSES))],
+            'tool_string' => 'nullable|string|max:255',
+            'depth_from' => 'nullable|numeric|min:0|max:20000',
+            'depth_to' => array_filter(['nullable', 'numeric', 'min:0', 'max:20000', $request->filled('depth_from') ? 'gte:depth_from' : null]),
+            'crew_leader' => 'nullable|string|max:255',
+            'objective' => 'nullable|string|max:2000',
+            'remarks' => 'nullable|string|max:5000',
         ]);
     }
 
     private function gaugeRules(): array
     {
         return [
-            'gauge_file'  => 'nullable|file|max:51200',
+            'gauge_file' => 'nullable|file|max:51200',
             'survey_type' => ['nullable', Rule::in(array_keys(WirelineGaugeRun::SURVEY_TYPES))],
         ];
     }
@@ -263,25 +264,25 @@ class WirelineController extends Controller
 
         $analysis = $this->analyzer->analyze($readings, $meta['sample_interval_sec'], $meta['max_range'], $operation->depth_to);
 
-        $stored = $file->storeAs("wireline/{$operation->id}", now()->format('YmdHis') . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $file->getClientOriginalName()));
+        $stored = $file->storeAs("wireline/{$operation->id}", now()->format('YmdHis').'_'.preg_replace('/[^A-Za-z0-9._-]/', '_', $file->getClientOriginalName()));
         $last = end($readings);
 
         $run = $operation->gaugeRuns()->create([
-            'survey_type'         => $surveyType,
-            'gauge_serial'        => $meta['gauge_serial'],
-            'gauge_model'         => $meta['gauge_model'],
-            'gauge_manufacturer'  => $meta['gauge_manufacturer'],
-            'calibration_date'    => $meta['calibration_date'],
-            'max_range'           => $meta['max_range'],
-            'pressure_unit'       => $meta['pressure_unit'],
-            'temperature_unit'    => $meta['temperature_unit'],
+            'survey_type' => $surveyType,
+            'gauge_serial' => $meta['gauge_serial'],
+            'gauge_model' => $meta['gauge_model'],
+            'gauge_manufacturer' => $meta['gauge_manufacturer'],
+            'calibration_date' => $meta['calibration_date'],
+            'max_range' => $meta['max_range'],
+            'pressure_unit' => $meta['pressure_unit'],
+            'temperature_unit' => $meta['temperature_unit'],
             'sample_interval_sec' => $meta['sample_interval_sec'],
-            'started_at'          => $meta['started_at'],
-            'ended_at'            => $meta['started_at']?->copy()->addSeconds($last[0]),
-            'sample_count'        => count($readings),
-            'source_file'         => $file->getClientOriginalName(),
-            'file_path'           => $stored,
-            'analysis'            => $analysis,
+            'started_at' => $meta['started_at'],
+            'ended_at' => $meta['started_at']?->copy()->addSeconds($last[0]),
+            'sample_count' => count($readings),
+            'source_file' => $file->getClientOriginalName(),
+            'file_path' => $stored,
+            'analysis' => $analysis,
         ]);
 
         $batch = [];
@@ -306,7 +307,7 @@ class WirelineController extends Controller
     {
         $readings = $run->readings()->get(['t_sec', 'pressure', 'temperature', 'internal_temp'])
             ->map(fn ($r) => [$r->t_sec, $r->pressure, $r->temperature, $r->internal_temp])->all();
-        if (!$readings) {
+        if (! $readings) {
             return;
         }
         $run->update(['analysis' => $this->analyzer->analyze(

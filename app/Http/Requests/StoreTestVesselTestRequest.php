@@ -33,8 +33,9 @@ class StoreTestVesselTestRequest extends FormRequest
             'pressure' => 'required|numeric|min:0',
             'temperature' => 'required|numeric|min:-50|max:150',
             'gor' => 'nullable|numeric|min:0',
+            'api_gravity' => 'nullable|numeric|between:0,100', 'bsw' => 'nullable|numeric|between:0,100', 'gas_sg' => 'nullable|numeric|gt:0|max:10', 'water_sg' => 'nullable|numeric|gt:0|max:5',
             'notes' => 'nullable|string',
-            'status' => 'required|in:draft,submitted,approved,rejected',
+            'status' => 'required|in:draft,submitted',
             'tv_test_request_well_id' => 'nullable|exists:tv_test_request_wells,id',
         ];
     }

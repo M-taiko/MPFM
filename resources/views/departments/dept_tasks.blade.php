@@ -33,7 +33,7 @@
 
 /* Filters card */
 .filter-card {
-    background: #fff; border-radius: 16px; border: 1px solid #e8edf2;
+    background: var(--bs-secondary-bg); border-radius: 16px; border: 1px solid #e8edf2;
     box-shadow: 0 2px 10px rgba(0,0,0,.05); padding: 1.1rem 1.5rem; margin-bottom: 1.5rem;
 }
 .filter-card form { display: flex; gap: .75rem; flex-wrap: wrap; align-items: flex-end; }
@@ -42,32 +42,32 @@
 .filter-card select,
 .filter-card input[type=text] {
     border: 1.5px solid #e2e8f0; border-radius: 10px; padding: .45rem .9rem;
-    font-size: .84rem; color: #1e293b; background: #f8fafc; outline: none;
+    font-size: .84rem; color: var(--bs-body-color); background: var(--bs-tertiary-bg); outline: none;
     transition: border-color .2s;
 }
 .filter-card select:focus,
-.filter-card input[type=text]:focus { border-color: var(--dept-color); background: #fff; }
+.filter-card input[type=text]:focus { border-color: var(--dept-color); background: var(--bs-secondary-bg); }
 .filter-card .btn-filter {
     background: var(--dept-color); color: #fff; border: none; border-radius: 10px;
     padding: .5rem 1.25rem; font-size: .84rem; font-weight: 600; cursor: pointer;
     display: inline-flex; align-items: center; gap: .4rem;
 }
 .filter-card .btn-reset {
-    background: #f1f5f9; color: #64748b; border: none; border-radius: 10px;
+    background: var(--bs-tertiary-bg); color: #64748b; border: none; border-radius: 10px;
     padding: .5rem 1rem; font-size: .84rem; font-weight: 500; cursor: pointer; text-decoration: none;
     display: inline-flex; align-items: center; gap: .4rem;
 }
 
 /* Table card */
 .tasks-card {
-    background: #fff; border-radius: 18px; border: 1px solid #e8edf2;
+    background: var(--bs-secondary-bg); border-radius: 18px; border: 1px solid #e8edf2;
     box-shadow: 0 2px 10px rgba(0,0,0,.05); overflow: hidden;
 }
 .tasks-card-head {
     padding: 1.1rem 1.5rem; border-bottom: 1px solid #f1f5f9;
     display: flex; align-items: center; justify-content: space-between;
 }
-.tasks-card-head h5 { margin: 0; font-size: .95rem; font-weight: 700; color: #1e293b; }
+.tasks-card-head h5 { margin: 0; font-size: .95rem; font-weight: 700; color: var(--bs-body-color); }
 
 /* Rows */
 .task-row-wrap { padding: .6rem 1.2rem; }
@@ -83,7 +83,7 @@
     display: flex; align-items: center; justify-content: center; font-size: .85rem;
     background: var(--dept-bg); color: var(--dept-color);
 }
-.task-title { font-size: .86rem; font-weight: 600; color: #1e293b; }
+.task-title { font-size: .86rem; font-weight: 600; color: var(--bs-body-color); }
 .task-sub   { font-size: .73rem; color: #9ca3af; margin-top: .1rem; }
 .pri-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .pri-low      { background: #22c55e; }
@@ -102,7 +102,7 @@
 
 .task-date {
     font-size: .73rem; color: #94a3b8; flex-shrink: 0;
-    background: #f8fafc; border-radius: 6px; padding: .15rem .5rem;
+    background: var(--bs-tertiary-bg); border-radius: 6px; padding: .15rem .5rem;
 }
 .task-date.overdue { background: #fef2f2; color: #ef4444; font-weight: 600; }
 
@@ -146,20 +146,20 @@
 }
 .assign-modal-overlay.active { display: flex; }
 .assign-modal {
-    background: #fff; border-radius: 18px; width: 500px; max-width: 96vw;
+    background: var(--bs-secondary-bg); border-radius: 18px; width: 500px; max-width: 96vw;
     box-shadow: 0 20px 60px rgba(0,0,0,.2); padding: 1.75rem;
     max-height: 90vh; overflow-y: auto;
 }
-.assign-modal h5 { margin: 0 0 1rem; font-size: 1rem; font-weight: 700; color: #1e293b; }
+.assign-modal h5 { margin: 0 0 1rem; font-size: 1rem; font-weight: 700; color: var(--bs-body-color); }
 .assign-modal select, .assign-modal textarea {
     width: 100%; border: 1.5px solid #e2e8f0; border-radius: 10px;
-    padding: .55rem .85rem; font-size: .85rem; color: #1e293b;
-    background: #f8fafc; margin-bottom: .9rem; outline: none;
+    padding: .55rem .85rem; font-size: .85rem; color: var(--bs-body-color);
+    background: var(--bs-tertiary-bg); margin-bottom: .9rem; outline: none;
 }
-.assign-modal select:focus, .assign-modal textarea:focus { border-color: #6366f1; background: #fff; }
+.assign-modal select:focus, .assign-modal textarea:focus { border-color: #6366f1; background: var(--bs-secondary-bg); }
 .assign-modal-footer { display: flex; gap: .6rem; justify-content: flex-end; margin-top: .5rem; }
 .btn-modal-cancel {
-    background: #f1f5f9; color: #64748b; border: none; border-radius: 8px;
+    background: var(--bs-tertiary-bg); color: #64748b; border: none; border-radius: 8px;
     padding: .5rem 1.1rem; font-size: .83rem; font-weight: 600; cursor: pointer;
 }
 .btn-modal-confirm {
@@ -346,7 +346,7 @@
             <h5 style="margin:0;"><i class="fas fa-user-plus" style="color:#6366f1; margin-right:.4rem;"></i>Assign Operators</h5>
             <button type="button" onclick="closeAssignModal()" style="background:none;border:none;font-size:1.2rem;color:#94a3b8;cursor:pointer;">✕</button>
         </div>
-        <p style="font-size:.83rem; color:#64748b; margin-bottom:1.25rem; padding:.6rem .9rem; background:#f8fafc; border-radius:8px;" id="assignModalTaskName"></p>
+        <p style="font-size:.83rem; color:#64748b; margin-bottom:1.25rem; padding:.6rem .9rem; background:var(--bs-tertiary-bg); border-radius:8px;" id="assignModalTaskName"></p>
 
         <form id="assignForm" method="POST">
             @csrf
@@ -368,7 +368,7 @@
                            onchange="onOperatorCheck(this)"
                            style="width:16px; height:16px; cursor:pointer; accent-color:#6366f1;">
                     {{-- Name --}}
-                    <label for="op_chk_{{ $op->id }}" style="flex:1; margin:0; font-size:.87rem; font-weight:500; color:#1e293b; cursor:pointer;">
+                    <label for="op_chk_{{ $op->id }}" style="flex:1; margin:0; font-size:.87rem; font-weight:500; color:var(--bs-body-color); cursor:pointer;">
                         {{ $op->name }}
                     </label>
                     {{-- Primary radio (hidden until checked) --}}
@@ -391,7 +391,7 @@
             <label style="font-size:.75rem; font-weight:600; color:#64748b; text-transform:uppercase; letter-spacing:.4px; display:block; margin-bottom:.3rem;">
                 Notes (optional)
             </label>
-            <textarea name="notes" rows="2" style="width:100%;border:1.5px solid #e2e8f0;border-radius:10px;padding:.55rem .85rem;font-size:.85rem;background:#f8fafc;outline:none;margin-bottom:1rem;" placeholder="Instructions for the operators..."></textarea>
+            <textarea name="notes" rows="2" style="width:100%;border:1.5px solid #e2e8f0;border-radius:10px;padding:.55rem .85rem;font-size:.85rem;background:var(--bs-tertiary-bg);outline:none;margin-bottom:1rem;" placeholder="Instructions for the operators..."></textarea>
 
             <div class="assign-modal-footer">
                 <button type="button" class="btn-modal-cancel" onclick="closeAssignModal()">Cancel</button>

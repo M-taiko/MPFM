@@ -38,7 +38,7 @@
         <div class="actions">
             @if($canManage)<a class="btn2" href="{{ route('wireline.edit', $operation) }}"><i class="fe fe-edit"></i> Edit</a>@endif
             @if($canDelete)
-            <form method="POST" action="{{ route('wireline.destroy', $operation) }}" onsubmit="return confirm('Delete this operation and its gauge data?')">
+            <form method="POST" action="{{ route('wireline.destroy', $operation) }}" data-confirm="Delete this operation and its gauge data?">
                 @csrf @method('DELETE')<button class="btn2 w" type="submit"><i class="fe fe-trash-2"></i> Delete</button>
             </form>
             @endif
@@ -207,7 +207,7 @@
             @endif
             <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
                 @if($canManage)<form method="POST" action="{{ route('wireline.runs.reanalyse', $run) }}">@csrf<button class="btn2" type="submit"><i class="fe fe-refresh-cw"></i> Re-run analysis</button></form>@endif
-                @if($canDelete)<form method="POST" action="{{ route('wireline.runs.destroy', $run) }}" onsubmit="return confirm('Remove this gauge run?')">@csrf @method('DELETE')<button class="btn2 w" type="submit"><i class="fe fe-trash-2"></i> Remove run</button></form>@endif
+                @if($canDelete)<form method="POST" action="{{ route('wireline.runs.destroy', $run) }}" data-confirm="Remove this gauge run?">@csrf @method('DELETE')<button class="btn2 w" type="submit"><i class="fe fe-trash-2"></i> Remove run</button></form>@endif
             </div>
         </div>
     </div>
@@ -233,7 +233,7 @@
 
 @section('scripts')
 @if($run && $series)
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{{ asset('assets/vendor/chart-modern.umd.js') }}"></script>
 <script>
 (function () {
     document.querySelectorAll('#tabs .tab').forEach(b => b.addEventListener('click', () => {

@@ -4,7 +4,7 @@
 
 @section('css')
 <link href="{{URL::asset('assets/plugins/datatable/css/jquery.dataTables.min.css')}}" rel="stylesheet">
-<link href="{{URL::asset('assets/plugins/datatable/css/dataTables.bootstrap4.min.css')}}" rel="stylesheet">
+<link href="{{URL::asset('assets/plugins/datatable/css/dataTables.bootstrap5.min.css')}}" rel="stylesheet">
 <style>
     .report-header {
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -21,7 +21,7 @@
     }
 
     .metric-card {
-        background: white;
+        background: var(--bs-secondary-bg);
         border-radius: 8px;
         padding: 20px;
         margin-bottom: 20px;
@@ -108,7 +108,7 @@
     }
 
     .state-item {
-        background: white;
+        background: var(--bs-secondary-bg);
         padding: 15px;
         border-radius: 8px;
         text-align: center;
@@ -182,7 +182,7 @@
     <!-- Report Header -->
     <div class="report-header">
         <h1>
-            <i class="fe fe-bar-chart-2 mr-3"></i>
+            <i class="fe fe-bar-chart-2 me-3"></i>
             {{ auth()->user()->department->name }} Department Reports
         </h1>
         <p style="margin: 10px 0 0 0; opacity: 0.9;">Performance analytics and task breakdown</p>
@@ -209,13 +209,13 @@
     <div class="row">
         <div class="col-xl-3 col-lg-6 col-md-6">
             <div class="metric-card">
-                <div class="metric-label"><i class="fe fe-layers mr-2"></i>Total Tasks</div>
+                <div class="metric-label"><i class="fe fe-layers me-2"></i>Total Tasks</div>
                 <div class="metric-value">{{ $metrics['total_tasks'] }}</div>
             </div>
         </div>
         <div class="col-xl-3 col-lg-6 col-md-6">
             <div class="metric-card success">
-                <div class="metric-label"><i class="fe fe-check-circle mr-2"></i>Completed Tasks</div>
+                <div class="metric-label"><i class="fe fe-check-circle me-2"></i>Completed Tasks</div>
                 <div class="metric-value">{{ $metrics['completed_tasks'] }}</div>
                 <small style="color: #28a745;">
                     {{ $metrics['total_tasks'] > 0 ? round(($metrics['completed_tasks'] / $metrics['total_tasks']) * 100, 1) : 0 }}%
@@ -224,13 +224,13 @@
         </div>
         <div class="col-xl-3 col-lg-6 col-md-6">
             <div class="metric-card warning">
-                <div class="metric-label"><i class="fe fe-alert-circle mr-2"></i>In Progress</div>
+                <div class="metric-label"><i class="fe fe-alert-circle me-2"></i>In Progress</div>
                 <div class="metric-value">{{ $metrics['in_progress_tasks'] }}</div>
             </div>
         </div>
         <div class="col-xl-3 col-lg-6 col-md-6">
             <div class="metric-card danger">
-                <div class="metric-label"><i class="fe fe-x-circle mr-2"></i>Pending/Unassigned</div>
+                <div class="metric-label"><i class="fe fe-x-circle me-2"></i>Pending/Unassigned</div>
                 <div class="metric-value">{{ $metrics['pending_tasks'] }}</div>
             </div>
         </div>
@@ -320,10 +320,10 @@
                                     </td>
                                     <td class="text-center">{{ $operator->assigned_count ?? 0 }}</td>
                                     <td class="text-center">
-                                        <span class="badge badge-success">{{ $operator->completed_count ?? 0 }}</span>
+                                        <span class="badge text-bg-success">{{ $operator->completed_count ?? 0 }}</span>
                                     </td>
                                     <td class="text-center">
-                                        <span class="badge badge-info">{{ $operator->in_progress_count ?? 0 }}</span>
+                                        <span class="badge text-bg-info">{{ $operator->in_progress_count ?? 0 }}</span>
                                     </td>
                                     <td class="text-center">
                                         @php
@@ -384,7 +384,7 @@
                                         @if($task->assignedOperators->count() > 0)
                                             {{ implode(', ', $task->assignedOperators->pluck('name')->toArray()) }}
                                         @else
-                                            <span class="badge badge-danger">Unassigned</span>
+                                            <span class="badge text-bg-danger">Unassigned</span>
                                         @endif
                                     </td>
                                     <td>{{ $task->updated_at->format('M d, Y H:i') }}</td>
@@ -411,7 +411,7 @@
 
 @push('scripts')
 <script src="{{URL::asset('assets/plugins/datatable/js/jquery.dataTables.min.js')}}"></script>
-<script src="{{URL::asset('assets/plugins/datatable/js/dataTables.bootstrap4.min.js')}}"></script>
+<script src="{{URL::asset('assets/plugins/datatable/js/dataTables.bootstrap5.min.js')}}"></script>
 <script>
 $(document).ready(function() {
     $('#recentTasksTable').DataTable({

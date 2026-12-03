@@ -64,7 +64,7 @@
             $wl ? ['Pressure surveys', 'activity', $wl['overdueCount'] ? '#f87171' : '#34d399', $wl['stats']['runs'], '', $wl['overdueCount'] . ' well(s) overdue (180 d)'] : ['Meter agreement', 'shuffle', '#f87171', $avgOilDeviation !== null ? '±' . $avgOilDeviation : '—', '%', $pairCount . ' paired test(s)'],
             $integrity ? ['Integrity', 'shield', $intBad ? '#f87171' : '#34d399', $intBad, '', $integrity['stats']['red'] . ' red · ' . $integrity['stats']['amber'] . ' amber · ' . $integrity['stats']['green'] . ' green'] : null,
             $integrity ? ['Open anomalies', 'alert-octagon', $integrity['stats']['critical'] ? '#f87171' : '#fbbf24', $integrity['stats']['anomalies'], '', $integrity['stats']['critical'] . ' critical · ' . $integrity['stats']['overdue'] . ' barrier tests overdue'] : null,
-            ['Locations', 'map-pin', '#34d399', $locSummary['total'], '', $locSummary['fields'] . ' fields · ' . $locSummary['towers'] . ' towers · ' . $locSummary['wells'] . ' wells'],
+            ['Oil fields', 'map-pin', '#34d399', $assetOverview['fields'], '', $assetOverview['towers'] . ' towers / sites · ' . $assetOverview['wells'] . ' wells'],
             ['Testing units', 'anchor', '#38bdf8', $vessels->where('status', 'active')->count(), '', $vessels->count() . ' registered'],
         ])),
     };

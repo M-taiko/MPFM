@@ -2,17 +2,10 @@
 
 namespace App\Services;
 
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
-use App\Models\OilField;
-use App\Models\Tower;
-use App\Models\OilString;
-use App\Services\MPFMParsingService;
-use App\Services\MPFMCalculationService;
-use App\Services\MPFMChartService;
-use App\Services\MPFMDetailedMetricsExtractorService;
-use Carbon\Carbon;
 
 /**
  * Robust service for processing MPFM log files with flexible column handling
@@ -21,8 +14,11 @@ use Carbon\Carbon;
 class MPFMLogProcessingService
 {
     protected $parsingService;
+
     protected $calculationService;
+
     protected $chartService;
+
     protected $metricsExtractor;
 
     public function __construct(
@@ -49,7 +45,7 @@ class MPFMLogProcessingService
         if ($validator->fails()) {
             return [
                 'success' => false,
-                'error' => 'Validation failed: ' . implode(', ', $validator->errors()->all()),
+                'error' => 'Validation failed: '.implode(', ', $validator->errors()->all()),
             ];
         }
 
@@ -57,7 +53,7 @@ class MPFMLogProcessingService
 
         try {
             $file = $request->file('logfile');
-            if (!$file->isValid()) {
+            if (! $file->isValid()) {
                 throw new \Exception('Invalid file upload - file may be corrupted');
             }
 
@@ -67,8 +63,8 @@ class MPFMLogProcessingService
             }
 
             // Store file temporarily
-            $fileName = time() . '_' . preg_replace('/[^A-Za-z0-9\-_.]/', '_', $file->getClientOriginalName());
-            $tempFilePath = $file->storeAs('temp', $fileName, 'public');
+            $fileName = time().'_'.preg_replace('/[^A-Za-z0-9\-_.]/', '_', $file->getClientOriginalName());
+            $tempFilePath = $file->storeAs('temp', $fileName, 'test_logs');
 
             // Read and parse file content with encoding detection
             $content = $this->readFileContent($file);
@@ -78,8 +74,8 @@ class MPFMLogProcessingService
             }
 
             $lines = explode("\n", $content);
-            $lines = array_filter($lines, function($line) {
-                return !empty(trim($line));
+            $lines = array_filter($lines, function ($line) {
+                return ! empty(trim($line));
             });
 
             if (empty($lines)) {
@@ -89,7 +85,7 @@ class MPFMLogProcessingService
             // Parse log data with error handling
             $parsedData = $this->parsingService->parseDynamicLog($lines);
 
-            if (empty($parsedData) || !isset($parsedData['test_data'])) {
+            if (empty($parsedData) || ! isset($parsedData['test_data'])) {
                 throw new \Exception('Failed to parse log file structure');
             }
 
@@ -120,8 +116,8 @@ class MPFMLogProcessingService
 
         } catch (\Exception $e) {
             // Clean up temporary file
-            if ($tempFilePath && Storage::disk('public')->exists($tempFilePath)) {
-                Storage::disk('public')->delete($tempFilePath);
+            if ($tempFilePath && Storage::disk('test_logs')->exists($tempFilePath)) {
+                Storage::disk('test_logs')->delete($tempFilePath);
             }
 
             return [
@@ -200,7 +196,7 @@ class MPFMLogProcessingService
         } catch (\Exception $e) {
             // Return empty averages if calculation fails
             return [
-                'error' => 'Failed to calculate averages: ' . $e->getMessage()
+                'error' => 'Failed to calculate averages: '.$e->getMessage(),
             ];
         }
     }
@@ -245,7 +241,7 @@ class MPFMLogProcessingService
             return $charts;
         } catch (\Exception $e) {
             return [
-                'error' => 'Failed to prepare chart data: ' . $e->getMessage(),
+                'error' => 'Failed to prepare chart data: '.$e->getMessage(),
                 'rates_chart' => null,
                 'gor_chart' => null,
                 'water_cut_chart' => null,
@@ -401,7 +397,7 @@ class MPFMLogProcessingService
             'data_points' => count($rows),
         ];
 
-        if (!empty($rows)) {
+        if (! empty($rows)) {
             $firstRow = $rows[0];
             $lastRow = end($rows);
 
@@ -432,6 +428,7 @@ class MPFMLogProcessingService
 
         if (empty($rows)) {
             $quality['issues'][] = 'No data rows found';
+
             return $quality;
         }
 
@@ -453,20 +450,20 @@ class MPFMLogProcessingService
         $missingCritical = [];
 
         foreach ($criticalColumns as $col) {
-            if (!in_array($col, $columns)) {
+            if (! in_array($col, $columns)) {
                 $missingCritical[] = $col;
             }
         }
 
-        if (!empty($missingCritical)) {
-            $quality['issues'][] = 'Missing critical columns: ' . implode(', ', $missingCritical);
+        if (! empty($missingCritical)) {
+            $quality['issues'][] = 'Missing critical columns: '.implode(', ', $missingCritical);
         }
 
         // Calculate quality score (0-100)
         $score = $quality['completeness'];
 
         // Penalty for missing critical data
-        if (!empty($missingCritical)) {
+        if (! empty($missingCritical)) {
             $score -= 30;
         }
 
@@ -490,6 +487,7 @@ class MPFMLogProcessingService
                 return $averages[$key];
             }
         }
+
         return null;
     }
 
@@ -501,9 +499,11 @@ class MPFMLogProcessingService
         foreach ($possibleKeys as $key) {
             if (isset($row[$key]) && is_numeric($row[$key])) {
                 $value = (float) $row[$key];
+
                 return $value > 0 ? $value : null; // Filter out negative/invalid values
             }
         }
+
         return null;
     }
 
@@ -518,6 +518,7 @@ class MPFMLogProcessingService
                 return $keyword;
             }
         }
+
         return $columns[0] ?? 'Date & Time'; // Fallback
     }
 
@@ -532,6 +533,7 @@ class MPFMLogProcessingService
                 return $row[$key];
             }
         }
+
         return null;
     }
 
@@ -613,11 +615,13 @@ class MPFMLogProcessingService
      */
     private function calculateSamplingInterval(array $rows): ?float
     {
-        if (count($rows) < 2) return null;
+        if (count($rows) < 2) {
+            return null;
+        }
 
         $intervals = [];
         for ($i = 1; $i < count($rows); $i++) {
-            $time1 = $this->parseDateTimeSafe($this->findTimeValue($rows[$i-1]), Carbon::today());
+            $time1 = $this->parseDateTimeSafe($this->findTimeValue($rows[$i - 1]), Carbon::today());
             $time2 = $this->parseDateTimeSafe($this->findTimeValue($rows[$i]), Carbon::today());
 
             if ($time1 && $time2) {
@@ -625,7 +629,9 @@ class MPFMLogProcessingService
             }
         }
 
-        if (empty($intervals)) return null;
+        if (empty($intervals)) {
+            return null;
+        }
 
         return array_sum($intervals) / count($intervals);
     }
@@ -640,6 +646,7 @@ class MPFMLogProcessingService
                 return true;
             }
         }
+
         return false;
     }
 
@@ -653,7 +660,7 @@ class MPFMLogProcessingService
 
         $waterCutColumn = $this->findColumnByName($columns, ['bsw', 'water_cut', 'wc']);
 
-        if (!$waterCutColumn) {
+        if (! $waterCutColumn) {
             return ['labels' => [], 'datasets' => []];
         }
 
@@ -675,8 +682,8 @@ class MPFMLogProcessingService
                     'backgroundColor' => 'rgba(23, 162, 184, 0.1)',
                     'fill' => false,
                     'tension' => 0.1,
-                ]
-            ]
+                ],
+            ],
         ];
     }
 
@@ -716,10 +723,10 @@ class MPFMLogProcessingService
                     }
                 }
 
-                if (!empty($data)) {
+                if (! empty($data)) {
                     $labels = $validLabels;
                     $datasets[] = [
-                        'label' => ucfirst(str_replace('_', ' ', $key)) . ' (°F)',
+                        'label' => ucfirst(str_replace('_', ' ', $key)).' (°F)',
                         'data' => $data,
                         'borderColor' => $colors[$key][0],
                         'backgroundColor' => $colors[$key][1],
@@ -732,7 +739,7 @@ class MPFMLogProcessingService
 
         return [
             'labels' => $labels ?? [],
-            'datasets' => $datasets
+            'datasets' => $datasets,
         ];
     }
 
@@ -770,10 +777,10 @@ class MPFMLogProcessingService
                     }
                 }
 
-                if (!empty($data)) {
+                if (! empty($data)) {
                     $labels = $validLabels;
                     $datasets[] = [
-                        'label' => ucfirst(str_replace('_', ' ', $key)) . ' (psi)',
+                        'label' => ucfirst(str_replace('_', ' ', $key)).' (psi)',
                         'data' => $data,
                         'borderColor' => $colors[$key][0],
                         'backgroundColor' => $colors[$key][1],
@@ -786,7 +793,7 @@ class MPFMLogProcessingService
 
         return [
             'labels' => $labels ?? [],
-            'datasets' => $datasets
+            'datasets' => $datasets,
         ];
     }
 
@@ -824,7 +831,7 @@ class MPFMLogProcessingService
                     }
                 }
 
-                if (!empty($data)) {
+                if (! empty($data)) {
                     $labels = $validLabels;
                     $datasets[] = [
                         'label' => ucfirst(str_replace('_', ' ', $key)),
@@ -840,7 +847,7 @@ class MPFMLogProcessingService
 
         return [
             'labels' => $labels ?? [],
-            'datasets' => $datasets
+            'datasets' => $datasets,
         ];
     }
 
@@ -850,7 +857,7 @@ class MPFMLogProcessingService
      */
     private function calculateStableDuration(array $rows, ?Carbon $startTime): ?float
     {
-        if (count($rows) < 5 || !$startTime) {
+        if (count($rows) < 5 || ! $startTime) {
             return null;
         }
 
@@ -858,16 +865,17 @@ class MPFMLogProcessingService
         $lastRow = end($rows);
         $endTime = $this->parseDateTimeSafe($this->findTimeValue($lastRow), Carbon::today());
 
-        if (!$endTime) {
+        if (! $endTime) {
             return null;
         }
 
         // Try to detect stability by checking oil rate variance
         $oilRateColumn = $this->findColumnByName(array_keys($rows[0] ?? []), ['qo_sc[STB/d]', 'qo_lc[bbl/d]', 'oil_rate']);
 
-        if (!$oilRateColumn) {
+        if (! $oilRateColumn) {
             // If we can't find oil rate, assume stability starts at 50% of the test
             $totalMinutes = $startTime->diffInMinutes($endTime);
+
             return $totalMinutes ? round(($totalMinutes * 0.5) / 60, 2) : null;
         }
 
@@ -887,18 +895,19 @@ class MPFMLogProcessingService
         if (count($oilRates) < 5) {
             // Not enough data, return full duration
             $totalMinutes = $startTime->diffInMinutes($endTime);
+
             return $totalMinutes ? round($totalMinutes / 60, 2) : null;
         }
 
         // Find the point where variance stabilizes (using rolling average)
-        $windowSize = max(3, (int)(count($oilRates) * 0.1)); // 10% of data points
+        $windowSize = max(3, (int) (count($oilRates) * 0.1)); // 10% of data points
         $stabilityThreshold = 5; // 5% threshold
 
         $stabilityStartIndex = null;
         for ($i = $windowSize; $i < count($oilRates); $i++) {
             $window = array_slice($oilRates, $i - $windowSize, $windowSize);
             $avg = array_sum($window) / count($window);
-            $variance = array_sum(array_map(function($x) use ($avg) {
+            $variance = array_sum(array_map(function ($x) use ($avg) {
                 return pow($x - $avg, 2);
             }, $window)) / count($window);
             $stdDev = sqrt($variance);
@@ -913,11 +922,13 @@ class MPFMLogProcessingService
         if ($stabilityStartIndex && isset($timestamps[$stabilityStartIndex])) {
             $stableStartTime = $timestamps[$stabilityStartIndex];
             $stableDurationMinutes = $stableStartTime->diffInMinutes($endTime);
+
             return round($stableDurationMinutes / 60, 2);
         }
 
         // If we can't detect stability, assume 70% of test is stable
         $totalMinutes = $startTime->diffInMinutes($endTime);
+
         return $totalMinutes ? round(($totalMinutes * 0.7) / 60, 2) : null;
     }
 
@@ -931,6 +942,7 @@ class MPFMLogProcessingService
                 return $name;
             }
         }
+
         return null;
     }
 
@@ -939,14 +951,15 @@ class MPFMLogProcessingService
      */
     public function moveToPermanentStorage(string $tempFilePath): ?string
     {
-        if (!Storage::disk('public')->exists($tempFilePath)) {
+        if (! Storage::disk('test_logs')->exists($tempFilePath)) {
             return null;
         }
 
         $newFileName = basename($tempFilePath);
-        $permanentPath = 'mpfm_logs/' . $newFileName;
+        $permanentPath = 'mpfm_logs/'.$newFileName;
 
-        Storage::disk('public')->move($tempFilePath, $permanentPath);
+        Storage::disk('test_logs')->move($tempFilePath, $permanentPath);
+
         return $permanentPath;
     }
 
@@ -994,7 +1007,7 @@ class MPFMLogProcessingService
      */
     private function determineShift(?Carbon $dateTime): string
     {
-        if (!$dateTime) {
+        if (! $dateTime) {
             return 'morning';
         }
 
@@ -1013,7 +1026,7 @@ class MPFMLogProcessingService
      */
     private function parseDateTimeSafe(?string $dateTimeStr, Carbon $default): ?Carbon
     {
-        if (!$dateTimeStr) {
+        if (! $dateTimeStr) {
             return null;
         }
 
@@ -1025,7 +1038,7 @@ class MPFMLogProcessingService
                 'd/m/Y H:i:s',
                 'Y-m-d H:i',
                 'H:i:s',
-                'H:i'
+                'H:i',
             ];
 
             foreach ($formats as $format) {
@@ -1058,9 +1071,8 @@ class MPFMLogProcessingService
             return $this->metricsExtractor->extractDetailedMetrics($parsedData, $rawContent);
         } catch (\Exception $e) {
             return [
-                'error' => 'Failed to extract detailed metrics: ' . $e->getMessage(),
+                'error' => 'Failed to extract detailed metrics: '.$e->getMessage(),
             ];
         }
     }
 }
-

@@ -2,8 +2,8 @@
 
 namespace App\Policies;
 
-use App\Models\User;
 use App\Models\TestVessel;
+use App\Models\User;
 
 class TestVesselPolicy
 {
@@ -12,7 +12,7 @@ class TestVesselPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasAnyRole(['admin', 'job_officer', 'surveillance_supervisor', 'mpfm_operator', 'department_manager']);
+        return ($user->departmentCan('WELL_TESTING') || $user->departmentCan('MPFM') || $user->departmentCan('WIRELINE') || $user->departmentCan('WELL_INTEGRITY')) || $user->hasAnyRole(['admin', 'job_officer', 'surveillance_supervisor', 'mpfm_operator', 'department_manager']);
     }
 
     /**
@@ -20,7 +20,7 @@ class TestVesselPolicy
      */
     public function view(User $user, TestVessel $testVessel): bool
     {
-        return $user->hasAnyRole(['admin', 'job_officer', 'surveillance_supervisor', 'mpfm_operator', 'department_manager']);
+        return ($user->departmentCan('WELL_TESTING') || $user->departmentCan('MPFM') || $user->departmentCan('WIRELINE') || $user->departmentCan('WELL_INTEGRITY')) || $user->hasAnyRole(['admin', 'job_officer', 'surveillance_supervisor', 'mpfm_operator', 'department_manager']);
     }
 
     /**
@@ -28,7 +28,7 @@ class TestVesselPolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasAnyRole(['admin', 'job_officer', 'surveillance_supervisor']);
+        return ($user->supervises('WELL_TESTING') || $user->supervises('MPFM') || $user->supervises('WIRELINE') || $user->supervises('WELL_INTEGRITY')) || $user->hasAnyRole(['admin', 'job_officer', 'surveillance_supervisor']);
     }
 
     /**
@@ -36,7 +36,7 @@ class TestVesselPolicy
      */
     public function update(User $user, TestVessel $testVessel): bool
     {
-        return $user->hasAnyRole(['admin', 'job_officer', 'surveillance_supervisor']);
+        return ($user->supervises('WELL_TESTING') || $user->supervises('MPFM') || $user->supervises('WIRELINE') || $user->supervises('WELL_INTEGRITY')) || $user->hasAnyRole(['admin', 'job_officer', 'surveillance_supervisor']);
     }
 
     /**

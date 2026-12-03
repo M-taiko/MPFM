@@ -36,49 +36,49 @@
                 <div class="card-body">
                     <div class="row">
                         <div class="col-md-6">
-                            <h6 class="text-uppercase font-weight-bold text-muted mb-2" style="font-size: 12px;">Task Title</h6>
+                            <h6 class="text-uppercase fw-bold text-muted mb-2" style="font-size: 12px;">Task Title</h6>
                             <p class="mb-3">{{ $task->title ?? $task->well_full_name }}</p>
 
-                            <h6 class="text-uppercase font-weight-bold text-muted mb-2" style="font-size: 12px;">Department</h6>
+                            <h6 class="text-uppercase fw-bold text-muted mb-2" style="font-size: 12px;">Department</h6>
                             <p class="mb-3">
-                                <span class="badge badge-primary">{{ $task->department?->name ?? 'N/A' }}</span>
+                                <span class="badge text-bg-primary">{{ $task->department?->name ?? 'N/A' }}</span>
                             </p>
 
-                            <h6 class="text-uppercase font-weight-bold text-muted mb-2" style="font-size: 12px;">Priority</h6>
+                            <h6 class="text-uppercase fw-bold text-muted mb-2" style="font-size: 12px;">Priority</h6>
                             <p class="mb-3">
                                 @if($task->priority === 'critical')
-                                    <span class="badge badge-danger">Critical</span>
+                                    <span class="badge text-bg-danger">Critical</span>
                                 @elseif($task->priority === 'high')
-                                    <span class="badge badge-warning">High</span>
+                                    <span class="badge text-bg-warning">High</span>
                                 @elseif($task->priority === 'normal')
-                                    <span class="badge badge-info">Normal</span>
+                                    <span class="badge text-bg-info">Normal</span>
                                 @else
-                                    <span class="badge badge-secondary">Low</span>
+                                    <span class="badge text-bg-secondary">Low</span>
                                 @endif
                             </p>
                         </div>
 
                         <div class="col-md-6">
-                            <h6 class="text-uppercase font-weight-bold text-muted mb-2" style="font-size: 12px;">Current State</h6>
+                            <h6 class="text-uppercase fw-bold text-muted mb-2" style="font-size: 12px;">Current State</h6>
                             <p class="mb-3">
-                                <span class="badge badge-success">
+                                <span class="badge text-bg-success">
                                     {{ is_string($task->state) ? ucwords(str_replace('_', ' ', $task->state)) : $task->state->label() }}
                                 </span>
                             </p>
 
-                            <h6 class="text-uppercase font-weight-bold text-muted mb-2" style="font-size: 12px;">Expected Completion</h6>
+                            <h6 class="text-uppercase fw-bold text-muted mb-2" style="font-size: 12px;">Expected Completion</h6>
                             <p class="mb-3">
                                 @if($task->expected_completion_at)
                                     {{ $task->expected_completion_at->format('M d, Y H:i') }}
                                     @if($task->expected_completion_at->isPast())
-                                        <span class="badge badge-danger">Overdue</span>
+                                        <span class="badge text-bg-danger">Overdue</span>
                                     @endif
                                 @else
                                     <span class="text-muted">Not set</span>
                                 @endif
                             </p>
 
-                            <h6 class="text-uppercase font-weight-bold text-muted mb-2" style="font-size: 12px;">Created By</h6>
+                            <h6 class="text-uppercase fw-bold text-muted mb-2" style="font-size: 12px;">Created By</h6>
                             <p class="mb-0">
                                 {{ $task->createdBy?->name ?? 'System' }}
                                 @if($task->created_at)
@@ -101,24 +101,24 @@
                 <div class="card-body">
                     <div class="row">
                         <div class="col-md-6">
-                            <h6 class="text-uppercase font-weight-bold text-muted mb-2" style="font-size: 12px;">Well Number</h6>
+                            <h6 class="text-uppercase fw-bold text-muted mb-2" style="font-size: 12px;">Well Number</h6>
                             <p class="mb-3">{{ $task->well_number ?? 'N/A' }}</p>
 
-                            <h6 class="text-uppercase font-weight-bold text-muted mb-2" style="font-size: 12px;">Well Full Name</h6>
+                            <h6 class="text-uppercase fw-bold text-muted mb-2" style="font-size: 12px;">Well Full Name</h6>
                             <p class="mb-3">{{ $task->well_full_name ?? 'N/A' }}</p>
 
-                            <h6 class="text-uppercase font-weight-bold text-muted mb-2" style="font-size: 12px;">String Number</h6>
+                            <h6 class="text-uppercase fw-bold text-muted mb-2" style="font-size: 12px;">String Number</h6>
                             <p class="mb-0">{{ $task->string_number ?? 'N/A' }}</p>
                         </div>
 
                         <div class="col-md-6">
-                            <h6 class="text-uppercase font-weight-bold text-muted mb-2" style="font-size: 12px;">Tower</h6>
+                            <h6 class="text-uppercase fw-bold text-muted mb-2" style="font-size: 12px;">Tower</h6>
                             <p class="mb-3">{{ $task->tower ?? 'N/A' }}</p>
 
-                            <h6 class="text-uppercase font-weight-bold text-muted mb-2" style="font-size: 12px;">Reservoir Layer</h6>
+                            <h6 class="text-uppercase fw-bold text-muted mb-2" style="font-size: 12px;">Reservoir Layer</h6>
                             <p class="mb-3">{{ $task->reservoir_layer ?? 'N/A' }}</p>
 
-                            <h6 class="text-uppercase font-weight-bold text-muted mb-2" style="font-size: 12px;">Flow Route</h6>
+                            <h6 class="text-uppercase fw-bold text-muted mb-2" style="font-size: 12px;">Flow Route</h6>
                             <p class="mb-0">{{ $task->flow_route ?? 'N/A' }}</p>
                         </div>
                     </div>
@@ -144,7 +144,7 @@
                                         <small class="text-muted">{{ $operator->email }}</small>
                                     </div>
                                     @if($operator->pivot->is_primary)
-                                    <span class="badge badge-primary">Primary</span>
+                                    <span class="badge text-bg-primary">Primary</span>
                                     @endif
                                 </div>
                                 <small class="text-muted d-block mt-2">
@@ -272,7 +272,7 @@
                         <h4>
                             {{ max(0, $task->expected_completion_at->diffInDays(now())) }}
                             @if($task->expected_completion_at->isPast())
-                                <span class="badge badge-danger">Overdue</span>
+                                <span class="badge text-bg-danger">Overdue</span>
                             @endif
                         </h4>
                     </div>
@@ -292,14 +292,14 @@
                     <h3 class="card-title">Test Results</h3>
                     <div class="card-options" style="display: flex; gap: 5px;">
                         <a href="{{ route('mpfm_tests.show', $task->mpfmTest->id) }}" class="btn btn-sm btn-primary" title="View Full Test Report">
-                            <i class="fe fe-eye mr-2"></i>Details
+                            <i class="fe fe-eye me-2"></i>Details
                         </a>
                         <a href="{{ route('mpfm_tests.show_history', $task->mpfmTest->id) }}" class="btn btn-sm btn-warning" title="View Validation & History">
-                            <i class="fe fe-check-circle mr-2"></i>Validation
+                            <i class="fe fe-check-circle me-2"></i>Validation
                         </a>
                         @if($task->mpfmTest->oilString)
                         <a href="{{ route('mpfm_tests.string_analysis', $task->mpfmTest->oil_string_id) }}" class="btn btn-sm btn-info" title="View String Analysis">
-                            <i class="fe fe-trending-up mr-2"></i>Analysis
+                            <i class="fe fe-trending-up me-2"></i>Analysis
                         </a>
                         @endif
                     </div>
@@ -400,7 +400,7 @@
     }
 
     .page-header {
-        background: white;
+        background: var(--bs-secondary-bg);
         padding: 20px;
         border-radius: 8px;
         box-shadow: 0 2px 4px rgba(0,0,0,0.1);

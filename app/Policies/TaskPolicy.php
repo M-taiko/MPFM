@@ -3,7 +3,10 @@
 namespace App\Policies;
 
 use App\Domains\Task\Models\Task;
+use App\Enums\TaskState;
 use App\Models\User;
+use App\Services\CoordinationAccess;
+use App\Services\MyWork;
 
 class TaskPolicy
 {
@@ -21,6 +24,19 @@ class TaskPolicy
      */
     public function view(User $user, Task $task): bool
     {
+        if ($task->deleted_at) {
+            return false;
+        }
+        if ($task->isAssignedTo($user->id)) {
+            return true;
+        }
+        if (app(CoordinationAccess::class)->department($user, (int) $task->department_id)) {
+            return true;
+        }
+        if ($task->department && in_array($task->department_id, app(MyWork::class)->supervisedDepartments($user))) {
+            return true;
+        }
+
         // Admin can view any task
         if ($user->hasRole('admin')) {
             return true;
@@ -95,7 +111,7 @@ class TaskPolicy
         // Job officer can only delete their own tasks, and only if in DRAFT state
         if ($user->hasRole('job_officer')) {
             return $task->created_by_user_id === $user->id &&
-                   $task->isInState(\App\Enums\TaskState::DRAFT);
+                   $task->isInState(TaskState::DRAFT);
         }
 
         return false;
@@ -116,6 +132,9 @@ class TaskPolicy
      */
     public function assignOperators(User $user, Task $task): bool
     {
+        if (app(CoordinationAccess::class)->department($user, (int) $task->department_id)) {
+            return true;
+        }
         // Admin can always assign
         if ($user->hasRole('admin')) {
             return true;

@@ -8,17 +8,17 @@
     <div class="page-header">
         <div class="page-leftheader">
             <h4 class="page-title mb-0">
-                <i class="fe fe-archive mr-2"></i>{{ $task->well_full_name ?? 'Task #' . $task->id }}
+                <i class="fe fe-archive me-2"></i>{{ $task->well_full_name ?? 'Task #' . $task->id }}
             </h4>
             <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url('/dashboard') }}"><i class="fe fe-home mr-2 fs-14"></i>Home</a></li>
+                <li class="breadcrumb-item"><a href="{{ url('/dashboard') }}"><i class="fe fe-home me-2 fs-14"></i>Home</a></li>
                 <li class="breadcrumb-item"><a href="{{ route('task-archive.index') }}">Tasks Archive</a></li>
                 <li class="breadcrumb-item active">{{ $task->well_full_name ?? 'Task #' . $task->id }}</li>
             </ol>
         </div>
         <div class="page-rightheader">
             <a href="{{ route('task-archive.index') }}" class="btn btn-outline-primary">
-                <i class="fe fe-arrow-left mr-2"></i>Back to Archive
+                <i class="fe fe-arrow-left me-2"></i>Back to Archive
             </a>
         </div>
     </div>
@@ -120,7 +120,7 @@
             <div class="card">
                 <div class="card-header bg-primary">
                     <h5 class="card-title mb-0" style="color: white;">
-                        <i class="fe fe-clock mr-2"></i>Test Timing & Duration
+                        <i class="fe fe-clock me-2"></i>Test Timing & Duration
                     </h5>
                 </div>
                 <div class="card-body">
@@ -230,16 +230,16 @@
                     <div class="mt-3" style="display: flex; gap: 10px;">
                         @if($task->mpfmTest->log_file_path)
                         <a href="{{ route('mpfm_tests.download_log', $task->mpfmTest) }}" class="btn btn-sm btn-outline-info">
-                            <i class="fe fe-download mr-2"></i>Download Log File
+                            <i class="fe fe-download me-2"></i>Download Log File
                         </a>
                         @endif
                         @if($task->mpfmTest->test_data)
                         <a href="{{ route('mpfm-tests.view', $task->mpfmTest) }}" class="btn btn-sm btn-success" target="_blank">
-                            <i class="fe fe-bar-chart-2 mr-2"></i>View Charts
+                            <i class="fe fe-bar-chart-2 me-2"></i>View Charts
                         </a>
                         @endif
                         <a href="{{ route('mpfm_tests.show', $task->mpfmTest) }}" class="btn btn-sm btn-primary">
-                            <i class="fe fe-external-link mr-2"></i>View Full Test Report
+                            <i class="fe fe-external-link me-2"></i>View Full Test Report
                         </a>
                     </div>
                 </div>

@@ -89,7 +89,7 @@ class MPFMOperationalPlan extends Model
      */
     public function mpfmTests(): HasMany
     {
-        return $this->hasMany(MPFMTest::class);
+        return $this->hasMany(MPFMTest::class, 'mpfm_operational_plan_id');
     }
 
     /**

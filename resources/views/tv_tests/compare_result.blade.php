@@ -3,7 +3,7 @@
 @section('title', 'Test Comparison: TV vs MPFM')
 
 @push('styles')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script src="{{ asset('assets/vendor/chart-modern.umd.js') }}"></script>
 <style>
     .modern-header {
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -29,7 +29,7 @@
     }
 
     .card-modern {
-        background: white;
+        background: var(--bs-secondary-bg);
         border-radius: 0.75rem;
         padding: 2rem;
         margin-bottom: 1.5rem;
@@ -40,7 +40,7 @@
     .section-title {
         font-size: 1.25rem;
         font-weight: 700;
-        color: #2d3748;
+        color: var(--bs-body-color);
         margin-bottom: 1.5rem;
         padding-bottom: 1rem;
         border-bottom: 2px solid #667eea;
@@ -114,7 +114,7 @@
         text-align: center;
         font-weight: 600;
         font-size: 0.9rem;
-        color: #2d3748;
+        color: var(--bs-body-color);
         text-transform: uppercase;
         letter-spacing: 0.5px;
     }
@@ -137,7 +137,7 @@
     .metric-name {
         text-align: left;
         font-weight: 600;
-        color: #2d3748;
+        color: var(--bs-body-color);
     }
 
     .value-badge {
@@ -233,7 +233,7 @@
     }
 
     .chart-container {
-        background: white;
+        background: var(--bs-secondary-bg);
         border-radius: 0.75rem;
         padding: 1.5rem;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
@@ -243,7 +243,7 @@
     .chart-title {
         font-size: 1rem;
         font-weight: 600;
-        color: #2d3748;
+        color: var(--bs-body-color);
         margin-bottom: 1rem;
         display: flex;
         align-items: center;
@@ -306,7 +306,7 @@
 
     .btn-secondary-modern {
         background: #e2e8f0;
-        color: #2d3748;
+        color: var(--bs-body-color);
     }
 
     .btn-secondary-modern:hover {
@@ -546,7 +546,7 @@
 @endif
 
 <!-- Analysis & Recommendations -->
-<div class="card-modern" style="border-left: 4px solid #667eea; background: #f8f9fa;">
+<div class="card-modern" style="border-left: 4px solid #667eea; background: var(--bs-tertiary-bg);">
     <div class="section-title">
         <i class="fe fe-lightbulb"></i>
         Analysis & Recommendations
@@ -630,8 +630,8 @@
     @endif
 
     <!-- Root Cause Analysis -->
-    <div style="background: white; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 1rem; margin-bottom: 1rem;">
-        <h5 style="margin-top: 0; color: #2d3748;">
+    <div style="background: var(--bs-secondary-bg); border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 1rem; margin-bottom: 1rem;">
+        <h5 style="margin-top: 0; color: var(--bs-body-color);">
             <i class="fe fe-layers"></i> Possible Root Causes
         </h5>
         <ul style="margin: 0; padding-left: 1.5rem; color: #4a5568;">

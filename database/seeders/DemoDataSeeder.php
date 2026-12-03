@@ -9,14 +9,14 @@ use App\Models\TestVessel;
 use App\Models\Tower;
 use App\Models\User;
 use App\Models\WellBarrierElement;
-use App\Models\WellTest;
+use App\Models\WellheadCheck;
 use App\Models\WellIntegrityAnnulus;
 use App\Models\WellIntegrityAnnulusReading;
 use App\Models\WellIntegrityAnomaly;
 use App\Models\WellIntegrityInspection;
 use App\Models\WellIntegrityProfile;
 use App\Models\WellIntegrityTest;
-use App\Models\WellheadCheck;
+use App\Models\WellTest;
 use App\Models\WirelineGaugeRun;
 use App\Models\WirelineOperation;
 use App\Services\Wireline\GaugeRunAnalyzer;
@@ -36,14 +36,22 @@ use Illuminate\Support\Facades\Hash;
 class DemoDataSeeder extends Seeder
 {
     private const TAG = '[demo]';
+
     private Carbon $today;
+
     private array $operators = [];
+
     private array $wells = [];      // idx => ['id','name','tower','field', 'base' => [...]]
+
     private ?int $supervisor = null;
+
     private ?int $surveillance = null;
 
     public function run(): void
     {
+        if (! app()->environment(['local', 'testing'])) {
+            throw new \RuntimeException('Demo account seeders are disabled outside local/testing.');
+        }
         mt_srand(2026);
         $this->today = Carbon::create(2026, 11, 26)->startOfDay();
 
@@ -71,7 +79,9 @@ class DemoDataSeeder extends Seeder
             'name' => 'Donia', 'password' => Hash::make('123456789'), 'email_verified_at' => now(),
         ]);
         foreach (['admin'] as $role) {
-            if (!$user->hasRole($role)) { $user->assignRole($role); }
+            if (! $user->hasRole($role)) {
+                $user->assignRole($role);
+            }
         }
         $this->operators = User::role(['mpfm_operator', 'operator'])->pluck('id')->all() ?: [$user->id];
         $this->supervisor = User::role('department_manager')->value('id') ?? $user->id;
@@ -90,7 +100,7 @@ class DemoDataSeeder extends Seeder
                     ?? Tower::create(['oil_field_id' => $field->id, 'name' => $tn, 'code' => strtolower($tn), 'tower_type' => 'wellhead_tower', 'status' => 'active']);
                 foreach ([1, 2] as $s) {
                     $sn = "$tn/$s";
-                    if (!OilString::where('name', $sn)->exists()) {
+                    if (! OilString::where('name', $sn)->exists()) {
                         OilString::create(['tower_id' => $tower->id, 'name' => $sn, 'code' => $sn, 'string_number' => $s, 'status' => 'active']);
                     }
                 }
@@ -121,22 +131,39 @@ class DemoDataSeeder extends Seeder
         $seq = 0;
 
         foreach ($this->wells as $w) {
-            $tests = DB::table('mpfm_tests')->where('oil_string_id', $w['id'])->where('notes', 'like', self::TAG . '%')->where('status', 'approved')
+            $tests = DB::table('mpfm_tests')->where('oil_string_id', $w['id'])->where('notes', 'like', self::TAG.'%')->where('status', 'approved')
                 ->orderByDesc('test_date')->limit(2)->get();
             foreach ($tests as $t) {
                 $seq++;
                 $start = Carbon::parse($t->test_started_at);
-                $nRows = 64; $stepMin = max(2, (int) round(($t->test_duration_minutes ?? 220) / $nRows));
-                $oil = (float) $t->oil_rate; $wc = (float) $t->water_cut; $gor = (float) $t->gor; $gasMm = (float) $t->gas_rate;
+                $nRows = 64;
+                $stepMin = max(2, (int) round(($t->test_duration_minutes ?? 220) / $nRows));
+                $oil = (float) $t->oil_rate;
+                $wc = (float) $t->water_cut;
+                $gor = (float) $t->gor;
+                $gasMm = (float) $t->gas_rate;
                 $water = $wc < 100 ? $oil * $wc / (100 - $wc) : 0.0;
-                $pBar = (float) $t->pressure / 14.5038; $temp = (float) $t->temperature;
+                $pBar = (float) $t->pressure / 14.5038;
+                $temp = (float) $t->temperature;
                 $cumO = $cumW = $cumG = 0.0;
-                $rows = []; $sumP = []; $sumT = [];
+                $rows = [];
+                $sumP = [];
+                $sumT = [];
                 for ($i = 0; $i < $nRows; $i++) {
                     $n = fn ($a = .02) => 1 + mt_rand(-1000, 1000) / 1000 * $a;
-                    $ro = $oil * $n(); $rw = $water * $n(.04); $rg = $gasMm * $n(); $p = $pBar * $n(.004); $tp = $temp + mt_rand(-30, 30) / 100;
-                    $dtDay = $stepMin / 1440; $cumO += $ro * $dtDay; $cumW += $rw * $dtDay; $cumG += $rg * 1e6 * $dtDay;
-                    $liq = max(1e-6, $ro + $rw); $fo = 100 * $ro / ($liq + $rg * 40); $fw = 100 * $rw / ($liq + $rg * 40); $fg = 100 - $fo - $fw;
+                    $ro = $oil * $n();
+                    $rw = $water * $n(.04);
+                    $rg = $gasMm * $n();
+                    $p = $pBar * $n(.004);
+                    $tp = $temp + mt_rand(-30, 30) / 100;
+                    $dtDay = $stepMin / 1440;
+                    $cumO += $ro * $dtDay;
+                    $cumW += $rw * $dtDay;
+                    $cumG += $rg * 1e6 * $dtDay;
+                    $liq = max(1e-6, $ro + $rw);
+                    $fo = 100 * $ro / ($liq + $rg * 40);
+                    $fw = 100 * $rw / ($liq + $rg * 40);
+                    $fg = 100 - $fo - $fw;
                     $gvf = min(95, max(20, $fg + mt_rand(-10, 10) / 10));
                     $v = [
                         'Date & Time' => $start->copy()->addMinutes($i * $stepMin)->addSeconds(mt_rand(0, 40))->format('d-M-Y H:i:s'),
@@ -156,7 +183,9 @@ class DemoDataSeeder extends Seeder
                     foreach ($cols as $c) {
                         $r[$c] = $c === 'Date & Time' ? $v[$c] : $fmt($v[$c] ?? (mt_rand(0, 100) / 100 * 5));
                     }
-                    $rows[] = $r; $sumP[] = $p * 14.5038; $sumT[] = $tp;
+                    $rows[] = $r;
+                    $sumP[] = $p * 14.5038;
+                    $sumT[] = $tp;
                 }
                 $towerName = $towerNames[$w['tower_id']] ?? '';
                 $stringName = $stringNames[$w['id']] ?? '';
@@ -182,11 +211,11 @@ class DemoDataSeeder extends Seeder
                         'DAFC HW Version' => '0103', 'DAFC SW Version' => '4.6.25.1', 'DAFC FW Version' => 'v0', 'GD Serial Number' => (string) (8200 + $w['id']),
                         'Configuration name' => $stringName, 'Mode' => 'Full Range Mode', 'total_rows' => $nRows, 'total_columns' => count($cols), 'delimiter' => "\t", 'column_types' => $colTypes],
                     'test_data' => ['columns' => $cols, 'rows' => array_map('array_values', $rows)],
-                    'calculated_metrics' => $metrics, 'filename' => $filename, 'log_file_path' => 'demo/' . $filename,
+                    'calculated_metrics' => $metrics, 'filename' => $filename, 'log_file_path' => 'demo/'.$filename,
                 ]);
                 // the log was uploaded the day it was tested
                 DB::table('well_tests')->where('id', $wt->id)->update(['created_at' => $start->copy()->addHours(5), 'updated_at' => $start->copy()->addHours(5)]);
-                DB::table('mpfm_tests')->where('id', $t->id)->update(['well_test_id' => $wt->id, 'log_file_path' => 'demo/' . $filename]);
+                DB::table('mpfm_tests')->where('id', $t->id)->update(['well_test_id' => $wt->id, 'log_file_path' => 'demo/'.$filename]);
             }
         }
     }
@@ -203,8 +232,12 @@ class DemoDataSeeder extends Seeder
         $locBh = Location::updateOrCreate(['code' => 'ON-BH'], ['name' => 'Bu Hasa Desert', 'environment' => 'onshore', 'status' => 'active', 'latitude' => 23.6, 'longitude' => 53.3, 'description' => 'Desert wellsites and a gathering station']);
         Location::updateOrCreate(['code' => 'ISL-ZR'], ['name' => 'Zirku Island', 'environment' => 'island', 'status' => 'active', 'latitude' => 24.87, 'longitude' => 53.07, 'description' => 'Island terminal and wellsites (planned)']);
 
-        if ($zk && !$zk->location_id) { $zk->update(['location_id' => $locZk->id]); }
-        if ($um && !$um->location_id) { $um->update(['location_id' => $locUm->id]); }
+        if ($zk && ! $zk->location_id) {
+            $zk->update(['location_id' => $locZk->id]);
+        }
+        if ($um && ! $um->location_id) {
+            $um->update(['location_id' => $locUm->id]);
+        }
 
         // onshore field with desert wellsites
         $bh = OilField::firstOrCreate(['code' => 'BH'], ['name' => 'Bu Hasa Field', 'status' => 'active', 'description' => 'Onshore desert field', 'location_id' => $locBh->id]);
@@ -219,10 +252,14 @@ class DemoDataSeeder extends Seeder
 
         // tower variety and string numbers on the existing wells
         $types = ['ZK-104' => 'platform', 'ZK-105' => 'platform', 'ZK-108' => 'subsea', 'UM-100' => 'platform', 'UM-104' => 'platform', 'UM-108' => 'subsea'];
-        foreach ($types as $code => $type) { Tower::where('code', $code)->update(['tower_type' => $type]); }
+        foreach ($types as $code => $type) {
+            Tower::where('code', $code)->update(['tower_type' => $type]);
+        }
         foreach (Tower::with(['oilStrings' => fn ($q) => $q->orderBy('id')])->get() as $tower) {
             foreach ($tower->oilStrings->values() as $i => $w) {
-                if (!$w->string_number) { $w->update(['string_number' => $i + 1]); }
+                if (! $w->string_number) {
+                    $w->update(['string_number' => $i + 1]);
+                }
             }
         }
     }
@@ -232,10 +269,16 @@ class DemoDataSeeder extends Seeder
         $towers = Tower::whereIn('code', ['ZK-100', 'ZK-101', 'ZK-102', 'ZK-103', 'ZK-104', 'ZK-105', 'ZK-106', 'ZK-107', 'UM-100', 'UM-101', 'UM-102', 'UM-103', 'UM-104', 'UM-105', 'UM-106', 'UM-107', 'BH-100', 'BH-101'])
             ->with(['oilStrings' => fn ($q) => $q->orderBy('string_number')->orderBy('id')])->orderByRaw("FIELD(code,'ZK-100','ZK-101','ZK-102','ZK-103','ZK-104','ZK-105','ZK-106','ZK-107','UM-100','UM-101','UM-102','UM-103','UM-104','UM-105','UM-106','UM-107','BH-100','BH-101')")->get();
         $ordered = [];
-        foreach ($towers as $t) { if ($w = $t->oilStrings->first()) { $ordered[] = [$t, $w]; } }
+        foreach ($towers as $t) {
+            if ($w = $t->oilStrings->first()) {
+                $ordered[] = [$t, $w];
+            }
+        }
         $seen = array_map(fn ($p) => $p[1]->id, $ordered);
         foreach (OilString::with('tower')->orderBy('tower_id')->orderBy('string_number')->orderBy('id')->get() as $w) {
-            if ($w->tower && !in_array($w->id, $seen, true) && $w->status === 'active') { $ordered[] = [$w->tower, $w]; }
+            if ($w->tower && ! in_array($w->id, $seen, true) && $w->status === 'active') {
+                $ordered[] = [$w->tower, $w];
+            }
         }
         foreach ($ordered as [$t, $w]) {
             $this->wells[] = [
@@ -251,25 +294,27 @@ class DemoDataSeeder extends Seeder
         $zkLoc = OilField::where('code', 'ZK')->value('location_id');
         $umLoc = OilField::where('code', 'UM')->value('location_id');
         $bhLoc = OilField::where('code', 'BH')->value('location_id');
-        $zkF = OilField::where('code', 'ZK')->value('id'); $umF = OilField::where('code', 'UM')->value('id'); $bhF = OilField::where('code', 'BH')->value('id');
+        $zkF = OilField::where('code', 'ZK')->value('id');
+        $umF = OilField::where('code', 'UM')->value('id');
+        $bhF = OilField::where('code', 'BH')->value('id');
         $defs = [
             ['V-101', 'Offshore Test Separator V-101', 'active', $zkF, $zkLoc], ['V-203', 'Offshore Test Separator V-203', 'active', $umF, $umLoc],
             ['V-118', 'Onshore Test Separator V-118', 'active', $bhF, $bhLoc], ['V-122', 'Onshore Test Separator V-122', 'maintenance', $bhF, $bhLoc],
         ];
         foreach ($defs as [$code, $name, $st, $f, $l]) {
-            TestVessel::updateOrCreate(['code' => $code], ['name' => $name, 'status' => $st, 'oil_field_id' => $f, 'location_id' => $l, 'description' => 'Three-phase horizontal separator ' . self::TAG]);
+            TestVessel::updateOrCreate(['code' => $code], ['name' => $name, 'status' => $st, 'oil_field_id' => $f, 'location_id' => $l, 'description' => 'Three-phase horizontal separator '.self::TAG]);
         }
     }
 
     // ═════ wipe what this seeder created before ══════════════════
     private function cleanup(): void
     {
-        DB::table('test_vessel_tests')->where('notes', 'like', self::TAG . '%')->delete();
-        DB::table('mpfm_tests')->where('notes', 'like', self::TAG . '%')->delete();
-        $reqIds = DB::table('tv_test_requests')->where('notes', 'like', self::TAG . '%')->pluck('id');
+        DB::table('test_vessel_tests')->where('notes', 'like', self::TAG.'%')->delete();
+        DB::table('mpfm_tests')->where('notes', 'like', self::TAG.'%')->delete();
+        $reqIds = DB::table('tv_test_requests')->where('notes', 'like', self::TAG.'%')->pluck('id');
         DB::table('tv_test_request_wells')->whereIn('tv_test_request_id', $reqIds)->delete();
         DB::table('tv_test_requests')->whereIn('id', $reqIds)->delete();
-        WirelineOperation::withTrashed()->where('remarks', 'like', self::TAG . '%')->get()->each->forceDelete();
+        WirelineOperation::withTrashed()->where('remarks', 'like', self::TAG.'%')->get()->each->forceDelete();
 
         $ids = array_column($this->wells, 'id');
         WellIntegrityAnomaly::whereIn('oil_string_id', $ids)->delete();
@@ -294,7 +339,9 @@ class DemoDataSeeder extends Seeder
             $date = $start->copy()->addDays(($wi * 3) % 17);
             for ($i = 0; $i < $n; $i++) {
                 $date = $date->copy()->addDays(mt_rand(22, 31));
-                if ($date->greaterThan($this->today->copy()->subDays(2))) { break; }
+                if ($date->greaterThan($this->today->copy()->subDays(2))) {
+                    break;
+                }
                 $t = $start->diffInDays($date);
                 $oil = round($w['oil0'] * exp(-$w['decl'] * $t / 365) * (1 + mt_rand(-20, 20) / 1000), 1);
                 $wc = round(min(70, $w['wc0'] + $w['wcs'] * $t / 30 + mt_rand(-5, 5) / 10), 1);
@@ -304,11 +351,31 @@ class DemoDataSeeder extends Seeder
                 $temp = round($w['temp'] + mt_rand(-8, 8) / 10, 1);
                 $last = ($i === $n - 1) || $date->diffInDays($this->today) < 33;
 
-                $status = 'approved'; $vs = 'pass'; $sug = 'approve'; $score = mt_rand(90, 99); $summary = 'All validation rules passed.';
-                if ($last && $wi % 4 === 1) { $status = 'submitted'; }
-                if ($last && $wi % 4 === 2) { $status = 'draft'; }
-                if ($wi === 5 && $i === 4) { $status = 'rejected'; $vs = 'fail'; $sug = 'reject'; $score = 41; $summary = 'Water cut jumped 9 points between consecutive tests.'; $wc = round($wc + 9, 1); }
-                if ($wi === 9 && $i === 6) { $vs = 'warning'; $sug = 'review'; $score = 74; $summary = 'GOR is 31% above the well history.'; }
+                $status = 'approved';
+                $vs = 'pass';
+                $sug = 'approve';
+                $score = mt_rand(90, 99);
+                $summary = 'All validation rules passed.';
+                if ($last && $wi % 4 === 1) {
+                    $status = 'submitted';
+                }
+                if ($last && $wi % 4 === 2) {
+                    $status = 'draft';
+                }
+                if ($wi === 5 && $i === 4) {
+                    $status = 'rejected';
+                    $vs = 'fail';
+                    $sug = 'reject';
+                    $score = 41;
+                    $summary = 'Water cut jumped 9 points between consecutive tests.';
+                    $wc = round($wc + 9, 1);
+                }
+                if ($wi === 9 && $i === 6) {
+                    $vs = 'warning';
+                    $sug = 'review';
+                    $score = 74;
+                    $summary = 'GOR is 31% above the well history.';
+                }
 
                 $shift = ['morning', 'afternoon', 'night'][mt_rand(0, 2)];
                 $mid = DB::table('mpfm_tests')->insertGetId([
@@ -318,7 +385,7 @@ class DemoDataSeeder extends Seeder
                     'oil_rate' => $oil, 'gas_rate' => $gas, 'water_cut' => $wc, 'pressure' => $whp, 'temperature' => $temp, 'gor' => $gor,
                     'bsw' => $wc, 'pressure_avg' => $whp, 'temperature_avg' => $temp,
                     'calculated_kpis' => json_encode(['gor' => $gor, 'bsw' => $wc, 'total_liquid_rate' => round($oil / max(0.05, 1 - $wc / 100), 1), 'gvf' => round(mt_rand(300, 900) / 10, 1)]),
-                    'notes' => self::TAG . ' ' . ($status === 'rejected' ? 'Rejected by supervisor' : 'Routine well test'),
+                    'notes' => self::TAG.' '.($status === 'rejected' ? 'Rejected by supervisor' : 'Routine well test'),
                     'status' => $status, 'validation_status' => $vs, 'validation_suggestion' => $sug, 'validation_score' => $score, 'validation_summary' => $summary,
                     'last_validated_at' => $date->copy()->addHours(8),
                     'department_supervisor_id' => in_array($status, ['approved', 'rejected']) ? $this->supervisor : null,
@@ -340,7 +407,7 @@ class DemoDataSeeder extends Seeder
                         'test_date' => $date->toDateString(), 'shift' => $shift,
                         'oil_rate' => round($oil / (1 + $dev), 1), 'gas_rate' => round($gas / (1 + $dev / 2), 3), 'water_cut' => round($wc * (1 + mt_rand(-30, 30) / 1000), 1),
                         'pressure' => round($whp * (1 + mt_rand(-15, 15) / 1000), 0), 'temperature' => round($temp - mt_rand(2, 9) / 10, 1), 'gor' => round($gor * (1 + mt_rand(-40, 40) / 1000), 0),
-                        'notes' => self::TAG . ' Separator test, 4 h stabilised', 'status' => 'approved',
+                        'notes' => self::TAG.' Separator test, 4 h stabilised', 'status' => 'approved',
                         'reviewed_by_user_id' => $this->supervisor, 'review_notes' => 'Reviewed against MPFM', 'reviewed_at' => $date->copy()->addDay(),
                         'created_at' => $date->copy()->setTime(14, 0), 'updated_at' => $date->copy()->addDay(),
                     ]);
@@ -357,11 +424,14 @@ class DemoDataSeeder extends Seeder
             ['V-101', 'ZK-105', 'completed', -20, 'morning', 'Annual separator test'], ['V-203', 'UM-105', 'cancelled', -6, 'afternoon', 'Cancelled: well shut in for inspection'],
         ];
         foreach ($plan as [$vcode, $tcode, $status, $dayOff, $shift, $note]) {
-            $tower = Tower::where('code', $tcode)->first(); $vessel = TestVessel::where('code', $vcode)->first();
-            if (!$tower || !$vessel) { continue; }
+            $tower = Tower::where('code', $tcode)->first();
+            $vessel = TestVessel::where('code', $vcode)->first();
+            if (! $tower || ! $vessel) {
+                continue;
+            }
             $rid = DB::table('tv_test_requests')->insertGetId([
                 'test_vessel_id' => $vessel->id, 'tower_id' => $tower->id, 'oil_field_id' => $tower->oil_field_id, 'requested_by_user_id' => $this->supervisor,
-                'test_date' => $this->today->copy()->addDays($dayOff)->toDateString(), 'shift' => $shift, 'notes' => self::TAG . ' ' . $note, 'status' => $status,
+                'test_date' => $this->today->copy()->addDays($dayOff)->toDateString(), 'shift' => $shift, 'notes' => self::TAG.' '.$note, 'status' => $status,
                 'created_at' => $this->today->copy()->addDays($dayOff - 4), 'updated_at' => now(),
             ]);
             foreach ($tower->oilStrings()->orderBy('string_number')->get() as $w) {
@@ -380,19 +450,25 @@ class DemoDataSeeder extends Seeder
     {
         $analyzer = app(GaugeRunAnalyzer::class);
         foreach ($this->wells as $wi => $w) {
-            if ($wi % 7 === 6) { continue; } // a few wells stay unsurveyed so the overdue list is not empty
+            if ($wi % 7 === 6) {
+                continue;
+            } // a few wells stay unsurveyed so the overdue list is not empty
             $count = $wi % 3 === 0 ? 3 : 2;
-            if ($wi > 17) { $count = 2; }
+            if ($wi > 17) {
+                $count = 2;
+            }
             for ($k = 0; $k < $count; $k++) {
                 $date = Carbon::create(2026, 3, 4)->addDays($wi * 6 + $k * 118 + mt_rand(0, 9));
-                if ($date->greaterThan($this->today->copy()->subDays(3))) { continue; }
+                if ($date->greaterThan($this->today->copy()->subDays(3))) {
+                    continue;
+                }
                 $bhp = round($w['bhp0'] - 24 * $k * (1 + ($wi % 5) / 5) + mt_rand(-18, 18), 1);
                 $type = ($k === 1 && $wi % 2 === 0) ? 'static_gradient' : (($k === 2 && $wi % 3 === 0) ? 'bhfp' : 'bhcip');
                 $op = WirelineOperation::create([
                     'oil_string_id' => $w['id'], 'operation_type' => 'memory_gauge', 'run_number' => $k + 1, 'operation_date' => $date->toDateString(), 'status' => 'completed',
                     'tool_string' => 'Rope socket + stem + Kuster memory gauge', 'depth_from' => 0, 'depth_to' => $depth = mt_rand(2650, 3250), 'crew_leader' => ['A. Hassan', 'M. Rahman', 'S. Khalid'][$wi % 3],
                     'objective' => $type === 'bhcip' ? 'Bottom-hole closed-in pressure and temperature' : ($type === 'bhfp' ? 'Flowing pressure for productivity index' : 'Static gradient survey with fluid typing'),
-                    'remarks' => self::TAG . ' Survey completed without issues', 'created_by' => $this->supervisor,
+                    'remarks' => self::TAG.' Survey completed without issues', 'created_by' => $this->supervisor,
                 ]);
                 $this->gaugeRun($analyzer, $op, $type, $bhp, $depth, $date, $wi, $k);
             }
@@ -408,9 +484,11 @@ class DemoDataSeeder extends Seeder
             [13, 'memory_gauge', '2026-11-25', 'in_progress', 'Gauge in hole, on-bottom stop running'],
         ];
         foreach ($mix as [$wi, $type, $d, $status, $note]) {
-            if (!isset($this->wells[$wi])) { continue; }
+            if (! isset($this->wells[$wi])) {
+                continue;
+            }
             WirelineOperation::create(['oil_string_id' => $this->wells[$wi]['id'], 'operation_type' => $type, 'run_number' => 1, 'operation_date' => $d, 'status' => $status,
-                'tool_string' => 'Standard slickline string', 'depth_to' => mt_rand(2500, 3200), 'crew_leader' => 'M. Rahman', 'objective' => $note, 'remarks' => self::TAG . ' ' . $note, 'created_by' => $this->supervisor]);
+                'tool_string' => 'Standard slickline string', 'depth_to' => mt_rand(2500, 3200), 'crew_leader' => 'M. Rahman', 'objective' => $note, 'remarks' => self::TAG.' '.$note, 'created_by' => $this->supervisor]);
         }
     }
 
@@ -422,41 +500,75 @@ class DemoDataSeeder extends Seeder
         $fracs = [0.30, 0.55, 0.80];
         $pAt = function (float $d) use ($bhp, $depth, $wellHasWater) {
             $wl = $depth * 0.82;
-            $gO = 0.312 + 0.004 * sin($d); $gW = 0.436;
-            if (!$wellHasWater || $d <= $wl) {
+            $gO = 0.312 + 0.004 * sin($d);
+            $gW = 0.436;
+            if (! $wellHasWater || $d <= $wl) {
                 $base = $wellHasWater ? $bhp - $gW * ($depth - $wl) * 3.28084 : $bhp - 0.0;
+
                 return $wellHasWater ? $base - $gO * ($wl - $d) * 3.28084 : $bhp - $gO * ($depth - $d) * 3.28084;
             }
+
             return $bhp - $gW * ($depth - $d) * 3.28084;
         };
         $noise = fn ($a = .12) => mt_rand(-100, 100) / 100 * $a;
-        $r = []; $t = 0;
+        $r = [];
+        $t = 0;
         $add = function ($p, $temp) use (&$r, &$t, $interval, $noise) {
             $r[] = [$t, round($p + $noise(), 2), round($temp + $noise(.04), 2), round($temp + 1.2 + $noise(.04), 2)];
             $t += $interval;
         };
         $tempAt = fn ($d) => 27 + ($bht - 27) * ($d / $depth);
-        for ($i = 0; $i < 14; $i++) { $add(14.7, 27.4); }
-        $prevD = 0; $prevP = 14.7;
+        for ($i = 0; $i < 14; $i++) {
+            $add(14.7, 27.4);
+        }
+        $prevD = 0;
+        $prevP = 14.7;
         $leg = function (float $d0, float $p0, float $d1, float $p1) use (&$add, $tempAt) {
             $steps = max(4, (int) round(abs($d1 - $d0) / 25 * 2));
-            for ($s = 1; $s <= $steps; $s++) { $f = $s / $steps; $add($p0 + ($p1 - $p0) * $f, $tempAt($d0 + ($d1 - $d0) * $f)); }
+            for ($s = 1; $s <= $steps; $s++) {
+                $f = $s / $steps;
+                $add($p0 + ($p1 - $p0) * $f, $tempAt($d0 + ($d1 - $d0) * $f));
+            }
         };
-        $dwell = function (float $d, float $p) use (&$add, $tempAt) { for ($i = 0; $i < 10; $i++) { $add($p, $tempAt($d)); } };
-        foreach ($fracs as $f) { $d = $depth * $f; $p = $pAt($d); $leg($prevD, $prevP, $d, $p); $dwell($d, $p); $prevD = $d; $prevP = $p; }
+        $dwell = function (float $d, float $p) use (&$add, $tempAt) {
+            for ($i = 0; $i < 10; $i++) {
+                $add($p, $tempAt($d));
+            }
+        };
+        foreach ($fracs as $f) {
+            $d = $depth * $f;
+            $p = $pAt($d);
+            $leg($prevD, $prevP, $d, $p);
+            $dwell($d, $p);
+            $prevD = $d;
+            $prevP = $p;
+        }
         $leg($prevD, $prevP, $depth, $bhp - 8);
         $bottom = 54;
-        for ($i = 0; $i < $bottom; $i++) { $add($bhp - 8 * exp(-$i / 7) + ($type === 'bhfp' ? -0.2 * $i : 0.01 * $i), $bht); }
-        $prevD = $depth; $prevP = $bhp;
-        foreach (array_reverse($fracs) as $f) { $d = $depth * $f; $p = $pAt($d) - 0.4; $leg($prevD, $prevP, $d, $p); $dwell($d, $p); $prevD = $d; $prevP = $p; }
+        for ($i = 0; $i < $bottom; $i++) {
+            $add($bhp - 8 * exp(-$i / 7) + ($type === 'bhfp' ? -0.2 * $i : 0.01 * $i), $bht);
+        }
+        $prevD = $depth;
+        $prevP = $bhp;
+        foreach (array_reverse($fracs) as $f) {
+            $d = $depth * $f;
+            $p = $pAt($d) - 0.4;
+            $leg($prevD, $prevP, $d, $p);
+            $dwell($d, $p);
+            $prevD = $d;
+            $prevP = $p;
+        }
         $leg($prevD, $prevP, 0, 14.7);
-        for ($i = 0; $i < 16; $i++) { $add(14.7, 27.6); }
+        for ($i = 0; $i < 16; $i++) {
+            $add(14.7, 27.6);
+        }
 
         $maxRange = 10000.0;
         $analysis = $analyzer->analyze($r, $interval, $maxRange, (float) $depth);
 
-        if ($type !== 'bhcip' && !empty($analysis['stops'])) {
-            $rih = 0; $pooh = 0;
+        if ($type !== 'bhcip' && ! empty($analysis['stops'])) {
+            $rih = 0;
+            $pooh = 0;
             foreach ($analysis['stops'] as &$s) {
                 $s['depth'] = $s['direction'] === 'RIH' ? round($depth * ($fracs[$rih++] ?? 0.8)) : round($depth * (array_reverse($fracs)[$pooh++] ?? 0.3));
             }
@@ -466,27 +578,37 @@ class DemoDataSeeder extends Seeder
 
         $started = $date->copy()->setTime(7, 30 + $wi % 20);
         $run = WirelineGaugeRun::create([
-            'wireline_operation_id' => $op->id, 'survey_type' => $type, 'gauge_serial' => 'KQ-' . (41200 + $wi * 3), 'gauge_model' => 'Quantum 15K', 'gauge_manufacturer' => 'Kuster',
+            'wireline_operation_id' => $op->id, 'survey_type' => $type, 'gauge_serial' => 'KQ-'.(41200 + $wi * 3), 'gauge_model' => 'Quantum 15K', 'gauge_manufacturer' => 'Kuster',
             'calibration_date' => $wi === 3 ? $date->copy()->subMonths(15)->toDateString() : $date->copy()->subMonths(mt_rand(2, 8))->toDateString(),
             'max_range' => $maxRange, 'pressure_unit' => 'psig', 'temperature_unit' => 'degC', 'sample_interval_sec' => $interval,
-            'started_at' => $started, 'ended_at' => $started->copy()->addSeconds($r[count($r) - 1][0]), 'sample_count' => count($r), 'source_file' => 'demo_' . $op->id . '.log', 'analysis' => $analysis,
+            'started_at' => $started, 'ended_at' => $started->copy()->addSeconds($r[count($r) - 1][0]), 'sample_count' => count($r), 'source_file' => 'demo_'.$op->id.'.log', 'analysis' => $analysis,
         ]);
         $batch = [];
         foreach ($r as [$tt, $p, $tp, $it]) {
             $batch[] = ['wireline_gauge_run_id' => $run->id, 't_sec' => $tt, 'pressure' => $p, 'temperature' => $tp, 'internal_temp' => $it];
-            if (count($batch) === 500) { DB::table('wireline_gauge_readings')->insert($batch); $batch = []; }
+            if (count($batch) === 500) {
+                DB::table('wireline_gauge_readings')->insert($batch);
+                $batch = [];
+            }
         }
-        if ($batch) { DB::table('wireline_gauge_readings')->insert($batch); }
+        if ($batch) {
+            DB::table('wireline_gauge_readings')->insert($batch);
+        }
     }
 
     // ═════ Well Integrity ════════════════════════════════════════
     private function integrity(): void
     {
         // status plan per demo well index: green by default
-        $amberScp = 10; $amberValve = 11; $amberCorrosion = 12; $red = 13; $amberOverdue = 14;
+        $amberScp = 10;
+        $amberValve = 11;
+        $amberCorrosion = 12;
+        $red = 13;
+        $amberOverdue = 14;
         $withChecks = array_values(array_filter(array_keys($this->wells), fn ($i) => $i % 4 !== 3));
         foreach ($this->wells as $wi => $w) {
-            $maaspA = [1500, 1400, 1600, 1500][$wi % 4]; $maaspB = [1000, 900, 1100, 1000][$wi % 4];
+            $maaspA = [1500, 1400, 1600, 1500][$wi % 4];
+            $maaspB = [1000, 900, 1100, 1000][$wi % 4];
             WellIntegrityProfile::create([
                 'oil_string_id' => $w['id'], 'well_type' => 'producer', 'lift_method' => ['natural_flow', 'esp', 'gas_lift', 'natural_flow'][$wi % 4],
                 'tubing_size' => '4-1/2" 12.6# L80', 'casing_size' => '9-5/8" 47# L80', 'mawhp' => 3500,
@@ -499,10 +621,19 @@ class DemoDataSeeder extends Seeder
             // monthly annulus readings, June to November
             foreach ([0, 1, 2, 3, 4, 5] as $m) {
                 $d = Carbon::create(2026, 6, 12)->addMonths($m)->addDays($wi % 6);
-                if ($d->greaterThan($this->today)) { continue; }
-                $a = mt_rand(0, 80); $b = mt_rand(0, 40); $rebuild = null;
-                if ($wi === $amberScp) { $a = (int) ($maaspA * (0.55 + 0.062 * $m)); $rebuild = $a - mt_rand(40, 90); }
-                if ($wi === $red) { $b = (int) ($maaspB * (0.7 + 0.065 * $m)); }
+                if ($d->greaterThan($this->today)) {
+                    continue;
+                }
+                $a = mt_rand(0, 80);
+                $b = mt_rand(0, 40);
+                $rebuild = null;
+                if ($wi === $amberScp) {
+                    $a = (int) ($maaspA * (0.55 + 0.062 * $m));
+                    $rebuild = $a - mt_rand(40, 90);
+                }
+                if ($wi === $red) {
+                    $b = (int) ($maaspB * (0.7 + 0.065 * $m));
+                }
                 WellIntegrityAnnulusReading::create(['well_integrity_annulus_id' => $annA->id, 'oil_string_id' => $w['id'], 'reading_date' => $d,
                     'pressure' => $a, 'bleed_down_pressure' => $wi === $amberScp ? 0 : null, 'rebuild_pressure' => $wi === $amberScp ? $a - 30 : null, 'rebuild_hours' => $wi === $amberScp ? 24 : null,
                     'fluid' => $wi === $amberScp ? 'gas' : null, 'remarks' => null, 'created_by' => $this->supervisor]);
@@ -514,10 +645,19 @@ class DemoDataSeeder extends Seeder
                 $el = WellBarrierElement::create(['oil_string_id' => $w['id'], 'envelope' => $env, 'element_type' => $type, 'name' => $label, 'test_interval_days' => $interval]);
                 $age = $interval === 180 ? mt_rand(30, 120) : mt_rand(60, 250);
                 $result = 'pass';
-                if ($wi === $amberValve && $type === 'scssv') { $result = 'marginal'; }
-                if ($wi === $amberValve && $type === 'master_valve') { $age = 230; }
-                if ($wi === $red && $type === 'scssv') { $result = 'fail'; $age = 18; }
-                if ($wi === $amberOverdue && in_array($type, ['scssv', 'annulus_valve'], true)) { $age = $interval + 45; }
+                if ($wi === $amberValve && $type === 'scssv') {
+                    $result = 'marginal';
+                }
+                if ($wi === $amberValve && $type === 'master_valve') {
+                    $age = 230;
+                }
+                if ($wi === $red && $type === 'scssv') {
+                    $result = 'fail';
+                    $age = 18;
+                }
+                if ($wi === $amberOverdue && in_array($type, ['scssv', 'annulus_valve'], true)) {
+                    $age = $interval + 45;
+                }
                 // one older passing test first so there is a history
                 WellIntegrityTest::create(['well_barrier_element_id' => $el->id, 'oil_string_id' => $w['id'], 'test_date' => $this->today->copy()->subDays($age + $interval), 'test_type' => in_array($type, ['scssv', 'master_valve', 'wing_valve', 'annulus_valve'], true) ? 'function' : 'pressure', 'result' => 'pass', 'test_pressure' => 3500, 'duration_min' => 15, 'tested_by' => 'Integrity team', 'created_by' => $this->supervisor]);
                 WellIntegrityTest::create(['well_barrier_element_id' => $el->id, 'oil_string_id' => $w['id'], 'test_date' => $this->today->copy()->subDays($age), 'test_type' => in_array($type, ['scssv', 'master_valve', 'wing_valve', 'annulus_valve'], true) ? 'function' : 'pressure',
@@ -551,7 +691,7 @@ class DemoDataSeeder extends Seeder
                 $wall = $wi === $amberCorrosion ? 34.5 : ($wi === $red ? 18.0 : mt_rand(30, 130) / 10);
                 WellIntegrityInspection::create(['oil_string_id' => $w['id'], 'inspection_type' => $wi % 4 === 0 ? 'caliper' : 'mtt', 'inspection_date' => $this->today->copy()->subDays(mt_rand(60, 220)), 'depth_from' => 20, 'depth_to' => 2900,
                     'max_wall_loss_pct' => $wall, 'status' => $wall >= 30 ? 'monitor' : 'acceptable', 'next_due_date' => $this->today->copy()->addDays($wi === $amberOverdue ? -20 : mt_rand(120, 380)),
-                    'finding' => $wall >= 30 ? 'Localised corrosion at 1,480 to 1,520 m, wall loss ' . $wall . '%' : 'No significant wall loss', 'created_by' => $this->supervisor]);
+                    'finding' => $wall >= 30 ? 'Localised corrosion at 1,480 to 1,520 m, wall loss '.$wall.'%' : 'No significant wall loss', 'created_by' => $this->supervisor]);
             }
             if ($wi % 3 === 0) {
                 WellIntegrityInspection::create(['oil_string_id' => $w['id'], 'inspection_type' => 'cbl', 'inspection_date' => $this->today->copy()->subDays(mt_rand(250, 700)), 'status' => 'acceptable', 'finding' => 'Good cement bond across the production casing shoe', 'created_by' => $this->supervisor]);
@@ -570,10 +710,12 @@ class DemoDataSeeder extends Seeder
             [6, 'Packer leak suspected', 'packer_leak', 3, 3, 'closed', 'Ruled out by pressure test', 150],
         ];
         foreach ($an as [$wi, $title, $cat, $l, $c, $status, $mit, $ago]) {
-            if (!isset($this->wells[$wi])) { continue; }
+            if (! isset($this->wells[$wi])) {
+                continue;
+            }
             WellIntegrityAnomaly::create(['oil_string_id' => $this->wells[$wi]['id'], 'title' => $title, 'category' => $cat, 'likelihood' => $l, 'consequence' => $c, 'status' => $status,
                 'identified_date' => $this->today->copy()->subDays($ago), 'due_date' => $status === 'closed' ? null : $this->today->copy()->addDays($status === 'mitigated' ? 45 : mt_rand(-5, 40)),
-                'closed_date' => $status === 'closed' ? $this->today->copy()->subDays((int) ($ago / 2)) : null, 'description' => $title . '. Raised from the operator check and annulus monitoring.', 'mitigation' => $mit, 'created_by' => $this->supervisor]);
+                'closed_date' => $status === 'closed' ? $this->today->copy()->subDays((int) ($ago / 2)) : null, 'description' => $title.'. Raised from the operator check and annulus monitoring.', 'mitigation' => $mit, 'created_by' => $this->supervisor]);
         }
     }
 

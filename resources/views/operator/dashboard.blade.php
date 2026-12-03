@@ -48,13 +48,13 @@
         <div class="page-leftheader">
             <h4 class="page-title mb-0">Operator Dashboard</h4>
             <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url('/dashboard') }}"><i class="fe fe-home mr-2 fs-14"></i>Home</a></li>
+                <li class="breadcrumb-item"><a href="{{ url('/dashboard') }}"><i class="fe fe-home me-2 fs-14"></i>Home</a></li>
                 <li class="breadcrumb-item active" aria-current="page">Operator Dashboard</li>
             </ol>
         </div>
         <div class="page-rightheader">
             <a href="{{ route('operator.tasks') }}" class="btn btn-primary">
-                <i class="fe fe-list mr-2"></i>All My Tasks
+                <i class="fe fe-list me-2"></i>All My Tasks
             </a>
         </div>
     </div>
@@ -66,7 +66,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="mb-1 text-white-50">Total Tasks</h6>
-                        <h2 class="mb-0 font-weight-bold">{{ $performance['total_tasks'] }}</h2>
+                        <h2 class="mb-0 fw-bold">{{ $performance['total_tasks'] }}</h2>
                         <small class="text-white-50">Last 30 days</small>
                     </div>
                     <div>
@@ -80,7 +80,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="mb-1 text-white-50">Completed</h6>
-                        <h2 class="mb-0 font-weight-bold">{{ $performance['completed_tasks'] }}</h2>
+                        <h2 class="mb-0 fw-bold">{{ $performance['completed_tasks'] }}</h2>
                         <small class="text-white-50">{{ $performance['completion_rate'] }}% completion rate</small>
                     </div>
                     <div>
@@ -94,7 +94,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="mb-1 text-white-50">Pending</h6>
-                        <h2 class="mb-0 font-weight-bold">{{ $performance['pending_tasks'] }}</h2>
+                        <h2 class="mb-0 fw-bold">{{ $performance['pending_tasks'] }}</h2>
                         <small class="text-white-50">Awaiting action</small>
                     </div>
                     <div>
@@ -108,7 +108,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="mb-1 text-white-50">In Progress</h6>
-                        <h2 class="mb-0 font-weight-bold">
+                        <h2 class="mb-0 fw-bold">
                             {{ $performance['in_progress_tasks'] }}
                         </h2>
                         <small class="text-white-50">Tasks in progress</small>
@@ -133,27 +133,27 @@
             <div class="card">
                 <div class="card-header">
                     <h5 class="card-title mb-0">
-                        <i class="fe fe-trending-up mr-2"></i> SLA Compliance Overview
+                        <i class="fe fe-trending-up me-2"></i> SLA Compliance Overview
                     </h5>
                 </div>
                 <div class="card-body">
                     <div class="row text-center">
                         <div class="col-6 mb-3">
                             <div style="background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%); border-radius: 8px; color: white; padding: 15px;">
-                                <h3 class="mb-0 font-weight-bold">{{ number_format($slaCompliance, 1) }}%</h3>
+                                <h3 class="mb-0 fw-bold">{{ number_format($slaCompliance, 1) }}%</h3>
                                 <small>Compliance Rate</small>
                             </div>
                         </div>
                         <div class="col-6 mb-3">
                             <div style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); border-radius: 8px; color: white; padding: 15px;">
-                                <h3 class="mb-0 font-weight-bold">{{ $overdueTasks }}</h3>
+                                <h3 class="mb-0 fw-bold">{{ $overdueTasks }}</h3>
                                 <small>Overdue Tasks</small>
                             </div>
                         </div>
                     </div>
                     @if($overdueTasks > 0)
                         <div class="alert alert-warning mt-3 mb-0">
-                            <i class="fe fe-alert-triangle mr-2"></i>
+                            <i class="fe fe-alert-triangle me-2"></i>
                             <strong>{{ $overdueTasks }} task(s) need immediate attention</strong>
                         </div>
                     @endif
@@ -164,7 +164,7 @@
             <div class="card">
                 <div class="card-header">
                     <h5 class="card-title mb-0">
-                        <i class="fe fe-alert-circle mr-2"></i> Overdue Tasks
+                        <i class="fe fe-alert-circle me-2"></i> Overdue Tasks
                     </h5>
                 </div>
                 <div class="card-body">
@@ -208,7 +208,7 @@
                 <div class="card-header">
                     <h3 class="card-title">My Tasks for Today ({{ now()->format('d M Y') }})</h3>
                     <div class="card-options">
-                        <span class="badge badge-primary">{{ $todaysTasks->count() }} tasks</span>
+                        <span class="badge text-bg-primary">{{ $todaysTasks->count() }} tasks</span>
                     </div>
                 </div>
                 <div class="card-body">
@@ -237,7 +237,7 @@
                                         <h6 class="mb-2">{{ $task->task_identifier }}</h6>
 
                                         <p class="text-muted mb-2" style="font-size: 13px;">
-                                            <i class="fe fe-map-pin mr-1"></i>
+                                            <i class="fe fe-map-pin me-1"></i>
                                             @if($task->towerModel && $task->towerModel->oilField)
                                                 {{ $task->towerModel->oilField->name }} / {{ $task->towerModel->name }}
                                             @elseif($task->tower)
@@ -249,7 +249,7 @@
 
                                         @if($task->mpfm_device)
                                         <p class="mb-2" style="font-size: 12px;">
-                                            <i class="fe fe-cpu mr-1"></i>{{ $task->mpfm_device }}
+                                            <i class="fe fe-cpu me-1"></i>{{ $task->mpfm_device }}
                                         </p>
                                         @endif
 
@@ -264,19 +264,19 @@
                                         <div class="d-flex justify-content-between align-items-center">
                                             @if($task->completion_status === 'pending' || $task->completion_status === null)
                                                 <button type="button" class="btn btn-sm btn-primary" onclick="event.stopPropagation(); window.location.href='{{ route('upload.form') }}?task_id={{ $task->id }}'">
-                                                    <i class="fe fe-play mr-1"></i>Start Task
+                                                    <i class="fe fe-play me-1"></i>Start Task
                                                 </button>
                                             @elseif($task->completion_status === 'in_progress')
                                                 <a href="{{ route('operator.tasks.show', $task) }}" class="btn btn-sm btn-success" onclick="event.stopPropagation()">
-                                                    <i class="fe fe-check mr-1"></i>Complete Task
+                                                    <i class="fe fe-check me-1"></i>Complete Task
                                                 </a>
                                             @elseif($task->completion_status === 'completed')
                                                 <span class="text-success small">
-                                                    <i class="fe fe-check-circle mr-1"></i>Completed
+                                                    <i class="fe fe-check-circle me-1"></i>Completed
                                                 </span>
                                             @else
                                                 <button type="button" class="btn btn-sm btn-warning" onclick="event.stopPropagation(); window.location.href='{{ route('upload.form') }}?task_id={{ $task->id }}'">
-                                                    <i class="fe fe-play mr-1"></i>Start Task
+                                                    <i class="fe fe-play me-1"></i>Start Task
                                                 </button>
                                             @endif
                                         </div>
@@ -299,7 +299,7 @@
                 <div class="card-header">
                     <h3 class="card-title">All Pending Tasks</h3>
                     <div class="card-options">
-                        <span class="badge badge-warning">{{ $pendingTasks->count() }} pending</span>
+                        <span class="badge text-bg-warning">{{ $pendingTasks->count() }} pending</span>
                     </div>
                 </div>
                 <div class="card-body">
@@ -397,7 +397,7 @@
 @endsection
 
 @section('js')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{{ asset('assets/vendor/chart-modern.umd.js') }}"></script>
 <script>
 // Task Status Doughnut Chart
 const statusCtx = document.getElementById('taskStatusChart').getContext('2d');

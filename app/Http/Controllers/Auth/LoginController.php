@@ -31,7 +31,7 @@ class LoginController extends Controller
         if (Auth::attempt($credentials, $request->filled('remember'))) {
             $request->session()->regenerate();
 
-            return redirect()->intended('/dashboard');
+            return redirect()->intended($request->user()->isStrictAdmin() || $request->user()->isFullAccess() ? route('dashboard') : route('my_work.index'));
         }
 
         return back()->withErrors([

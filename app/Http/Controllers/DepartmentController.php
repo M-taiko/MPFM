@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Department;
 use App\Models\PlanTask;
 use App\Models\User;
+use App\Services\WorkAssignmentService;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class DepartmentController extends Controller
 {
@@ -47,6 +49,7 @@ class DepartmentController extends Controller
             ->get()
             ->mapWithKeys(function ($item) {
                 $stateLabel = is_object($item->state) ? $item->state->label() : ucwords(str_replace('_', ' ', $item->state ?? ''));
+
                 return [$stateLabel => $item->count];
             })
             ->toArray();
@@ -63,10 +66,11 @@ class DepartmentController extends Controller
             $taskCount = PlanTask::whereHas('operators', function ($query) use ($user) {
                 $query->where('user_id', $user->id);
             })
-            ->where('department_id', $department->id)
-            ->count();
+                ->where('department_id', $department->id)
+                ->count();
 
             $user->task_count = $taskCount;
+
             return $user;
         });
 
@@ -112,7 +116,7 @@ class DepartmentController extends Controller
 
         // Search
         if ($request->has('search') && $request->search !== '') {
-            $search = '%' . $request->search . '%';
+            $search = '%'.$request->search.'%';
             $query->where(function ($q) use ($search) {
                 $q->where('well_full_name', 'like', $search)
                     ->orWhere('well_number', 'like', $search)
@@ -131,7 +135,7 @@ class DepartmentController extends Controller
         $statuses = ['pending', 'in_progress', 'completed', 'failed'];
         $priorities = ['top', 'high', 'normal', 'low'];
 
-            // Get team members (operators in this department)
+        // Get team members (operators in this department)
         $availableOperators = User::where('department_id', $department->id)
             ->whereHas('roles', function ($query) {
                 $query->whereIn('name', ['operator', 'mpfm_operator']);
@@ -153,7 +157,7 @@ class DepartmentController extends Controller
     public function operators(Department $department, Request $request)
     {
         // Check access - only admin and department managers can view/manage operators
-        if (!auth()->user()->hasRole('admin') && !auth()->user()->hasRole('department_manager')) {
+        if (! auth()->user()->hasRole('admin') && ! auth()->user()->hasRole('department_manager')) {
             abort(403, 'Unauthorized access to department operators management.');
         }
 
@@ -171,8 +175,8 @@ class DepartmentController extends Controller
             $assignedTasks = PlanTask::whereHas('operators', function ($query) use ($user) {
                 $query->where('user_id', $user->id);
             })
-            ->where('department_id', $department->id)
-            ->get();
+                ->where('department_id', $department->id)
+                ->get();
 
             $user->total_assigned = $assignedTasks->count();
             $user->completed_tasks = $assignedTasks->where('completion_status', 'completed')->count();
@@ -185,7 +189,7 @@ class DepartmentController extends Controller
         $perPage = 15;
         $total = $operators->count();
 
-        $operators = new \Illuminate\Pagination\LengthAwarePaginator(
+        $operators = new LengthAwarePaginator(
             $operators->forPage($page, $perPage)->values(),
             $total,
             $perPage,
@@ -251,8 +255,8 @@ class DepartmentController extends Controller
             $assignedTasks = PlanTask::whereHas('operators', function ($query) use ($operator) {
                 $query->where('user_id', $operator->id);
             })
-            ->where('department_id', $department->id)
-            ->get();
+                ->where('department_id', $department->id)
+                ->get();
 
             return [
                 'name' => $operator->name,
@@ -302,6 +306,7 @@ class DepartmentController extends Controller
             if ($user->department_id !== $department->id) {
                 abort(403, 'You do not have access to this department.');
             }
+
             return true;
         }
 
@@ -310,6 +315,7 @@ class DepartmentController extends Controller
             if ($user->department_id !== $department->id) {
                 abort(403, 'You do not have access to this department.');
             }
+
             return true;
         }
 
@@ -323,7 +329,7 @@ class DepartmentController extends Controller
     public function assignOperator(Department $department, Request $request)
     {
         // Check access - only admin and department managers
-        if (!auth()->user()->hasRole('admin') && !auth()->user()->hasRole('department_manager')) {
+        if (! auth()->user()->hasRole('admin') && ! auth()->user()->hasRole('department_manager')) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
@@ -336,7 +342,7 @@ class DepartmentController extends Controller
         $user = User::find($validated['user_id']);
 
         // Verify user is an operator
-        if (!$user->hasRole('operator')) {
+        if (! $user->hasRole('operator')) {
             return response()->json(['error' => 'User must be an operator'], 400);
         }
 
@@ -351,6 +357,7 @@ class DepartmentController extends Controller
      */
     public function assignTaskToOperator(Department $department, PlanTask $task, Request $request)
     {
+        app(WorkAssignmentService::class)->standalone('legacy', $task->id);
         // Check access
         $this->checkDepartmentAccess($department);
 
@@ -366,29 +373,15 @@ class DepartmentController extends Controller
         $operator = User::find($validated['operator_id']);
 
         // Verify operator is in this department
-        if ($operator->department_id !== $department->id || !$operator->hasRole(['operator', 'mpfm_operator'])) {
+        if ($operator->department_id !== $department->id || ! $operator->hasRole(['operator', 'mpfm_operator'])) {
             return response()->json(['success' => false, 'message' => 'Operator is not in this department'], 403);
         }
 
-        // Assign operator to task (many-to-many through task_operators)
-        // First check if already assigned
-        if (!$task->operators()->where('user_id', $operator->id)->exists()) {
-            $task->operators()->attach($operator->id, [
-                'is_primary' => true,
-                'assigned_at' => now()
-            ]);
-        }
-
-        // Update task assignment details
-        $task->update([
-            'assigned_operator_id' => $operator->id,
-            'assigned_at' => now(),
-            'assigned_by' => auth()->id(),
-        ]);
+        app(WorkAssignmentService::class)->people($request->user(), 'legacy', $task->id, [$operator->id], $operator->id);
 
         return response()->json([
             'success' => true,
-            'message' => "Task assigned to {$operator->name} successfully"
+            'message' => "Task assigned to {$operator->name} successfully",
         ]);
     }
 }

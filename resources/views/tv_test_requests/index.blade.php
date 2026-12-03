@@ -70,13 +70,13 @@
             <div>
                 <div class="eyebrow"><i></i> Well Testing · Test requests</div>
                 <h1>Request <em>board</em></h1>
-                <div class="meta"><span>Schedule wells on a vessel and follow each request until every well is tested</span></div>
+                <div class="meta"><span>Open a request for live readings, manual entry or copy &amp; paste from Excel</span></div>
             </div>
         </div>
         <div class="actions">
             @can('create', App\Models\TVTestRequest::class)<a class="btn2 p" href="{{ route('tv_test_requests.create') }}"><i class="fe fe-plus"></i> New request</a>@endcan
-            <a class="btn2" href="{{ route('test_vessels.index') }}"><i class="fe fe-anchor"></i> Vessels</a>
-            <a class="btn2" href="{{ route('tv_tests.index') }}"><i class="fe fe-list"></i> TV tests</a>
+            @can('viewAny', App\Models\TestVessel::class)<a class="btn2" href="{{ route('test_vessels.index') }}"><i class="fe fe-anchor"></i> Vessels</a>@endcan
+            @can('viewAny', App\Models\TestVesselTest::class)<a class="btn2" href="{{ route('tv_tests.index') }}"><i class="fe fe-list"></i> TV tests</a>@endcan
         </div>
     </div>
 
@@ -124,7 +124,7 @@
                             $who = $r->requestedBy->name ?? '—';
                             $ini = collect(preg_split('/\s+/', $who))->filter()->take(2)->map(fn ($x) => mb_strtoupper(mb_substr($x, 0, 1)))->implode('');
                         @endphp
-                        <a class="rq" href="{{ route('tv_test_requests.show', $r->id) }}" data-f="{{ $r->oil_field_id }}" data-n="{{ strtolower(($r->testVessel->name ?? '').' '.($r->tower->name ?? '').' '.$who.' '.($r->oilField->name ?? '')) }}">
+                        <a class="rq" href="{{ route('tv_test_requests.live', $r->id) }}" data-f="{{ $r->oil_field_id }}" data-n="{{ strtolower(($r->testVessel->name ?? '').' '.($r->tower->name ?? '').' '.$who.' '.($r->oilField->name ?? '')) }}">
                             <div class="t"><div class="dt">{{ $r->test_date->format('d M Y') }}<small>{{ ucfirst($r->shift ?? '') }} shift</small></div><span class="no">#{{ $r->id }}</span></div>
                             <div class="vn"><i class="fe fe-anchor"></i> {{ $r->testVessel->name ?? '—' }}</div>
                             <div class="lc">{{ $r->oilField->name ?? '—' }} · {{ $r->tower->name ?? '—' }}</div>

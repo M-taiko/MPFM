@@ -5,7 +5,7 @@
 @section('css')
 <style>
     .calendar-container {
-        background: white;
+        background: var(--bs-secondary-bg);
         border-radius: 10px;
         padding: 20px;
         box-shadow: 0 2px 10px rgba(0,0,0,0.1);
@@ -25,7 +25,7 @@
         text-align: center;
         font-weight: bold;
         padding: 10px;
-        background: #f8f9fa;
+        background: var(--bs-tertiary-bg);
         border-radius: 5px;
     }
     .calendar-day {
@@ -33,7 +33,7 @@
         border: 1px solid #e9ecef;
         border-radius: 5px;
         padding: 10px;
-        background: white;
+        background: var(--bs-secondary-bg);
         transition: all 0.3s ease;
     }
     .calendar-day:hover {
@@ -41,7 +41,7 @@
         transform: translateY(-2px);
     }
     .calendar-day.other-month {
-        background: #f8f9fa;
+        background: var(--bs-tertiary-bg);
         opacity: 0.5;
     }
     .calendar-day.today {
@@ -67,7 +67,7 @@
     }
     .plan-badge.draft { background: #6c757d; color: white; }
     .plan-badge.active { background: #17a2b8; color: white; }
-    .plan-badge.in_progress { background: #ffc107; color: #333; }
+    .plan-badge.in_progress { background: #ffc107; color: var(--bs-body-color); }
     .plan-badge.completed { background: #28a745; color: white; }
     .plan-badge.cancelled { background: #dc3545; color: white; }
 </style>
@@ -79,14 +79,14 @@
         <div class="page-leftheader">
             <h4 class="page-title mb-0">Plan Calendar</h4>
             <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url('/dashboard') }}"><i class="fe fe-home mr-2 fs-14"></i>Home</a></li>
+                <li class="breadcrumb-item"><a href="{{ url('/dashboard') }}"><i class="fe fe-home me-2 fs-14"></i>Home</a></li>
                 <li class="breadcrumb-item"><a href="{{ route('supervisor.dashboard') }}">Supervisor</a></li>
                 <li class="breadcrumb-item active" aria-current="page">Calendar</li>
             </ol>
         </div>
         <div class="page-rightheader">
             <a href="{{ route('daily-plans.create') }}" class="btn btn-primary">
-                <i class="fe fe-plus mr-2"></i>Create New Plan
+                <i class="fe fe-plus me-2"></i>Create New Plan
             </a>
         </div>
     </div>

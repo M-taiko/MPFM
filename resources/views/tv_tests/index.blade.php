@@ -4,7 +4,7 @@
 
 @section('css')
 <link href="{{ URL::asset('assets/plugins/datatable/css/jquery.dataTables.min.css') }}" rel="stylesheet">
-<link href="{{ URL::asset('assets/plugins/datatable/css/dataTables.bootstrap4.min.css') }}" rel="stylesheet">
+<link href="{{ URL::asset('assets/plugins/datatable/css/dataTables.bootstrap5.min.css') }}" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
 .tvl { direction:ltr; text-align:left; --bg:#050a15; --ink:#e8eefc; --sub:#9fb0cf; --mute:#64748b; --cyan:#22d3ee; --amber:#fbbf24; --green:#34d399; --red:#f87171; --water:#38bdf8;
@@ -305,7 +305,7 @@
 
 @push('scripts')
 <script src="{{ URL::asset('assets/plugins/datatable/js/jquery.dataTables.min.js') }}"></script>
-<script src="{{ URL::asset('assets/plugins/datatable/js/dataTables.bootstrap4.min.js') }}"></script>
+<script src="{{ URL::asset('assets/plugins/datatable/js/dataTables.bootstrap5.min.js') }}"></script>
 <script>
 $(document).ready(function () {
     var table = $('#tvTestsTable').DataTable({
@@ -338,7 +338,7 @@ $(document).ready(function () {
         ],
         order: [[0, 'desc']],
         pageLength: 25,
-        language: { processing: '<i class="fa fa-spinner fa-spin fa-2x fa-fw"></i><span class="sr-only">Loading...</span>' }
+        language: { processing: '<i class="fa fa-spinner fa-spin fa-2x fa-fw"></i><span class="visually-hidden">Loading...</span>' }
     });
     $('#oilFieldFilter, #testVesselFilter, #statusFilter, #dateFromFilter, #dateToFilter').on('change', function () { table.draw(); });
     $('#resetFilters').on('click', function () {

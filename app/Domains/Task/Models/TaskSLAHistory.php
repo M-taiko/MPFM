@@ -8,10 +8,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TaskSLAHistory extends Model
 {
-    protected $table = 'task_sla_histories';
+    protected $table = 'execution_task_sla_histories';
 
     protected $fillable = [
-        'plan_task_id',
+        'task_id', 'entered_state',
         'sla_duration_hours',
         'expected_completion_at',
         'overdue_detected_at',
@@ -33,7 +33,6 @@ class TaskSLAHistory extends Model
     /**
      * RELATIONSHIPS
      */
-
     public function task(): BelongsTo
     {
         return $this->belongsTo(Task::class, 'task_id');
@@ -41,13 +40,12 @@ class TaskSLAHistory extends Model
 
     public function escalatedTo(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'escalated_to_user_id')->nullable();
+        return $this->belongsTo(User::class, 'escalated_to_user_id');
     }
 
     /**
      * SCOPES
      */
-
     public function scopeForTask($query, $taskId)
     {
         return $query->where('task_id', $taskId);
@@ -57,16 +55,15 @@ class TaskSLAHistory extends Model
     {
         return $query->whereNotNull('expected_completion_at')
             ->where('expected_completion_at', '<', now())
-            ->whereNull('resolved_at');
+            ->whereNull('resolution_at');
     }
 
     /**
      * HELPER METHODS
      */
-
     public function getDurationInOverdue(): int
     {
-        if (!$this->expected_completion_at || $this->expected_completion_at >= now()) {
+        if (! $this->expected_completion_at || $this->expected_completion_at >= now()) {
             return 0;
         }
 
@@ -82,7 +79,7 @@ class TaskSLAHistory extends Model
 
     public function isResolved(): bool
     {
-        return !is_null($this->resolved_at);
+        return ! is_null($this->resolved_at);
     }
 
     public function getCurrentOverdueDuration(): int
@@ -91,7 +88,7 @@ class TaskSLAHistory extends Model
             return $this->getDurationInOverdue();
         }
 
-        if (!$this->expected_completion_at || $this->expected_completion_at >= now()) {
+        if (! $this->expected_completion_at || $this->expected_completion_at >= now()) {
             return 0;
         }
 

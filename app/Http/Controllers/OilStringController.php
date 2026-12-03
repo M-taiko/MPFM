@@ -2,13 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\OilString;
-use App\Models\Tower;
-use App\Models\OilField;
-use App\Models\PlanTask;
 use App\Domains\Task\Models\Task;
 use App\Http\Requests\StoreOilStringRequest;
 use App\Http\Requests\UpdateOilStringRequest;
+use App\Models\MPFMTest;
+use App\Models\OilField;
+use App\Models\OilString;
+use App\Models\PlanTask;
+use App\Models\Tower;
+use App\Services\AssetHistory;
 use App\Services\DataTable\OilStringDataTableService;
 use Illuminate\Http\Request;
 
@@ -31,9 +33,15 @@ class OilStringController extends Controller
             return $this->dataTableService->getDataTable($request);
         }
 
-        $towers = Tower::with('oilField')->active()->get();
-        $oilFields = OilField::active()->get();
-        return view('oil_strings.index', compact('towers', 'oilFields'));
+        $towers = Tower::with('oilField')->whereHas('oilField')->orderBy('name')->get();
+        $oilFields = OilField::orderBy('name')->get();
+        $assets = OilString::with('tower.oilField')->whereHas('tower.oilField')->withCount('mpfmTests')
+            ->when($request->filled('q'), fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', '%'.$request->input('q').'%')->orWhere('code', 'like', '%'.$request->input('q').'%')))
+            ->when($request->filled('oil_field_id'), fn ($q) => $q->forOilField($request->input('oil_field_id')))
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))
+            ->orderBy('name')->paginate(20)->withQueryString();
+
+        return view('oil_strings.index', compact('towers', 'oilFields', 'assets'));
     }
 
     /**
@@ -41,7 +49,8 @@ class OilStringController extends Controller
      */
     public function create()
     {
-        $towers = Tower::with('oilField')->active()->get();
+        $towers = Tower::with('oilField')->whereHas('oilField')->orderBy('name')->get();
+
         return view('oil_strings.create', compact('towers'));
     }
 
@@ -50,9 +59,9 @@ class OilStringController extends Controller
      */
     public function store(StoreOilStringRequest $request)
     {
-        OilString::create($request->validated());
+        $oilString = OilString::create($request->validated());
 
-        return redirect()->route('oil_strings.index')
+        return redirect()->route('towers.show', $oilString->tower_id)
             ->with('success', 'Oil String created successfully.');
     }
 
@@ -61,66 +70,28 @@ class OilStringController extends Controller
      */
     public function show(OilString $oilString)
     {
-        $oilString->load(['tower.oilField']);
+        $oilString->load('tower.oilField');
+        $actor = auth()->user();
+        $canMpfm = $actor->can('viewAny', MPFMTest::class);
+        $query = $oilString->mpfmTests()->when(! $canMpfm, fn ($q) => $q->whereRaw('0=1'));
+        if ($canMpfm && ! $actor->can('viewAll', MPFMTest::class)) {
+            $query->accessibleByOperator($actor);
+        }
+        $approved = (clone $query)->where('status', 'approved');
+        $aggregate = (clone $approved)->selectRaw('COUNT(*) as approved_count, AVG(oil_rate) as avg_oil_rate, MAX(oil_rate) as max_oil_rate, AVG(gas_rate) as avg_gas_rate, AVG(water_cut) as avg_water_cut, AVG(gor) as avg_gor, AVG(pressure) as avg_pressure, AVG(temperature) as avg_temperature')->first();
+        $columns = ['id', 'user_id', 'oil_string_id', 'test_date', 'shift', 'status', 'oil_rate', 'gas_rate', 'water_cut', 'pressure', 'temperature', 'gor'];
+        $latest = (clone $approved)->orderByDesc('test_date')->orderByDesc('id')->first($columns);
+        $stats = $aggregate->getAttributes() + ['total_tests' => (clone $query)->count(), 'latest_oil_rate' => $latest?->oil_rate, 'latest_test_date' => $latest?->test_date];
+        $mpfmTests = (clone $query)->with('user:id,name')->orderByDesc('test_date')->orderByDesc('id')->paginate(25, $columns)->withQueryString();
+        $chartTests = (clone $approved)->orderByDesc('test_date')->orderByDesc('id')->limit(180)->get($columns)->reverse()->values();
+        $office = $actor->isStrictAdmin() || $actor->hasRole(['job_officer', 'surveillance_supervisor', 'hq_supervisor']);
+        $deptIds = $actor->appointments()->where('job', 'supervisor')->pluck('department_id');
+        $tasks = Task::where('oil_string_id', $oilString->id)->when(! $office, fn ($q) => $q->where(fn ($q) => $q->where('assigned_to_user_id', $actor->id)->orWhere('created_by_user_id', $actor->id)->orWhereIn('department_id', $deptIds)->orWhereHas('operators', fn ($q) => $q->where('users.id', $actor->id))))->with('department:id,name')->latest()->limit(30)->get();
+        $planTasks = PlanTask::where('oil_string_id', $oilString->id)->when(! $office, fn ($q) => $q->where(fn ($q) => $q->where('assigned_operator_id', $actor->id)->orWhereIn('department_id', $deptIds)))->with('department:id,name')->orderByDesc('scheduled_date')->limit(30)->get();
+        $profile = request()->validate(['source_units' => 'nullable|in:field,metric,metric_k'])['source_units'] ?? 'field';
+        $units = ['oil' => $profile === 'field' ? 'B/D' : 'm³/d', 'gas' => ['field' => 'MMscf/d', 'metric' => 'm³/d', 'metric_k' => '10³ m³/d'][$profile], 'pressure' => $profile === 'field' ? 'psia' : 'bara', 'temperature' => $profile === 'field' ? '°F' : '°C', 'gor' => $profile === 'field' ? 'scf/STB' : 'm³/m³'];
 
-        // MPFM Tests — ordered newest first, load operator & plan task
-        $mpfmTests = $oilString->mpfmTests()
-            ->with(['user', 'planTask.department'])
-            ->orderByDesc('test_date')
-            ->get();
-
-        // Approved tests only (for stats & charts)
-        $approvedTests = $mpfmTests->where('status', 'approved');
-
-        // Production statistics from approved tests
-        $stats = [
-            'total_tests'        => $mpfmTests->count(),
-            'approved_tests'     => $approvedTests->count(),
-            'latest_oil_rate'    => $approvedTests->first()?->oil_rate,
-            'avg_oil_rate'       => $approvedTests->avg('oil_rate'),
-            'max_oil_rate'       => $approvedTests->max('oil_rate'),
-            'avg_water_cut'      => $approvedTests->avg('water_cut'),
-            'avg_gor'            => $approvedTests->avg('gor'),
-            'avg_pressure'       => $approvedTests->avg('pressure'),
-            'avg_temperature'    => $approvedTests->avg('temperature'),
-            'avg_gas_rate'       => $approvedTests->avg('gas_rate'),
-            'latest_test_date'   => $approvedTests->first()?->test_date,
-        ];
-
-        // Chart data — for approved tests sorted ascending by date
-        $chartTests = $approvedTests->sortBy('test_date')->values();
-        $chartDates    = $chartTests->pluck('test_date')->map(fn($d) => $d?->format('Y-m-d'))->toArray();
-        $chartOilRate  = $chartTests->pluck('oil_rate')->map(fn($v) => round((float)$v, 2))->toArray();
-        $chartGasRate  = $chartTests->pluck('gas_rate')->map(fn($v) => round((float)$v, 2))->toArray();
-        $chartWaterCut = $chartTests->pluck('water_cut')->map(fn($v) => round((float)$v, 2))->toArray();
-        $chartPressure = $chartTests->pluck('pressure')->map(fn($v) => round((float)$v, 2))->toArray();
-
-        // Lift curve data: Qo vs Wellhead Flowing Pressure
-        $liftCurveData = $chartTests
-            ->filter(fn($t) => $t->oil_rate > 0 && $t->pressure > 0)
-            ->map(fn($t) => ['x' => round((float)$t->pressure, 2), 'y' => round((float)$t->oil_rate, 2)])
-            ->values()
-            ->toArray();
-
-        // Plan tasks linked to this oil string (legacy)
-        $planTasks = PlanTask::where('oil_string_id', $oilString->id)
-            ->with(['department', 'assignedOperator', 'monthlyPlan'])
-            ->orderByDesc('scheduled_date')
-            ->get();
-
-        // New-style tasks linked to this oil string
-        $tasks = Task::where('oil_string_id', $oilString->id)
-            ->with(['department', 'assignedTo'])
-            ->orderByDesc('created_at')
-            ->get();
-
-        $wireline = app(\App\Services\Wireline\WellWirelineSummary::class)->build($oilString);
-
-        return view('oil_strings.show', compact(
-            'wireline', 'oilString', 'mpfmTests', 'approvedTests', 'stats',
-            'chartDates', 'chartOilRate', 'chartGasRate', 'chartWaterCut', 'chartPressure',
-            'liftCurveData', 'planTasks', 'tasks'
-        ));
+        return view('oil_strings.show', compact('oilString', 'canMpfm', 'mpfmTests', 'stats', 'chartTests', 'tasks', 'planTasks', 'units', 'profile'));
     }
 
     /**
@@ -128,7 +99,8 @@ class OilStringController extends Controller
      */
     public function edit(OilString $oilString)
     {
-        $towers = Tower::with('oilField')->active()->get();
+        $towers = Tower::with('oilField')->whereHas('oilField')->orderBy('name')->get();
+
         return view('oil_strings.edit', compact('oilString', 'towers'));
     }
 
@@ -139,7 +111,7 @@ class OilStringController extends Controller
     {
         $oilString->update($request->validated());
 
-        return redirect()->route('oil_strings.index')
+        return redirect()->route('oil_strings.show', $oilString)
             ->with('success', 'Oil String updated successfully.');
     }
 
@@ -148,10 +120,12 @@ class OilStringController extends Controller
      */
     public function destroy(OilString $oilString)
     {
+        if (app(AssetHistory::class)->wellHasHistory($oilString)) {
+            return back()->withErrors(['delete' => 'This well has tests, tasks or integrity records. Mark it inactive to preserve its history.']);
+        }
         $oilString->delete();
 
-        return redirect()->route('oil_strings.index')
+        return redirect()->route('towers.show', $oilString->tower_id)
             ->with('success', 'Oil String deleted successfully.');
     }
 }
-

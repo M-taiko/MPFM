@@ -64,11 +64,11 @@
         <div class="card">
             <div class="card-header" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white;">
                 <h3 class="card-title mb-0">
-                    <i class="fe fe-check-circle mr-2"></i>
+                    <i class="fe fe-check-circle me-2"></i>
                     Completed Tasks
                 </h3>
-                <div class="ml-auto">
-                    <span class="badge badge-light">{{ $completedTasks->total() }} total</span>
+                <div class="ms-auto">
+                    <span class="badge text-bg-light">{{ $completedTasks->total() }} total</span>
                 </div>
             </div>
             <div class="card-body p-0">
@@ -99,7 +99,7 @@
                                     </td>
                                     <td>
                                         @if($task->tower)
-                                            <span class="badge badge-secondary">{{ $task->tower }}</span>
+                                            <span class="badge text-bg-secondary">{{ $task->tower }}</span>
                                         @else
                                             <span class="text-muted">-</span>
                                         @endif
@@ -109,7 +109,7 @@
                                     </td>
                                     <td>
                                         @if($task->duration_minutes)
-                                            <span class="badge badge-info">{{ $task->duration_minutes }} min</span>
+                                            <span class="badge text-bg-info">{{ $task->duration_minutes }} min</span>
                                         @else
                                             <span class="text-muted">-</span>
                                         @endif
@@ -118,7 +118,7 @@
                                         @if($task->completion_result)
                                             {{ $task->completion_result }}
                                         @else
-                                            <span class="badge badge-success">Completed</span>
+                                            <span class="badge text-bg-success">Completed</span>
                                         @endif
                                     </td>
                                     <td>

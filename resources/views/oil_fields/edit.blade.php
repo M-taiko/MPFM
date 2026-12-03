@@ -1,41 +1,30 @@
 @extends('layouts.master')
-
-@section('title', 'Edit Oil Field')
-
+@section('title', 'Edit oil field')
+@section('css') @include('assets._style') @endsection
 @section('content')
-<div class="row">
-    <div class="col-xl-12 col-lg-12 col-md-12">
-        <div class="card">
-            <div class="card-header">
-                <h3 class="card-title">Edit Oil Field: {{ $oilField->name }}</h3>
-                <div class="card-options">
-                    <a href="{{ route('oil_fields.index') }}" class="btn btn-secondary btn-sm">
-                        <i class="fe fe-arrow-left"></i> Back to List
-                    </a>
-                </div>
-            </div>
-            <div class="card-body">
-                @if($errors->any())
-                    <div class="alert alert-danger alert-dismissible fade show">
-                        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                            <span aria-hidden="true">&times;</span>
-                        </button>
-                        <strong>Please fix the following errors:</strong>
-                        <ul class="mb-0">
-                            @foreach($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-
-                <form action="{{ route('oil_fields.update', $oilField) }}" method="POST">
-                    @csrf
-                    @method('PUT')
-                    @include('oil_fields._form')
-                </form>
-            </div>
-        </div>
-    </div>
+@php
+    $asset = $oilField;
+    $resource = 'oil_fields';
+    $kind = 'oil_fields';
+    $back = route('oil_fields.show', $asset);
+@endphp
+<div class="assets">
+<div class="asset-hero">
+<div>
+<div class="eyebrow">Field directory / oil field</div>
+<h1>Edit oil field</h1>
+<p class="mb-0">Update the identity and operating status of this asset.</p>
 </div>
-@endsection
+<a class="abtn" href="{{ $back }}">Back</a>
+</div>
+@include('assets._messages')
+<form class="asset-panel" method="POST" action="{{ route('oil_fields.update', $asset) }}">@csrf @method('PUT')
+@include('assets._form')
+<div class="asset-actions mt-4">
+<button class="abtn primary" type="submit">
+<i class="fe fe-save">
+</i> Save changes</button>
+<a class="abtn" href="{{ $back }}">Cancel</a>
+</div>
+</form>
+</div>@endsection

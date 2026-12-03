@@ -2,8 +2,11 @@
 
 namespace App\Policies;
 
-use App\Models\User;
+use App\Models\Department;
 use App\Models\TVTestRequest;
+use App\Models\User;
+use App\Services\CoordinationAccess;
+use App\Services\OperationsAccess;
 
 class TVTestRequestPolicy
 {
@@ -12,7 +15,9 @@ class TVTestRequestPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasRole(['admin', 'job_officer', 'surveillance_supervisor', 'mpfm_operator', 'operator']);
+        return app(CoordinationAccess::class)->coordinates($user, (int) Department::where('code', 'WELL_TESTING')->value('id')) || $user->departmentCan('WELL_TESTING') || $user->hasAnyRole(config('well_testing.viewer_roles'))
+            || $user->hasAnyRole(['mpfm_operator', 'operator'])
+            || $user->can('view_live_well_tests') || $user->can('record_live_well_tests');
     }
 
     /**
@@ -20,7 +25,7 @@ class TVTestRequestPolicy
      */
     public function view(User $user, TVTestRequest $tvTestRequest): bool
     {
-        return $user->hasRole(['admin', 'job_officer', 'surveillance_supervisor', 'mpfm_operator', 'operator']);
+        return TVTestRequest::visibleToUser($user)->whereKey($tvTestRequest->id)->exists();
     }
 
     /**
@@ -28,7 +33,7 @@ class TVTestRequestPolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasRole(['admin', 'job_officer', 'surveillance_supervisor']);
+        return $user->supervises('WELL_TESTING') || $user->hasRole(['admin', 'job_officer', 'surveillance_supervisor']);
     }
 
     /**
@@ -36,7 +41,16 @@ class TVTestRequestPolicy
      */
     public function startTest(User $user, TVTestRequest $tvTestRequest): bool
     {
-        return $user->hasRole(['admin', 'mpfm_operator', 'operator']);
+        return $this->recordReadings($user, $tvTestRequest);
+    }
+
+    public function recordReadings(User $user, TVTestRequest $tvTestRequest): bool
+    {
+        if ($tvTestRequest->wells()->whereNotNull('supervisor_id')->exists()) {
+            return $tvTestRequest->wells()->get()->contains(fn ($well) => app(OperationsAccess::class)->execute($user, $well));
+        }
+
+        return $user->hasRole('admin') || $user->can('record_live_well_tests');
     }
 
     /**

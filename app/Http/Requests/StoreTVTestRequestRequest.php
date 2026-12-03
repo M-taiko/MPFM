@@ -11,7 +11,7 @@ class StoreTVTestRequestRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->hasRole(['admin', 'job_officer', 'surveillance_supervisor']);
+        return $this->user()->can('create', \App\Models\TVTestRequest::class);
     }
 
     /**
@@ -25,8 +25,9 @@ class StoreTVTestRequestRequest extends FormRequest
             'oil_field_id' => 'required|exists:oil_fields,id',
             'test_date' => 'required|date',
             'shift' => 'required|in:morning,afternoon,night',
-            'oil_string_ids' => 'required|array|min:1',
+            'oil_string_ids' => 'required|array|min:1|max:1',
             'oil_string_ids.*' => 'exists:oil_strings,id',
+            'supervisor_id' => 'required|integer|exists:users,id',
             'notes' => 'nullable|string|max:1000',
         ];
     }

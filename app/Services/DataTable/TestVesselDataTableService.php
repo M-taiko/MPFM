@@ -13,7 +13,7 @@ class TestVesselDataTableService
      */
     public function getDataTable(Request $request)
     {
-        $query = TestVessel::query();
+        $query = TestVessel::with('oilField')->withCount('tests')->when($request->filled('equipment_type'),fn($q)=>$q->where('equipment_type',$request->input('equipment_type')));
 
         // Filter by status - ONLY if it has a real value
         $status = $request->get('status');
@@ -28,11 +28,12 @@ class TestVesselDataTableService
         }
 
         return DataTables::of($query)
+            ->addColumn('equipment_type_label',fn($unit)=>$unit->typeLabel())
             ->addColumn('oil_field_name', function ($vessel) {
                 return $vessel->oilField?->name ?? '-';
             })
             ->addColumn('tests_count', function ($vessel) {
-                return $vessel->tests()->count();
+                return $vessel->tests_count;
             })
             ->addColumn('status_badge', function ($vessel) {
                 $badgeClass = match($vessel->status) {

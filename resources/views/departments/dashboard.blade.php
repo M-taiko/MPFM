@@ -38,7 +38,7 @@
                             <h6 class="text-muted mb-1">Total Tasks</h6>
                             <h3 class="mb-0">{{ $totalTasks }}</h3>
                         </div>
-                        <div class="text-right">
+                        <div class="text-end">
                             <i class="fe fe-layers text-primary" style="font-size: 32px; opacity: 0.5;"></i>
                         </div>
                     </div>
@@ -55,7 +55,7 @@
                             <h6 class="text-muted mb-1">Completed</h6>
                             <h3 class="mb-0 text-success">{{ $completedTasks }}</h3>
                         </div>
-                        <div class="text-right">
+                        <div class="text-end">
                             <i class="fe fe-check-circle text-success" style="font-size: 32px; opacity: 0.5;"></i>
                         </div>
                     </div>
@@ -72,7 +72,7 @@
                             <h6 class="text-muted mb-1">In Progress</h6>
                             <h3 class="mb-0 text-warning">{{ $inProgressTasks }}</h3>
                         </div>
-                        <div class="text-right">
+                        <div class="text-end">
                             <i class="fe fe-activity text-warning" style="font-size: 32px; opacity: 0.5;"></i>
                         </div>
                     </div>
@@ -89,7 +89,7 @@
                             <h6 class="text-muted mb-1">Completion Rate</h6>
                             <h3 class="mb-0 text-info">{{ $completionPercentage }}%</h3>
                         </div>
-                        <div class="text-right">
+                        <div class="text-end">
                             <i class="fe fe-trending-up text-info" style="font-size: 32px; opacity: 0.5;"></i>
                         </div>
                     </div>
@@ -107,7 +107,7 @@
                     <h6 class="text-muted mb-3">Pending Tasks</h6>
                     <div class="d-flex align-items-center">
                         <h3 class="mb-0 text-secondary" style="font-size: 28px;">{{ $pendingTasks }}</h3>
-                        <span class="badge badge-secondary ml-2">{{ $totalTasks > 0 ? round(($pendingTasks / $totalTasks) * 100) : 0 }}%</span>
+                        <span class="badge text-bg-secondary ms-2">{{ $totalTasks > 0 ? round(($pendingTasks / $totalTasks) * 100) : 0 }}%</span>
                     </div>
                 </div>
             </div>
@@ -120,7 +120,7 @@
                     <h6 class="text-muted mb-3">Failed Tasks</h6>
                     <div class="d-flex align-items-center">
                         <h3 class="mb-0 text-danger" style="font-size: 28px;">{{ $failedTasks }}</h3>
-                        <span class="badge badge-danger ml-2">{{ $totalTasks > 0 ? round(($failedTasks / $totalTasks) * 100) : 0 }}%</span>
+                        <span class="badge text-bg-danger ms-2">{{ $totalTasks > 0 ? round(($failedTasks / $totalTasks) * 100) : 0 }}%</span>
                     </div>
                 </div>
             </div>
@@ -133,7 +133,7 @@
                     <h6 class="text-muted mb-3">Team Members</h6>
                     <div class="d-flex align-items-center">
                         <h3 class="mb-0 text-purple" style="font-size: 28px;">{{ $teamMembers->count() }}</h3>
-                        <span class="badge badge-purple ml-2">Operators</span>
+                        <span class="badge badge-purple ms-2">Operators</span>
                     </div>
                 </div>
             </div>
@@ -214,22 +214,22 @@
                                     </td>
                                     <td>
                                         @if($task->completion_status === 'completed')
-                                            <span class="badge badge-success">Completed</span>
+                                            <span class="badge text-bg-success">Completed</span>
                                         @elseif($task->completion_status === 'in_progress')
-                                            <span class="badge badge-warning">In Progress</span>
+                                            <span class="badge text-bg-warning">In Progress</span>
                                         @elseif($task->completion_status === 'failed')
-                                            <span class="badge badge-danger">Failed</span>
+                                            <span class="badge text-bg-danger">Failed</span>
                                         @else
-                                            <span class="badge badge-secondary">Pending</span>
+                                            <span class="badge text-bg-secondary">Pending</span>
                                         @endif
                                     </td>
                                     <td>
                                         @if($task->priority === 'top')
-                                            <span class="badge badge-danger">Top</span>
+                                            <span class="badge text-bg-danger">Top</span>
                                         @elseif($task->priority === 'high')
-                                            <span class="badge badge-warning">High</span>
+                                            <span class="badge text-bg-warning">High</span>
                                         @else
-                                            <span class="badge badge-info">Normal</span>
+                                            <span class="badge text-bg-info">Normal</span>
                                         @endif
                                     </td>
                                     <td>
@@ -287,7 +287,7 @@
                             <div>
                                 <h6 class="mb-1">{{ $member->name }}</h6>
                                 <small class="text-muted d-block">{{ $member->email }}</small>
-                                <small class="badge badge-primary mt-1">
+                                <small class="badge text-bg-primary mt-1">
                                     {{ $member->task_count ?? 0 }} Tasks Assigned
                                 </small>
                             </div>

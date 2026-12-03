@@ -2,14 +2,14 @@
 
 namespace App\Domains\Task\Services;
 
-use App\Domains\Task\Models\Task;
-use App\Domains\Task\Models\TaskStateHistory;
-use App\Domains\Task\Models\TaskSLAHistory;
-use App\Enums\TaskState;
-use App\Models\User;
 use App\Domains\Shared\Exceptions\InvalidStateTransition;
+use App\Domains\Task\Models\Task;
+use App\Domains\Task\Models\TaskSLAHistory;
+use App\Domains\Task\Models\TaskStateHistory;
+use App\Enums\TaskState;
+use App\Events\TaskStateChanged;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 class TaskStateMachine
 {
@@ -24,22 +24,12 @@ class TaskStateMachine
         User $user,
         ?string $notes = null
     ): ?TaskStateHistory {
-        // 1. AUTHORIZATION CHECK
-        if (!$this->canUserTransition($task, $newState, $user)) {
-            throw new InvalidStateTransition(
-                "User {$user->id} cannot transition task {$task->id} from {$task->state->value} to {$newState->value}"
-            );
-        }
-
-        // 2. BUSINESS VALIDATION
-        if (!$task->canTransitionTo($newState)) {
-            throw new InvalidStateTransition(
-                "Cannot transition task {$task->id} from {$task->state->value} to {$newState->value}"
-            );
-        }
-
-        // 3. ATOMIC TRANSACTION
         return DB::transaction(function () use ($task, $newState, $user, $notes) {
+            $locked = Task::whereKey($task->id)->lockForUpdate()->firstOrFail();
+            $task->setRawAttributes($locked->getAttributes(), true);
+            if (! $this->canUserTransition($task, $newState, $user) || ! $task->canTransitionTo($newState)) {
+                throw new InvalidStateTransition('This state transition is not permitted.');
+            }
             $oldState = $task->state;
 
             // Update task state
@@ -49,26 +39,22 @@ class TaskStateMachine
             // Record in audit trail (only for legacy plan_tasks, not new tasks table)
             // TODO: Create separate audit table for new Task model
             $history = null;
-            try {
-                $history = TaskStateHistory::create([
-                    'plan_task_id' => $task->id,
-                    'from_state' => $oldState->value,
-                    'to_state' => $newState->value,
-                    'changed_by' => $user->id,
-                    'changed_by_role' => $user->roles()->first()?->name,
-                    'notes' => $notes,
-                    'created_at' => now(),
-                ]);
-            } catch (\Exception $e) {
-                // If history table doesn't support this task model, continue without recording
-                \Log::warning("Could not record task state history: " . $e->getMessage());
-            }
+
+            $history = TaskStateHistory::create([
+                'task_id' => $task->id,
+                'from_state' => $oldState->value,
+                'to_state' => $newState->value,
+                'changed_by' => $user->id,
+                'changed_by_role' => $user->roles()->first()?->name,
+                'notes' => $notes,
+                'created_at' => now(),
+            ]);
 
             // Update SLA if needed
             $this->updateSLATracking($task, $newState);
 
             // Fire event for listeners
-            event(new \App\Events\TaskStateChanged($task, $oldState, $newState, $user));
+            event(new TaskStateChanged($task, $oldState, $newState, $user));
 
             return $history;
         });
@@ -101,7 +87,20 @@ class TaskStateMachine
 
         $allowedRoles = $transitionRules[$newState->value] ?? [];
 
-        return $user->hasAnyRole($allowedRoles);
+        if (! $user->hasAnyRole($allowedRoles) && ! $user->supervises($task->department->code)) {
+            return false;
+        }
+        if ($user->hasAnyRole(['job_officer', 'surveillance_supervisor'])) {
+            return true;
+        }
+        if ($user->supervises($task->department->code)) {
+            return true;
+        }
+        if ($user->hasRole(['operator', 'mpfm_operator'])) {
+            return $task->isAssignedTo($user->id) && $newState === TaskState::IN_PROGRESS;
+        }
+
+        return $user->department_id !== null && (int) $task->department_id === (int) $user->department_id;
     }
 
     /**
@@ -119,17 +118,13 @@ class TaskStateMachine
                 'expected_completion_at' => $expectedCompletion,
             ]);
 
-            try {
-                TaskSLAHistory::create([
-                    'plan_task_id' => $task->id,
-                    'expected_completion_at' => $expectedCompletion,
-                    'escalation_level' => 0,
-                    'notes' => 'State: ' . $newState->value,
-                ]);
-            } catch (\Exception $e) {
-                // If SLA history table doesn't support this task model, continue without recording
-                Log::warning("Could not record task SLA history: " . $e->getMessage());
-            }
+            TaskSLAHistory::create([
+                'task_id' => $task->id,
+                'expected_completion_at' => $expectedCompletion,
+                'escalation_level' => 0,
+                'notes' => 'State: '.$newState->value,
+            ]);
+
         }
     }
 

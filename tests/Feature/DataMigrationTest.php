@@ -3,12 +3,13 @@
 namespace Tests\Feature;
 
 use App\Domains\Task\Models\Task;
+use App\Domains\Task\Services\TaskWorkflowEngine;
 use App\Enums\TaskState;
 use App\Models\Department;
 use App\Models\MonthlyPlan;
-use App\Models\PlanTask;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class DataMigrationTest extends TestCase
@@ -16,7 +17,9 @@ class DataMigrationTest extends TestCase
     use RefreshDatabase;
 
     protected MonthlyPlan $monthlyPlan;
+
     protected Department $department;
+
     protected User $user;
 
     protected function setUp(): void
@@ -24,9 +27,10 @@ class DataMigrationTest extends TestCase
         parent::setUp();
 
         // Create test data
-        $this->department = Department::factory()->create(['code' => 'MPFM']);
+        $this->department = Department::firstOrCreate(['code' => 'MPFM'], ['name' => 'MPFM', 'is_active' => true]);
         $this->monthlyPlan = MonthlyPlan::factory()->create();
         $this->user = User::factory()->create();
+        $this->user->assignRole(Role::findOrCreate('job_officer', 'web'));
     }
 
     /**
@@ -170,7 +174,7 @@ class DataMigrationTest extends TestCase
         ]);
 
         // Verify SLA was created
-        $this->assertDatabaseHas('task_sla_histories', [
+        $this->assertDatabaseHas('execution_task_sla_histories', [
             'task_id' => $task->id,
             'escalation_level' => 0,
         ]);
@@ -243,7 +247,7 @@ class DataMigrationTest extends TestCase
     {
         $this->actingAs($this->user);
 
-        $engine = app(\App\Domains\Task\Services\TaskWorkflowEngine::class);
+        $engine = app(TaskWorkflowEngine::class);
 
         $tasks = $engine->createFromMonthlyPlan($this->monthlyPlan, [
             [
@@ -270,7 +274,7 @@ class DataMigrationTest extends TestCase
     {
         $this->actingAs($this->user);
 
-        $engine = app(\App\Domains\Task\Services\TaskWorkflowEngine::class);
+        $engine = app(TaskWorkflowEngine::class);
 
         // Create multiple tasks in DRAFT state
         $tasks = collect();
@@ -311,7 +315,7 @@ class DataMigrationTest extends TestCase
      */
     public function test_workflow_statistics_calculation(): void
     {
-        $engine = app(\App\Domains\Task\Services\TaskWorkflowEngine::class);
+        $engine = app(TaskWorkflowEngine::class);
 
         // Create tasks in various states
         Task::create([

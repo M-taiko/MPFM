@@ -27,11 +27,11 @@ class MPFMStep extends Model
 
     public function plan(): BelongsTo
     {
-        return $this->belongsTo(MPFMPlan::class);
+        return $this->belongsTo(MPFMPlan::class, 'plan_id');
     }
 
     public function readings(): HasMany
     {
-        return $this->hasMany(MPFMReading::class);
+        return $this->hasMany(MPFMReading::class, 'step_id');
     }
 }

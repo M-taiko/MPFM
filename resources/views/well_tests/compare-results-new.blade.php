@@ -14,7 +14,7 @@
     }
 
     .test-card {
-        background: white;
+        background: var(--bs-secondary-bg);
         border-radius: 16px;
         box-shadow: 0 4px 20px rgba(0,0,0,0.08);
         margin-bottom: 2rem;
@@ -55,7 +55,7 @@
     .metric-value {
         font-size: 1.5rem;
         font-weight: 700;
-        color: #2d3748;
+        color: var(--bs-body-color);
     }
 
     .metric-label {
@@ -94,7 +94,7 @@
         border: none;
         border-radius: 12px;
         box-shadow: 0 2px 12px rgba(0,0,0,0.06);
-        background: white;
+        background: var(--bs-secondary-bg);
         margin-bottom: 1rem;
     }
 
@@ -107,13 +107,13 @@
     .chart-card .card-title {
         font-size: 0.95rem;
         font-weight: 600;
-        color: #2d3748;
+        color: var(--bs-body-color);
         margin: 0;
     }
 
     .detail-item {
         padding: 0.75rem;
-        background: #f8f9fa;
+        background: var(--bs-tertiary-bg);
         border-radius: 8px;
         margin-bottom: 0.5rem;
     }
@@ -128,7 +128,7 @@
 
     .detail-value {
         font-size: 0.95rem;
-        color: #2d3748;
+        color: var(--bs-body-color);
         font-weight: 500;
         margin-top: 0.25rem;
     }
@@ -142,15 +142,15 @@
         <div class="row align-items-center">
             <div class="col-md-8">
                 <h1 class="mb-2" style="font-size: 2rem; font-weight: 700;">
-                    <i class="fe fe-git-compare mr-2"></i>Well Tests Comparison
+                    <i class="fe fe-git-compare me-2"></i>Well Tests Comparison
                 </h1>
                 <p class="mb-0" style="opacity: 0.9;">
                     Side-by-side analysis of {{ count($comparisonData) }} well tests
                 </p>
             </div>
-            <div class="col-md-4 text-right">
+            <div class="col-md-4 text-end">
                 <a href="{{ route('well_tests.compare') }}" class="btn btn-light btn-lg">
-                    <i class="fe fe-plus mr-2"></i>Select Different Tests
+                    <i class="fe fe-plus me-2"></i>Select Different Tests
                 </a>
             </div>
         </div>
@@ -185,7 +185,7 @@
                     </p>
                     @if($test['start_time'] && $test['end_time'])
                     <p class="mb-0 mt-2" style="opacity: 0.8; font-size: 0.85rem;">
-                        <i class="fe fe-clock mr-1"></i>{{ $test['start_time'] }} → {{ $test['end_time'] }}
+                        <i class="fe fe-clock me-1"></i>{{ $test['start_time'] }} → {{ $test['end_time'] }}
                     </p>
                     @endif
                 </div>
@@ -301,8 +301,8 @@
 
                     <!-- Test Details -->
                     <div style="padding: 1.25rem; border-top: 1px solid #e2e8f0;">
-                        <h6 style="font-weight: 700; color: #2d3748; margin-bottom: 1rem;">
-                            <i class="fe fe-info mr-2"></i>Test Details
+                        <h6 style="font-weight: 700; color: var(--bs-body-color); margin-bottom: 1rem;">
+                            <i class="fe fe-info me-2"></i>Test Details
                         </h6>
                         <div class="row">
                             <div class="col-6">
@@ -333,15 +333,15 @@
                     </div>
 
                     <!-- Charts Section -->
-                    <div style="padding: 1.25rem; background: #f8f9fa;">
-                        <h6 style="font-weight: 700; color: #2d3748; margin-bottom: 1rem;">
-                            <i class="fe fe-bar-chart mr-2"></i>Production Charts
+                    <div style="padding: 1.25rem; background: var(--bs-tertiary-bg);">
+                        <h6 style="font-weight: 700; color: var(--bs-body-color); margin-bottom: 1rem;">
+                            <i class="fe fe-bar-chart me-2"></i>Production Charts
                         </h6>
 
                         <!-- Production Rates Chart -->
                         <div class="chart-card mb-3">
                             <div class="card-header">
-                                <h6 class="card-title"><i class="fe fe-trending-up mr-2"></i>Production Rates</h6>
+                                <h6 class="card-title"><i class="fe fe-trending-up me-2"></i>Production Rates</h6>
                             </div>
                             <div class="card-body">
                                 <canvas id="rates-{{ $test['id'] }}" height="200"></canvas>
@@ -351,7 +351,7 @@
                         <!-- GOR Chart -->
                         <div class="chart-card mb-3">
                             <div class="card-header">
-                                <h6 class="card-title"><i class="fe fe-activity mr-2"></i>GOR Trend</h6>
+                                <h6 class="card-title"><i class="fe fe-activity me-2"></i>GOR Trend</h6>
                             </div>
                             <div class="card-body">
                                 <canvas id="gor-{{ $test['id'] }}" height="200"></canvas>
@@ -367,7 +367,7 @@
 @endsection
 
 @section('js')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{{ asset('assets/vendor/chart-modern.umd.js') }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
 <script>

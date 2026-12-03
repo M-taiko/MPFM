@@ -2,14 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\PlanTask;
-use App\Models\MonthlyPlan;
-use App\Models\WellTest;
 use App\Enums\TaskState;
+use App\Models\PlanTask;
 use App\Services\TaskStateService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class OperatorDashboardController extends Controller
 {
@@ -26,9 +23,9 @@ class OperatorDashboardController extends Controller
         $operator = auth()->user();
 
         // Today's tasks - using many-to-many relationship
-        $todaysTasks = PlanTask::whereHas('operators', function($q) use ($operator) {
-                $q->where('user_id', $operator->id);
-            })
+        $todaysTasks = PlanTask::whereHas('operators', function ($q) use ($operator) {
+            $q->where('user_id', $operator->id);
+        })
             ->today()
             ->with(['monthlyPlan', 'towerModel', 'oilString', 'operators'])
             ->orderBy('priority', 'desc')
@@ -36,18 +33,18 @@ class OperatorDashboardController extends Controller
             ->get();
 
         // This week's tasks
-        $weekTasks = PlanTask::whereHas('operators', function($q) use ($operator) {
-                $q->where('user_id', $operator->id);
-            })
+        $weekTasks = PlanTask::whereHas('operators', function ($q) use ($operator) {
+            $q->where('user_id', $operator->id);
+        })
             ->thisWeek()
             ->with(['monthlyPlan', 'towerModel', 'operators'])
             ->orderBy('scheduled_date', 'asc')
             ->get();
 
         // Pending tasks
-        $pendingTasks = PlanTask::whereHas('operators', function($q) use ($operator) {
-                $q->where('user_id', $operator->id);
-            })
+        $pendingTasks = PlanTask::whereHas('operators', function ($q) use ($operator) {
+            $q->where('user_id', $operator->id);
+        })
             ->pending()
             ->with(['monthlyPlan', 'towerModel', 'operators'])
             ->orderBy('scheduled_date', 'asc')
@@ -55,9 +52,9 @@ class OperatorDashboardController extends Controller
             ->get();
 
         // Overdue tasks
-        $overdueTasks = PlanTask::whereHas('operators', function($q) use ($operator) {
-                $q->where('user_id', $operator->id);
-            })
+        $overdueTasks = PlanTask::whereHas('operators', function ($q) use ($operator) {
+            $q->where('user_id', $operator->id);
+        })
             ->where('scheduled_date', '<', today())
             ->where('completion_status', '!=', 'completed')
             ->with(['monthlyPlan', 'towerModel', 'operators'])
@@ -65,9 +62,9 @@ class OperatorDashboardController extends Controller
             ->get();
 
         // Recent completed tasks (last 7 days)
-        $recentCompleted = PlanTask::whereHas('operators', function($q) use ($operator) {
-                $q->where('user_id', $operator->id);
-            })
+        $recentCompleted = PlanTask::whereHas('operators', function ($q) use ($operator) {
+            $q->where('user_id', $operator->id);
+        })
             ->completed()
             ->where('completed_at', '>=', now()->subDays(7))
             ->with(['monthlyPlan', 'towerModel', 'mpfmTest', 'operators'])
@@ -132,9 +129,9 @@ class OperatorDashboardController extends Controller
     {
         $operator = auth()->user();
 
-        $query = PlanTask::whereHas('operators', function($q) use ($operator) {
-                $q->where('user_id', $operator->id);
-            })
+        $query = PlanTask::whereHas('operators', function ($q) use ($operator) {
+            $q->where('user_id', $operator->id);
+        })
             ->with(['monthlyPlan', 'towerModel', 'oilString', 'operators']);
 
         // Filter by status
@@ -178,7 +175,7 @@ class OperatorDashboardController extends Controller
     public function showTask(PlanTask $planTask)
     {
         // Ensure operator can only view their assigned tasks (multi-operator support)
-        if (!$planTask->isAssignedTo(auth()->id())) {
+        if (! $planTask->isAssignedTo(auth()->id())) {
             abort(403, 'You are not authorized to view this task.');
         }
 
@@ -193,12 +190,12 @@ class OperatorDashboardController extends Controller
     public function startTask(PlanTask $planTask)
     {
         // Check if operator is assigned via pivot table
-        if (!$planTask->isAssignedTo(auth()->id())) {
+        if (! $planTask->isAssignedTo(auth()->id())) {
             abort(403, 'You are not assigned to this task.');
         }
 
         // Check state-based eligibility
-        if (!$planTask->canOperatorStart()) {
+        if (! $planTask->canOperatorStart()) {
             return back()->with('error', 'Task cannot be started in its current state.');
         }
 
@@ -213,10 +210,10 @@ class OperatorDashboardController extends Controller
             );
 
             // Redirect to centralized upload page at /upload with task_id parameter
-            return redirect(route('upload.form') . '?task_id=' . $planTask->id)
+            return redirect(route('upload.form').'?task_id='.$planTask->id)
                 ->with('success', 'Task started successfully. Please upload the log file.');
         } catch (\Exception $e) {
-            return back()->with('error', 'Failed to start task: ' . $e->getMessage());
+            return back()->with('error', 'Failed to start task: '.$e->getMessage());
         }
     }
 
@@ -226,7 +223,7 @@ class OperatorDashboardController extends Controller
     public function completeTask(PlanTask $planTask)
     {
         // Check if operator is assigned via pivot table
-        if (!$planTask->isAssignedTo(auth()->id())) {
+        if (! $planTask->isAssignedTo(auth()->id())) {
             abort(403, 'You are not assigned to this task.');
         }
 
@@ -242,7 +239,7 @@ class OperatorDashboardController extends Controller
 
             return back()->with('success', 'Task completed successfully.');
         } catch (\Exception $e) {
-            return back()->with('error', 'Failed to complete task: ' . $e->getMessage());
+            return back()->with('error', 'Failed to complete task: '.$e->getMessage());
         }
     }
 
@@ -252,7 +249,7 @@ class OperatorDashboardController extends Controller
     public function uploadLog(PlanTask $planTask)
     {
         // Check if operator is assigned via pivot table (multi-operator support)
-        if (!$planTask->isAssignedTo(auth()->id())) {
+        if (! $planTask->isAssignedTo(auth()->id())) {
             abort(403);
         }
 
@@ -286,9 +283,9 @@ class OperatorDashboardController extends Controller
         $month = $request->get('month', now()->month);
         $year = $request->get('year', now()->year);
 
-        $tasks = PlanTask::whereHas('operators', function($q) use ($operator) {
-                $q->where('user_id', $operator->id);
-            })
+        $tasks = PlanTask::whereHas('operators', function ($q) use ($operator) {
+            $q->where('user_id', $operator->id);
+        })
             ->whereYear('scheduled_date', $year)
             ->whereMonth('scheduled_date', $month)
             ->with(['monthlyPlan', 'towerModel', 'operators'])
@@ -304,9 +301,9 @@ class OperatorDashboardController extends Controller
     {
         $operator = auth()->user();
 
-        $query = PlanTask::whereHas('operators', function($q) use ($operator) {
-                $q->where('user_id', $operator->id);
-            })
+        $query = PlanTask::whereHas('operators', function ($q) use ($operator) {
+            $q->where('user_id', $operator->id);
+        })
             ->completed()
             ->with(['monthlyPlan', 'towerModel', 'mpfmTest', 'operators']);
 
@@ -326,10 +323,10 @@ class OperatorDashboardController extends Controller
     /**
      * Store uploaded log file and complete the task
      */
-    public function storeUploadLog(\Illuminate\Http\Request $request, PlanTask $planTask)
+    public function storeUploadLog(Request $request, PlanTask $planTask)
     {
         // Check if operator is assigned
-        if (!$planTask->isAssignedTo(auth()->id())) {
+        if (! $planTask->isAssignedTo(auth()->id())) {
             abort(403, 'You are not assigned to this task.');
         }
 
@@ -343,8 +340,8 @@ class OperatorDashboardController extends Controller
             // Store the file
             if ($request->hasFile('log_file')) {
                 $file = $request->file('log_file');
-                $filename = $planTask->id . '_' . auth()->id() . '_' . time() . '.' . $file->getClientOriginalExtension();
-                $path = $file->storeAs('uploads/task_logs', $filename, 'public');
+                $filename = $planTask->id.'_'.auth()->id().'_'.time().'.'.$file->getClientOriginalExtension();
+                $path = $file->storeAs('uploads/task_logs', $filename, 'test_logs');
 
                 // Update task with file info
                 $planTask->update([
@@ -357,23 +354,23 @@ class OperatorDashboardController extends Controller
                     ->with('success', 'Task completed successfully! Log file uploaded.');
             }
         } catch (\Exception $e) {
-            return back()->with('error', 'Failed to upload file: ' . $e->getMessage());
+            return back()->with('error', 'Failed to upload file: '.$e->getMessage());
         }
     }
 
     /**
      * View all tasks of the month with filters
      */
-    public function monthlyTasks(\Illuminate\Http\Request $request)
+    public function monthlyTasks(Request $request)
     {
         $operator = auth()->user();
         $month = $request->get('month', now()->month);
         $year = $request->get('year', now()->year);
         $status = $request->get('status', ''); // all, pending, in_progress, completed
 
-        $query = PlanTask::whereHas('operators', function($q) use ($operator) {
-                $q->where('user_id', $operator->id);
-            })
+        $query = PlanTask::whereHas('operators', function ($q) use ($operator) {
+            $q->where('user_id', $operator->id);
+        })
             ->whereYear('scheduled_date', $year)
             ->whereMonth('scheduled_date', $month)
             ->with(['monthlyPlan', 'towerModel', 'oilString', 'operators']);
@@ -389,16 +386,16 @@ class OperatorDashboardController extends Controller
 
         // Get available months for dropdown
         $availableMonths = collect(range(1, 12))->map(function ($m) {
-            return ['value' => $m, 'label' => \Carbon\Carbon::createFromDate(2026, $m, 1)->format('F')];
+            return ['value' => $m, 'label' => Carbon::createFromDate(2026, $m, 1)->format('F')];
         });
 
         // Get available years
         $availableYears = collect(range(2024, 2027))->reverse();
 
         // Count by status
-        $statusCounts = PlanTask::whereHas('operators', function($q) use ($operator) {
-                $q->where('user_id', $operator->id);
-            })
+        $statusCounts = PlanTask::whereHas('operators', function ($q) use ($operator) {
+            $q->where('user_id', $operator->id);
+        })
             ->whereYear('scheduled_date', $year)
             ->whereMonth('scheduled_date', $month)
             ->selectRaw('completion_status, COUNT(*) as count')

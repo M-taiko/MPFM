@@ -1,24 +1,16 @@
-@php $themeDir = config('app.ui_rtl', false) ? 'css-rtl' : 'css'; @endphp
-<!-- Title -->
-<title> @yield("title")</title>
-<!-- Favicon -->
-<link rel="icon" href="{{URL::asset('assets/img/brand/favicon.svg')}}" type="image/svg+xml"/>
-<!-- Icons css -->
-<link href="{{URL::asset('assets/css/icons.css')}}" rel="stylesheet">
-<!--  Custom Scroll bar-->
-<link href="{{URL::asset('assets/plugins/mscrollbar/jquery.mCustomScrollbar.css')}}" rel="stylesheet"/>
-<!--  Sidebar css -->
-<link href="{{URL::asset('assets/plugins/sidebar/sidebar.css')}}" rel="stylesheet">
-<!-- Sidemenu css -->
-<link rel="stylesheet" href="{{URL::asset('assets/'.$themeDir.'/sidemenu.css')}}">
+@include('layouts.loader-styles')
+@php $themeDir = config('app.ui_rtl', false) ? 'css-rtl' : 'css'; $bootstrapCss=config('app.ui_rtl',false)?'bootstrap.rtl.min.css':'bootstrap.min.css'; @endphp
+<title>@yield('title', config('app.name','Oil Field Management System'))</title>
+<link rel="icon" href="{{ asset('assets/img/brand/favicon.svg') }}" type="image/svg+xml">
+<link href="{{ asset('assets/plugins/bootstrap/css/'.$bootstrapCss) }}?v={{ filemtime(public_path('assets/plugins/bootstrap/css/'.$bootstrapCss)) }}" rel="stylesheet">
+<link href="{{ asset('assets/css/icons.css') }}" rel="stylesheet">
+<link href="{{ asset('assets/plugins/mscrollbar/jquery.mCustomScrollbar.css') }}" rel="stylesheet">
+<link href="{{ asset('assets/'.$themeDir.'/sidemenu.css') }}" rel="stylesheet">
+<link href="{{ asset('assets/'.$themeDir.'/style.css') }}?v={{ filemtime(public_path('assets/'.$themeDir.'/style.css')) }}" rel="stylesheet">
+<link href="{{ asset('assets/'.$themeDir.'/style-dark.css') }}" rel="stylesheet">
+<link href="{{ asset('assets/'.$themeDir.'/skin-modes.css') }}" rel="stylesheet">
+<link href="{{ asset('assets/css/ofshell.css') }}" rel="stylesheet">
 @yield('css')
 @stack('styles')
-<!--- Style css -->
-<link href="{{URL::asset('assets/'.$themeDir.'/style.css')}}" rel="stylesheet">
-<!--- Dark-mode css -->
-<link href="{{URL::asset('assets/'.$themeDir.'/style-dark.css')}}" rel="stylesheet">
-<!---Skinmodes css-->
-<link href="{{URL::asset('assets/'.$themeDir.'/skin-modes.css')}}" rel="stylesheet">
-<!-- Dark shell (sidebar + navbar) -->
-<link href="{{ URL::asset('assets/css/ofshell.css') }}" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link href="{{ asset('assets/css/app-ux.css') }}?v={{ filemtime(public_path('assets/css/app-ux.css')) }}" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">

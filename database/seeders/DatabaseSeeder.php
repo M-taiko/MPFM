@@ -16,6 +16,9 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        if (! app()->environment(['local', 'testing'])) {
+            throw new \RuntimeException('Demo account seeders are disabled outside local/testing.');
+        }
         $this->command->info('Starting database seeding...');
 
         // Step 1: Departments (must be before users)

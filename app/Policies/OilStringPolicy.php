@@ -2,8 +2,8 @@
 
 namespace App\Policies;
 
-use App\Models\User;
 use App\Models\OilString;
+use App\Models\User;
 
 class OilStringPolicy
 {
@@ -12,7 +12,7 @@ class OilStringPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasAnyRole(['admin', 'mpfm_supervisor', 'mpfm_operator']);
+        return true; // Asset directory is available to every authenticated user.
     }
 
     /**
@@ -20,7 +20,7 @@ class OilStringPolicy
      */
     public function view(User $user, OilString $oilString): bool
     {
-        return $user->hasAnyRole(['admin', 'mpfm_supervisor', 'mpfm_operator']);
+        return true; // Asset directory is available to every authenticated user.
     }
 
     /**
@@ -28,7 +28,7 @@ class OilStringPolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasAnyRole(['admin', 'mpfm_supervisor']);
+        return $user->canManageLocations() || $user->hasRole('mpfm_supervisor');
     }
 
     /**
@@ -36,7 +36,7 @@ class OilStringPolicy
      */
     public function update(User $user, OilString $oilString): bool
     {
-        return $user->hasAnyRole(['admin', 'mpfm_supervisor']);
+        return $user->canManageLocations() || $user->hasRole('mpfm_supervisor');
     }
 
     /**
@@ -44,7 +44,6 @@ class OilStringPolicy
      */
     public function delete(User $user, OilString $oilString): bool
     {
-        return $user->hasRole('admin');
+        return $user->canManageLocations();
     }
 }
-

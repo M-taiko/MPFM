@@ -8,7 +8,7 @@
         transition: all 0.3s ease;
         border-left: 4px solid #667eea;
         border-radius: 8px;
-        background: white;
+        background: var(--bs-secondary-bg);
     }
 
     .notification-card.unread {
@@ -17,7 +17,7 @@
     }
 
     .notification-card.read {
-        background: white;
+        background: var(--bs-secondary-bg);
         border-left-color: #e2e8f0;
         opacity: 0.7;
     }
@@ -56,7 +56,7 @@
         <div class="page-leftheader">
             <h4 class="page-title mb-0">All Notifications</h4>
             <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url('/dashboard') }}"><i class="fe fe-home mr-2"></i>Home</a></li>
+                <li class="breadcrumb-item"><a href="{{ url('/dashboard') }}"><i class="fe fe-home me-2"></i>Home</a></li>
                 <li class="breadcrumb-item active" aria-current="page">Notifications</li>
             </ol>
         </div>
@@ -65,7 +65,7 @@
             <form action="{{ route('notifications.mark-all-as-read') }}" method="POST" style="display: inline;">
                 @csrf
                 <button type="submit" class="btn btn-primary">
-                    <i class="fe fe-check mr-2"></i>Mark All as Read
+                    <i class="fe fe-check me-2"></i>Mark All as Read
                 </button>
             </form>
             @endif
@@ -118,17 +118,17 @@
                  style="{{ !$notification->read_at ? 'border-left-color: '.$color.';' : '' }}">
                 <div class="d-flex align-items-start">
                     <!-- Icon -->
-                    <div class="notification-icon mr-3 flex-shrink-0" style="background: linear-gradient(135deg, {{ $color }} 0%, {{ $color }}cc 100%);">
+                    <div class="notification-icon me-3 flex-shrink-0" style="background: linear-gradient(135deg, {{ $color }} 0%, {{ $color }}cc 100%);">
                         <i class="fe {{ $icon }}"></i>
                     </div>
 
                     <!-- Content -->
                     <div class="flex-grow-1">
                         <div class="d-flex justify-content-between align-items-start mb-2">
-                            <h6 style="margin: 0; font-weight: 700; color: #2d3748; font-size: 1.05rem;">
+                            <h6 style="margin: 0; font-weight: 700; color: var(--bs-body-color); font-size: 1.05rem;">
                                 {{ $notifTitle }}
                                 @if(!$notification->read_at)
-                                    <span class="badge badge-pill" style="background: {{ $color }}; color: white; font-size: 0.65rem; margin-left: 6px;">New</span>
+                                    <span class="badge rounded-pill" style="background: {{ $color }}; color: white; font-size: 0.65rem; margin-left: 6px;">New</span>
                                 @endif
                             </h6>
                             @if(!$notification->read_at)
@@ -141,7 +141,7 @@
 
                         <!-- Task details (TaskStatusNotification) -->
                         @if($isTaskNotification)
-                        <div style="background: #f8f9fa; padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 0.75rem;">
+                        <div style="background: var(--bs-tertiary-bg); padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 0.75rem;">
                             <div class="row">
                                 <div class="col-md-6">
                                     <small style="color: #64748b;"><strong>Task:</strong> {{ $data['task_title'] ?? 'N/A' }}</small>
@@ -153,7 +153,7 @@
                         </div>
                         @elseif(isset($data['task_identifier']))
                         {{-- Legacy test_uploaded --}}
-                        <div style="background: #f8f9fa; padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 0.75rem;">
+                        <div style="background: var(--bs-tertiary-bg); padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 0.75rem;">
                             <div class="row">
                                 <div class="col-md-6">
                                     <small style="color: #64748b;"><strong>Task:</strong> {{ $data['task_identifier'] ?? 'N/A' }}</small>
@@ -171,7 +171,7 @@
                         <!-- Timestamp + Actions -->
                         <div class="d-flex justify-content-between align-items-center">
                             <small style="color: #a0aec0;">
-                                <i class="fe fe-clock mr-1"></i>{{ $notification->created_at->diffForHumans() }}
+                                <i class="fe fe-clock me-1"></i>{{ $notification->created_at->diffForHumans() }}
                             </small>
 
                             <div>
@@ -222,15 +222,13 @@
         <div class="modal-content">
             <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none;">
                 <h5 class="modal-title" id="viewersModalLabel" style="color: white;">Who Viewed This Notification</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="color: white;">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" style="color: white;"></button>
             </div>
             <div class="modal-body" id="viewersContent">
                 <!-- Content will be loaded here -->
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -241,7 +239,7 @@
         let content = '';
 
         if (!viewers || viewers.length === 0) {
-            content = '<div class="alert alert-info"><i class="fe fe-info mr-2"></i>No one has viewed this notification yet</div>';
+            content = '<div class="alert alert-info"><i class="fe fe-info me-2"></i>No one has viewed this notification yet</div>';
         } else {
             content = '<div class="viewers-list">';
             viewers.forEach((viewer, index) => {
@@ -249,7 +247,7 @@
                 content += `
                     <div class="viewer-item" style="padding: 1rem; border-bottom: 1px solid #e3e6f0; display: flex; justify-content: space-between; align-items: center;">
                         <div>
-                            <h6 style="margin: 0 0 0.25rem 0; font-weight: 600; color: #2d3748;">${viewer.user_name}</h6>
+                            <h6 style="margin: 0 0 0.25rem 0; font-weight: 600; color: var(--bs-body-color);">${viewer.user_name}</h6>
                             <small style="color: #64748b;">
                                 <i class="fe fe-tag" style="font-size: 0.7rem;"></i>
                                 ${viewer.user_role}

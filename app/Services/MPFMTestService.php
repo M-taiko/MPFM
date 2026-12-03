@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\MPFMOperationalPlan;
 use App\Models\MPFMTest;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class MPFMTestService
 {
@@ -12,94 +14,38 @@ class MPFMTestService
      */
     public function calculateKPIs(MPFMTest $test): array
     {
-        $kpis = [];
-
-        // Use standard condition rates (SC) if available, fallback to liquid conditions (LC)
-        $oilRate = $test->qo_sc ?? $test->qo_lc ?? $test->oil_rate ?? 0;
-        $gasRate = $test->qg_sc ?? $test->qg_lc ?? $test->gas_rate ?? 0;
-        $waterRate = $test->qw_sc ?? $test->qw_lc ?? 0;
-
-        // Calculate water cut if not directly available
-        $waterCut = $test->water_cut ?? 0;
-        if ($waterCut == 0 && $oilRate > 0 && $waterRate > 0) {
-            $waterCut = ($waterRate / ($oilRate + $waterRate)) * 100;
-        }
-
-        // GOR (Gas-Oil Ratio): Gas Rate / Oil Rate
-        if (is_numeric($oilRate) && $oilRate > 0) {
-            $kpis['gor'] = round($gasRate / $oilRate, 4);
-        } else {
-            $kpis['gor'] = 0;
-        }
-
-        // WLR (Water-Liquid Ratio): Water Rate / (Oil Rate + Water Rate) * 100
-        $totalLiquid = $oilRate + $waterRate;
-        if (is_numeric($totalLiquid) && $totalLiquid > 0) {
-            $kpis['wlr'] = round(($waterRate / $totalLiquid) * 100, 2);
-        } else {
-            $kpis['wlr'] = 0;
-        }
-
-        // BSW (Basic Sediment and Water) - percentage of water in total liquid
-        if (is_numeric($totalLiquid) && $totalLiquid > 0) {
-            $kpis['bsw'] = round(($waterRate / $totalLiquid) * 100, 2);
-        } else {
-            $kpis['bsw'] = $waterCut > 0 ? round($waterCut, 2) : 0;
-        }
-
-        // Total liquid rate (oil + water)
-        $kpis['total_liquid_rate'] = round($totalLiquid, 2);
-
-        // Total production rate (oil + water + gas)
-        $kpis['total_production_rate'] = round($oilRate + $waterRate + $gasRate, 2);
-
-        // GVF (Gas Volume Fraction): Gas / (Oil + Water + Gas) * 100
-        $totalVolume = $oilRate + $waterRate + $gasRate;
-        if (is_numeric($totalVolume) && $totalVolume > 0) {
-            $kpis['gvf'] = round(($gasRate / $totalVolume) * 100, 2);
-        } else {
-            $kpis['gvf'] = 0;
-        }
-
-        // Productivity Index (PI): Oil Rate / Pressure differential
-        $pressure = $test->pressure_avg ?? $test->pressure ?? 0;
-        if (is_numeric($pressure) && $pressure > 0 && $oilRate > 0) {
-            $kpis['productivity_index'] = round($oilRate / $pressure, 6);
-        } else {
-            $kpis['productivity_index'] = 0;
-        }
-
-        // Add density fields from database (Line Conditions - LC)
-        $kpis['po'] = $test->po_lc ?? 0;  // Oil density (kg/m³)
-        $kpis['pw'] = $test->pw_lc ?? 0;  // Water density (kg/m³)
-        $kpis['pg'] = $test->pg_lc ?? 0;  // Gas density (kg/m³)
-
-        // Add mass flow rates (kg/d)
-        $kpis['mo'] = $test->mo_lc ?? 0;  // Oil mass flow (kg/d)
-        $kpis['mw'] = $test->mw_lc ?? 0;  // Water mass flow (kg/d)
-        $kpis['mg'] = $test->mg_lc ?? 0;  // Gas mass flow (kg/d)
-
-        // Add formation volume factors (FVF)
-        $kpis['bo'] = $test->bo ?? 0;  // Oil FVF (Rm³/Sm³)
-        $kpis['bw'] = $test->bw ?? 0;  // Water FVF (Rm³/Sm³)
-        $kpis['bg'] = $test->bg ?? 0;  // Gas FVF (Rm³/Sm³)
-
-        // Add PVT properties
-        $kpis['z_factor'] = $test->z_factor ?? 0;  // Gas compressibility factor (dimensionless)
-        $kpis['rst'] = $test->rst ?? 0;  // Solution GOR (Scf/STB)
-
-        // Add water rate if available
-        $kpis['water_rate'] = $waterRate > 0 ? round($waterRate, 2) : 0;
-
-        // Add source field names for debugging
-        $kpis['source_fields'] = [
-            'oil_rate_source' => !empty($test->qo_sc) ? 'qo_sc' : (!empty($test->qo_lc) ? 'qo_lc' : (!empty($test->oil_rate) ? 'oil_rate' : 'missing')),
-            'gas_rate_source' => !empty($test->qg_sc) ? 'qg_sc' : (!empty($test->qg_lc) ? 'qg_lc' : (!empty($test->gas_rate) ? 'gas_rate' : 'missing')),
-            'water_rate_source' => !empty($test->qw_sc) ? 'qw_sc' : (!empty($test->qw_lc) ? 'qw_lc' : 'missing'),
-            'pressure_source' => !empty($test->pressure_avg) ? 'pressure_avg' : (!empty($test->pressure) ? 'pressure' : 'missing'),
-            'density_source' => 'database fields (po_lc, pw_lc, pg_lc)',
-            'mass_flow_source' => 'database fields (mo_lc, mw_lc, mg_lc)',
+        // Canonical manual-test contract: oil STB/day, gas MMscf/day, water cut percent.
+        // Historical LC/SC columns can carry different units: never silently mix them.
+        $number = fn ($key) => is_numeric($test->$key) ? (float) $test->$key : null;
+        $oil = $number('oil_rate');
+        $gas = $number('gas_rate');
+        $cut = $number('water_cut');
+        $water = $oil !== null && $cut !== null && $cut >= 0 && $cut < 100
+            ? $oil * $cut / (100 - $cut) : null;
+        $liquid = $oil !== null && $water !== null ? $oil + $water : null;
+        $kpis = [
+            'calculation_version' => 'field_units_v2',
+            'units' => ['oil_rate' => 'STB/day', 'gas_rate' => 'MMscf/day', 'water_rate' => 'STB/day', 'gor' => 'scf/STB', 'total_liquid_rate' => 'STB/day'],
+            'gor' => $oil !== null && $oil > 0 && $gas !== null ? round($gas * 1000000 / $oil, 4) : null,
+            'wlr' => $cut,
+            'bsw' => $number('bsw'),
+            'water_rate' => $water !== null ? round($water, 2) : null,
+            'total_liquid_rate' => $liquid !== null ? round($liquid, 2) : null,
+            // Gas and liquid rates cannot be added without a common volumetric basis.
+            'total_production_rate' => null,
+            'gvf' => $number('gvf'),
+            // A measured pressure alone does not provide reservoir-to-bottomhole drawdown.
+            'productivity_index' => null,
+            'unavailable_reasons' => [
+                'total_production_rate' => 'Gas and liquid have different rate units.',
+                'productivity_index' => 'Reservoir pressure and flowing bottomhole pressure are required.',
+                'gvf' => 'Use measured GVF or validated volumes at matching conditions.',
+            ],
+            'source_fields' => ['oil_rate_source' => $oil !== null ? 'oil_rate' : 'missing', 'gas_rate_source' => $gas !== null ? 'gas_rate' : 'missing', 'water_rate_source' => $water !== null ? 'derived_from_oil_rate_and_water_cut' : 'missing'],
         ];
+        foreach (['po' => 'po_lc', 'pw' => 'pw_lc', 'pg' => 'pg_lc', 'mo' => 'mo_lc', 'mw' => 'mw_lc', 'mg' => 'mg_lc', 'bo' => 'bo', 'bw' => 'bw', 'bg' => 'bg', 'z_factor' => 'z_factor', 'rst' => 'rst'] as $key => $source) {
+            $kpis[$key] = $number($source);
+        }
 
         return $kpis;
     }
@@ -109,26 +55,31 @@ class MPFMTestService
      */
     public function createOrUpdate(array $data, ?MPFMTest $test = null): MPFMTest
     {
-        DB::beginTransaction();
+        if (array_key_exists('status', $data) && $data['status'] === null) {
+            unset($data['status']);
+        }
+        if (isset($data['status']) && ! in_array($data['status'], ['draft', 'submitted'], true)) {
+            throw ValidationException::withMessages(['status' => 'Use the dedicated review action to approve or reject a test.']);
+        }
 
-        try {
+        return DB::transaction(function () use ($data, $test) {
             if ($test) {
+                $test = MPFMTest::whereKey($test->id)->lockForUpdate()->firstOrFail();
+                if (! in_array($test->status, ['draft', 'rejected'], true)) {
+                    throw ValidationException::withMessages(['status' => 'Submitted and approved tests cannot be edited through the measurement form.']);
+                }
                 $test->update($data);
-                $test->refresh();
             } else {
-                $test = MPFMTest::create($data);
+                $test = MPFMTest::create(array_merge(['status' => 'draft'], $data));
+            }
+            $test->refresh();
+            $test->update(['calculated_kpis' => $this->calculateKPIs($test)]);
+            if (auth()->user()) {
+                app(ReportHistory::class)->capture($test, auth()->user(), 'measurements.saved');
             }
 
-            // Calculate and store KPIs
-            $kpis = $this->calculateKPIs($test);
-            $test->update(['calculated_kpis' => $kpis]);
-
-            DB::commit();
             return $test->fresh();
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+        }, 3);
     }
 
     /**
@@ -143,7 +94,7 @@ class MPFMTestService
 
         // Operators can only create tests for assets assigned to them
         if ($user->hasRole('mpfm_operator')) {
-            $hasAccess = \App\Models\MPFMOperationalPlan::where('assigned_user_id', $user->id)
+            $hasAccess = MPFMOperationalPlan::where('assigned_user_id', $user->id)
                 ->where('oil_field_id', $oilFieldId)
                 ->where('tower_id', $towerId)
                 ->where(function ($query) use ($oilStringId) {
@@ -158,4 +109,3 @@ class MPFMTestService
         return false;
     }
 }
-

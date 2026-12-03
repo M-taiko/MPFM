@@ -1,6 +1,6 @@
 @extends('layouts.master')
 
-@section('title', 'Add Testing Unit')
+@section('title', 'Add Equipment')
 
 @section('content')
     @include('test_vessels._dark_form', ['testVessel' => null])

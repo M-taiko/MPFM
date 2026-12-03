@@ -43,7 +43,7 @@
 /* Stat cards */
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 1rem; margin-bottom: 1.75rem; }
 .stat-card {
-    background: #fff; border-radius: 16px; padding: 1.25rem;
+    background: var(--bs-secondary-bg); border-radius: 16px; padding: 1.25rem;
     border: 1px solid #e8edf2; box-shadow: 0 2px 10px rgba(0,0,0,.05);
     display: flex; flex-direction: column; gap: .5rem;
 }
@@ -62,7 +62,7 @@
 
 /* Cards */
 .dash-card {
-    background: #fff; border-radius: 18px;
+    background: var(--bs-secondary-bg); border-radius: 18px;
     border: 1px solid #e8edf2; box-shadow: 0 2px 10px rgba(0,0,0,.05);
     overflow: hidden; margin-bottom: 1.5rem;
 }
@@ -70,7 +70,7 @@
     padding: 1.1rem 1.5rem; border-bottom: 1px solid #f1f5f9;
     display: flex; align-items: center; justify-content: space-between;
 }
-.dash-card-head h5 { margin: 0; font-size: .95rem; font-weight: 700; color: #1e293b; }
+.dash-card-head h5 { margin: 0; font-size: .95rem; font-weight: 700; color: var(--bs-body-color); }
 .dash-card-head a  { font-size: .78rem; color: var(--dept-color); font-weight: 600; text-decoration: none; }
 .dash-card-body    { padding: 1.25rem 1.5rem; }
 
@@ -86,7 +86,7 @@
     width: 36px; height: 36px; border-radius: 9px; flex-shrink: 0;
     display: flex; align-items: center; justify-content: center; font-size: .85rem;
 }
-.task-row .tr-title { font-size: .85rem; font-weight: 600; color: #1e293b; }
+.task-row .tr-title { font-size: .85rem; font-weight: 600; color: var(--bs-body-color); }
 .task-row .tr-sub   { font-size: .73rem; color: #9ca3af; }
 .task-row .tr-badge {
     margin-left: auto; flex-shrink: 0;
@@ -114,7 +114,7 @@
 .ring-track { fill: none; stroke: #e2e8f0; stroke-width: 8; }
 .ring-fill  { fill: none; stroke: var(--dept-color); stroke-width: 8;
               stroke-linecap: round; transition: stroke-dashoffset .8s ease; }
-.ring-label { position: absolute; font-size: 1.2rem; font-weight: 800; color: #1e293b; }
+.ring-label { position: absolute; font-size: 1.2rem; font-weight: 800; color: var(--bs-body-color); }
 
 /* Trend chart */
 .trend-bars { display: flex; align-items: flex-end; gap: .5rem; height: 80px; }
@@ -293,7 +293,7 @@
                     <div style="display:flex; align-items:center; gap:.6rem; margin-bottom:.6rem;">
                         <div class="pri-dot pri-{{ $pri }}"></div>
                         <div style="flex:1; font-size:.8rem; font-weight:500; color:#374151; text-transform:capitalize;">{{ $pri }}</div>
-                        <div style="font-size:.8rem; font-weight:700; color:#1e293b;">{{ $cnt }}</div>
+                        <div style="font-size:.8rem; font-weight:700; color:var(--bs-body-color);">{{ $cnt }}</div>
                     </div>
                     @endforeach
                     @php $totalP = array_sum($byPriority) ?: 1; @endphp

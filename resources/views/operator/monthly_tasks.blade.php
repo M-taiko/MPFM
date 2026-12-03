@@ -130,17 +130,17 @@
 
     <!-- Tasks Table -->
     <div class="card border-0 shadow-sm">
-        <div class="card-header bg-light border-bottom">
+        <div class="card-header bg-body-tertiary border-bottom">
             <h6 class="mb-0 fw-bold">
                 <i class="fe fe-list me-2"></i>Tasks
-                <span class="badge badge-primary ms-2">{{ $tasks->total() }}</span>
+                <span class="badge text-bg-primary ms-2">{{ $tasks->total() }}</span>
             </h6>
         </div>
         <div class="card-body p-0">
             @if($tasks->count() > 0)
                 <div class="table-responsive">
                     <table class="table table-hover mb-0">
-                        <thead class="bg-light">
+                        <thead class="bg-body-tertiary">
                             <tr>
                                 <th class="text-muted small fw-bold">Well</th>
                                 <th class="text-muted small fw-bold">Tower</th>
@@ -162,7 +162,7 @@
                                         <span class="text-muted small">{{ $task->towerModel?->name ?? 'N/A' }}</span>
                                     </td>
                                     <td>
-                                        <span class="badge badge-light text-dark">
+                                        <span class="badge text-bg-light text-body-emphasis">
                                             {{ $task->oilString?->string_identifier ?? 'N/A' }}
                                         </span>
                                     </td>
@@ -173,15 +173,15 @@
                                     </td>
                                     <td>
                                         @if($task->completion_status === 'pending')
-                                            <span class="badge badge-warning">
+                                            <span class="badge text-bg-warning">
                                                 <i class="fe fe-clock me-1"></i>Pending
                                             </span>
                                         @elseif($task->completion_status === 'in_progress')
-                                            <span class="badge badge-info">
+                                            <span class="badge text-bg-info">
                                                 <i class="fe fe-play-circle me-1"></i>In Progress
                                             </span>
                                         @else
-                                            <span class="badge badge-success">
+                                            <span class="badge text-bg-success">
                                                 <i class="fe fe-check-circle me-1"></i>Completed
                                             </span>
                                         @endif
@@ -199,7 +199,7 @@
                                                 </span>
                                             @endforeach
                                             @if($task->operators->count() > 3)
-                                                <span class="badge badge-sm badge-light text-dark">+{{ $task->operators->count() - 3 }}</span>
+                                                <span class="badge badge-sm text-bg-light text-body-emphasis">+{{ $task->operators->count() - 3 }}</span>
                                             @endif
                                         </div>
                                     </td>
@@ -225,7 +225,7 @@
                 </div>
 
                 <!-- Pagination -->
-                <div class="card-footer bg-light border-top">
+                <div class="card-footer bg-body-tertiary border-top">
                     {{ $tasks->links() }}
                 </div>
             @else

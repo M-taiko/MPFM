@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\WellTest;
 use App\Models\TestData;
-use App\Models\OperatorPlan;
+use App\Models\WellTest;
+use App\Services\ChartService;
 use App\Services\LogParserService;
 use App\Services\MetricsService;
-use App\Services\ChartService;
 use App\Services\OperatorPlanService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Yajra\DataTables\DataTables;
@@ -17,8 +17,11 @@ use Yajra\DataTables\DataTables;
 class WellTestController extends Controller
 {
     protected $logParserService;
+
     protected $metricsService;
+
     protected $chartService;
+
     protected $operatorPlanService;
 
     public function __construct(
@@ -27,6 +30,8 @@ class WellTestController extends Controller
         ChartService $chartService,
         OperatorPlanService $operatorPlanService
     ) {
+        $this->middleware('auth');
+        $this->middleware('can:viewAny,App\\Models\\WellTest');
         $this->logParserService = $logParserService;
         $this->metricsService = $metricsService;
         $this->chartService = $chartService;
@@ -36,38 +41,39 @@ class WellTestController extends Controller
     public function index()
     {
         // the archive page filters/sorts client-side, so send a light row per test (no raw log rows)
-        $tests = WellTest::select('id', 'client', 'field', 'well', 'operator', 'test_date', 'test_type', 'wellhead_tower', 'wellhead_string', 'filename', 'calculated_metrics', 'created_at')
-            ->orderByDesc('test_date')->orderByDesc('id')->get()
-            ->map(function ($t) {
-                $m = $t->calculated_metrics ?? [];
-                $num = fn ($k) => isset($m[$k]) && is_numeric($m[$k]) ? (float) $m[$k] : null;
+        $paginator = WellTest::accessibleTo(auth()->user())->when(request()->filled('q'), fn ($q) => $q->where(fn ($q) => $q->where('well', 'like', '%'.request('q').'%')->orWhere('field', 'like', '%'.request('q').'%')->orWhere('client', 'like', '%'.request('q').'%')))->select('id', 'client', 'field', 'well', 'operator', 'test_date', 'test_type', 'wellhead_tower', 'wellhead_string', 'filename', 'calculated_metrics', 'created_at')
+            ->orderByDesc('test_date')->orderByDesc('id')->paginate(50)->withQueryString();
+        $tests = $paginator->getCollection()->map(function ($t) {
+            $m = $t->calculated_metrics ?? [];
+            $num = fn ($k) => isset($m[$k]) && is_numeric($m[$k]) ? (float) $m[$k] : null;
 
-                return [
-                    'id' => $t->id,
-                    'well' => $t->well,
-                    'client' => $t->client,
-                    'field' => $t->field,
-                    'operator' => $t->operator,
-                    'test_type' => $t->test_type,
-                    'tower' => $t->wellhead_tower,
-                    'string' => $t->wellhead_string,
-                    'filename' => $t->filename,
-                    'date' => $t->test_date ? \Illuminate\Support\Carbon::parse($t->test_date)->format('Y-m-d') : null,
-                    'created' => $t->created_at?->toIso8601String(),
-                    'oil' => $num('oil_rate'),
-                    'gas' => $num('gas_rate'),
-                    'gor' => $num('gor'),
-                    'bsw' => $num('bsw'),
-                    'gvf' => $num('gvf'),
-                    'pressure' => $num('avg_pressure'),
-                ];
-            })->values();
+            return [
+                'id' => $t->id,
+                'well' => $t->well,
+                'client' => $t->client,
+                'field' => $t->field,
+                'operator' => $t->operator,
+                'test_type' => $t->test_type,
+                'tower' => $t->wellhead_tower,
+                'string' => $t->wellhead_string,
+                'filename' => $t->filename,
+                'date' => $t->test_date ? Carbon::parse($t->test_date)->format('Y-m-d') : null,
+                'created' => $t->created_at?->toIso8601String(),
+                'oil' => $num('oil_rate'),
+                'gas' => $num('gas_rate'),
+                'gor' => $num('gor'),
+                'bsw' => $num('bsw'),
+                'gvf' => $num('gvf'),
+                'pressure' => $num('avg_pressure'),
+            ];
+        })->values();
 
-        return view('well_tests.index', compact('tests'));
+        return view('well_tests.index', compact('tests', 'paginator'));
     }
 
     public function show($id)
     {
+        $this->authorize('view', WellTest::findOrFail($id));
         $wellTest = WellTest::findOrFail($id);
 
         // Get test data from JSON column
@@ -103,6 +109,7 @@ class WellTestController extends Controller
      */
     public function print($id)
     {
+        $this->authorize('view', WellTest::findOrFail($id));
         $wellTest = WellTest::findOrFail($id);
 
         $rows = $wellTest->test_data['rows'] ?? [];
@@ -121,14 +128,18 @@ class WellTestController extends Controller
             'pressure_temp_chart_data' => $this->chartService->preparePressureTempChartData($rows, $columns),
         ]);
     }
+
     public function create()
     {
-        return view('well_tests.create');
+        $this->authorize('create', WellTest::class);
+
+        return redirect()->route('upload.form');
     }
 
     public function store(Request $request)
     {
-        $request->validate([
+        $this->authorize('create', WellTest::class);
+        $validated = $request->validate([
             'logfile' => 'required|file|mimes:txt,vxlog,log,csv,tsv|max:10240', // Added tsv and increased size
             'client' => 'required|string|max:255',
             'field' => 'required|string|max:255',
@@ -144,8 +155,8 @@ class WellTestController extends Controller
 
             // Validate parsed data
             $validationErrors = $this->logParserService->validateParsedData($parsedData);
-            if (!empty($validationErrors)) {
-                throw new \Exception('Invalid file format: ' . implode(', ', $validationErrors));
+            if (! empty($validationErrors)) {
+                throw new \Exception('Invalid file format: '.implode(', ', $validationErrors));
             }
 
             // Create the WellTest record
@@ -157,7 +168,7 @@ class WellTestController extends Controller
                 'test_date' => $request->test_date,
                 'test_type' => $request->test_type,
                 'filename' => $request->file('logfile')->getClientOriginalName(),
-                'log_file_path' => $request->file('logfile')->store('well_test_logs', 'public'),
+                'log_file_path' => $request->file('logfile')->store('well_test_logs', 'test_logs'),
             ]);
 
             // Save test data rows to TestData model
@@ -172,7 +183,7 @@ class WellTestController extends Controller
             // Calculate and store metrics
             $metrics = $this->metricsService->calculateMetrics($parsedData['rows'], $parsedData['columns']);
             $wellTest->update([
-                'calculated_metrics' => $metrics
+                'calculated_metrics' => $metrics,
             ]);
 
             // Generate default operator plan
@@ -186,12 +197,15 @@ class WellTestController extends Controller
 
     public function edit($id)
     {
+        $this->authorize('update', WellTest::findOrFail($id));
         $wellTest = WellTest::findOrFail($id);
+
         return view('well_tests.edit', compact('wellTest'));
     }
 
     public function update(Request $request, $id)
     {
+        $this->authorize('update', WellTest::findOrFail($id));
         $request->validate([
             'client' => 'required|string|max:255',
             'field' => 'required|string|max:255',
@@ -209,7 +223,7 @@ class WellTestController extends Controller
         ]);
 
         $wellTest = WellTest::findOrFail($id);
-        $wellTest->update($request->all());
+        $wellTest->update($validated);
 
         return redirect()->route('well_tests.index')
             ->with('success', 'Well test updated successfully!');
@@ -217,6 +231,7 @@ class WellTestController extends Controller
 
     public function destroy($id)
     {
+        $this->authorize('delete', WellTest::findOrFail($id));
         $wellTest = WellTest::with(['testData', 'operatorPlans'])->findOrFail($id);
 
         DB::transaction(function () use ($wellTest) {
@@ -225,8 +240,8 @@ class WellTestController extends Controller
             $wellTest->operatorPlans()->delete();
 
             // Delete the log file if it exists
-            if ($wellTest->log_file_path && Storage::disk('public')->exists($wellTest->log_file_path)) {
-                Storage::disk('public')->delete($wellTest->log_file_path);
+            if ($wellTest->log_file_path && Storage::disk('test_logs')->exists($wellTest->log_file_path)) {
+                Storage::disk('test_logs')->delete($wellTest->log_file_path);
             }
 
             $wellTest->delete();
@@ -238,19 +253,19 @@ class WellTestController extends Controller
 
     public function getDatatables()
     {
-        $query = WellTest::query();
+        $query = WellTest::accessibleTo(auth()->user());
 
         return DataTables::of($query)
             ->addColumn('display_name', function ($wellTest) {
-                return $wellTest->well . ' - ' . $wellTest->test_date;
+                return $wellTest->well.' - '.$wellTest->test_date;
             })
             ->addColumn('action', function ($wellTest) {
                 return '
-                    <a href="' . route('well_tests.show', $wellTest->id) . '" class="btn btn-sm btn-primary">View</a>
-                    <a href="' . route('well_tests.edit', $wellTest->id) . '" class="btn btn-sm btn-warning">Edit</a>
-                    <form method="POST" action="' . route('well_tests.destroy', $wellTest->id) . '" class="d-inline">
-                        ' . csrf_field() . '
-                        ' . method_field('DELETE') . '
+                    <a href="'.route('well_tests.show', $wellTest->id).'" class="btn btn-sm btn-primary">View</a>
+                    <a href="'.route('well_tests.edit', $wellTest->id).'" class="btn btn-sm btn-warning">Edit</a>
+                    <form method="POST" action="'.route('well_tests.destroy', $wellTest->id).'" class="d-inline">
+                        '.csrf_field().'
+                        '.method_field('DELETE').'
                         <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm(\'Are you sure?\')">Delete</button>
                     </form>
                 ';
@@ -269,7 +284,8 @@ class WellTestController extends Controller
 
     public function compareForm()
     {
-        $wellTests = WellTest::orderBy('test_date', 'desc')->get();
+        $wellTests = WellTest::accessibleTo(auth()->user())->orderBy('test_date', 'desc')->get();
+
         return view('well_tests.compare', compact('wellTests'));
     }
 
@@ -277,11 +293,12 @@ class WellTestController extends Controller
     {
         $request->validate([
             'test_ids' => 'required|array|min:2',
-            'test_ids.*' => 'exists:well_tests,id'
+            'test_ids.*' => 'exists:well_tests,id',
         ]);
 
         $ids = $request->test_ids;
-        $wellTests = WellTest::whereIn('id', $ids)->get();
+        $wellTests = WellTest::accessibleTo(auth()->user())->whereIn('id', $ids)->get();
+        abort_unless($wellTests->count() === count(array_unique($ids)), 403);
 
         $comparisonData = [];
         foreach ($wellTests as $wellTest) {
@@ -309,9 +326,9 @@ class WellTestController extends Controller
                 'end_time' => $wellTest->end_time ? $wellTest->end_time->format('Y-m-d H:i') : null,
                 'test_data' => [
                     'rows' => $rows,
-                    'columns' => $columns
+                    'columns' => $columns,
                 ],
-                'metrics' => $metrics
+                'metrics' => $metrics,
             ];
         }
 

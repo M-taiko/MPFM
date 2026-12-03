@@ -2,8 +2,8 @@
 
 namespace App\Policies;
 
-use App\Models\User;
 use App\Models\Tower;
+use App\Models\User;
 
 class TowerPolicy
 {
@@ -12,7 +12,7 @@ class TowerPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasAnyRole(['admin', 'mpfm_supervisor', 'mpfm_operator']);
+        return true; // Asset directory is available to every authenticated user.
     }
 
     /**
@@ -20,7 +20,7 @@ class TowerPolicy
      */
     public function view(User $user, Tower $tower): bool
     {
-        return $user->hasAnyRole(['admin', 'mpfm_supervisor', 'mpfm_operator']);
+        return true; // Asset directory is available to every authenticated user.
     }
 
     /**
@@ -28,7 +28,7 @@ class TowerPolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasAnyRole(['admin', 'mpfm_supervisor']);
+        return $user->canManageLocations() || $user->hasRole('mpfm_supervisor');
     }
 
     /**
@@ -36,7 +36,7 @@ class TowerPolicy
      */
     public function update(User $user, Tower $tower): bool
     {
-        return $user->hasAnyRole(['admin', 'mpfm_supervisor']);
+        return $user->canManageLocations() || $user->hasRole('mpfm_supervisor');
     }
 
     /**
@@ -44,7 +44,6 @@ class TowerPolicy
      */
     public function delete(User $user, Tower $tower): bool
     {
-        return $user->hasRole('admin');
+        return $user->canManageLocations();
     }
 }
-

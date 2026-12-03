@@ -83,7 +83,7 @@
                                     @if($p->roles->count())<div class="rs">@foreach($p->roles as $r)<span class="rc" style="--rc:{{ RS::color($r->name) }}">{{ RS::label($r->name) }}</span>@endforeach</div>@endif</div>
                                 <div class="ac">
                                     <a class="ic2" href="{{ route('permissions.edit', $p->id) }}" title="Edit"><i class="fe fe-edit"></i></a>
-                                    <form method="POST" action="{{ route('permissions.destroy', $p->id) }}" onsubmit="return confirm('Delete the permission {{ addslashes($p->name) }}?{{ $p->roles->count() ? ' It will be removed from '.$p->roles->count().' role(s).' : '' }}')">@csrf @method('DELETE')<button class="ic2 d" type="submit" title="Delete"><i class="fe fe-trash-2"></i></button></form>
+                                    <form method="POST" action="{{ route('permissions.destroy', $p->id) }}" data-confirm="Delete the permission {{ ($p->name) }}?{{ $p->roles->count() ? ' It will be removed from '.$p->roles->count().' role(s).' : '' }}">@csrf @method('DELETE')<button class="ic2 d" type="submit" title="Delete"><i class="fe fe-trash-2"></i></button></form>
                                 </div>
                             </div>
                         @endforeach

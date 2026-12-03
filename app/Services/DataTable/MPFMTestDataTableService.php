@@ -17,7 +17,7 @@ class MPFMTestDataTableService
         $query = MPFMTest::with(['user', 'oilField', 'tower', 'oilString', 'mpfmOperationalPlan']);
 
         // Apply access control for operators
-        if ($user->hasRole('mpfm_operator')) {
+        if (! $user->can('viewAll', MPFMTest::class)) {
             $query->accessibleByOperator($user);
         }
 

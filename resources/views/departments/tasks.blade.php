@@ -57,7 +57,7 @@
                                         </span>
                                     </td>
                                     <td>
-                                        <span class="badge badge-secondary">
+                                        <span class="badge text-bg-secondary">
                                             {{ $task->state }}
                                         </span>
                                     </td>
@@ -134,7 +134,7 @@
             <div class="modal-body">
                 <div id="modalContent" class="text-center">
                     <div class="spinner-border text-primary" role="status">
-                        <span class="sr-only">Loading...</span>
+                        <span class="visually-hidden">Loading...</span>
                     </div>
                 </div>
             </div>

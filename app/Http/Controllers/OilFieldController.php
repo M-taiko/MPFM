@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\OilField;
 use App\Http\Requests\StoreOilFieldRequest;
 use App\Http\Requests\UpdateOilFieldRequest;
+use App\Models\OilField;
 use App\Services\DataTable\OilFieldDataTableService;
 use Illuminate\Http\Request;
 
@@ -27,7 +27,13 @@ class OilFieldController extends Controller
             return $this->dataTableService->getDataTable($request);
         }
 
-        return view('oil_fields.index');
+        $fields = OilField::withCount(['towers', 'oilStrings', 'testVessels'])
+            ->when($request->filled('q'), fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', '%'.$request->input('q').'%')->orWhere('code', 'like', '%'.$request->input('q').'%')))
+            ->when($request->filled('environment'), fn ($q) => $request->input('environment') === 'unclassified' ? $q->whereNull('environment') : $q->where('environment', $request->input('environment')))
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))
+            ->orderBy('name')->paginate(12)->withQueryString();
+
+        return view('oil_fields.index', ['fields' => $fields, 'overview' => app(\App\Services\AssetOverview::class)->build()]);
     }
 
     /**
@@ -43,9 +49,9 @@ class OilFieldController extends Controller
      */
     public function store(StoreOilFieldRequest $request)
     {
-        OilField::create($request->validated());
+        $oilField = OilField::create($request->validated());
 
-        return redirect()->route('oil_fields.index')
+        return redirect()->route('oil_fields.show', $oilField)
             ->with('success', 'Oil Field created successfully.');
     }
 
@@ -54,8 +60,31 @@ class OilFieldController extends Controller
      */
     public function show(OilField $oilField)
     {
-        $oilField->load(['towers', 'mpfmOperationalPlans', 'mpfmTests']);
-        return view('oil_fields.show', compact('oilField'));
+        $oilField->load(['towers' => fn ($q) => $q->withCount('oilStrings')->orderBy('name'), 'testVessels'])->loadCount(['oilStrings', 'mpfmTests', 'mpfmOperationalPlans']);
+        $freeVessels = \App\Models\TestVessel::whereNull('oil_field_id')->orderBy('name')->get();
+
+        return view('oil_fields.show', compact('oilField', 'freeVessels'));
+    }
+
+    public function assignVessel(Request $request, OilField $oilField)
+    {
+        $this->authorize('update', $oilField);
+        $data = $request->validate(['test_vessel_id' => 'required|integer']);
+        $vessel = \App\Models\TestVessel::whereNull('oil_field_id')->findOrFail($data['test_vessel_id']);
+        $this->authorize('update', $vessel);
+        $vessel->update(['oil_field_id' => $oilField->id, 'location_id' => null]);
+
+        return back()->with('success', 'Testing unit assigned to this field.');
+    }
+
+    public function releaseVessel(OilField $oilField, \App\Models\TestVessel $testVessel)
+    {
+        $this->authorize('update', $oilField);
+        $this->authorize('update', $testVessel);
+        abort_unless($testVessel->oil_field_id == $oilField->id, 404);
+        $testVessel->update(['oil_field_id' => null, 'location_id' => null]);
+
+        return back()->with('success', 'Testing unit released. Its test history is unchanged.');
     }
 
     /**
@@ -73,7 +102,7 @@ class OilFieldController extends Controller
     {
         $oilField->update($request->validated());
 
-        return redirect()->route('oil_fields.index')
+        return redirect()->route('oil_fields.show', $oilField)
             ->with('success', 'Oil Field updated successfully.');
     }
 
@@ -82,10 +111,12 @@ class OilFieldController extends Controller
      */
     public function destroy(OilField $oilField)
     {
+        if ($oilField->towers()->exists() || $oilField->testVessels()->exists() || app(\App\Services\AssetHistory::class)->hasHistory('oil_field_id', $oilField->id)) {
+            return back()->withErrors(['delete' => 'This field contains sites, testing units or operational history. Move its assets first, or mark it inactive.']);
+        }
         $oilField->delete();
 
         return redirect()->route('oil_fields.index')
             ->with('success', 'Oil Field deleted successfully.');
     }
 }
-

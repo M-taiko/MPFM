@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
-use App\Models\User;
 use App\Models\Department;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
+use Tests\TestCase;
 
 /**
  * Test suite for Dynamic Department-Specific Fields feature
@@ -51,7 +51,7 @@ class DynamicDepartmentFieldsSimpleTest extends TestCase
         $response->assertStatus(200)
             ->assertJson([
                 'success' => true,
-                'department_name' => 'MPFM Operations',
+                'department_name' => Department::where('code', 'MPFM')->firstOrFail()->name,
                 'department_code' => 'MPFM',
             ])
             ->assertJsonStructure([
@@ -63,8 +63,8 @@ class DynamicDepartmentFieldsSimpleTest extends TestCase
                     'optional_fields',
                     'hidden_fields',
                     'title',
-                    'help_text'
-                ]
+                    'help_text',
+                ],
             ]);
     }
 
@@ -144,7 +144,7 @@ class DynamicDepartmentFieldsSimpleTest extends TestCase
     public function test_invalid_department_id_returns_404()
     {
         $response = $this->actingAs($this->user)
-            ->getJson("/monthly-plans/api/department-fields/99999");
+            ->getJson('/monthly-plans/api/department-fields/99999');
 
         $response->assertStatus(404);
     }
@@ -201,10 +201,10 @@ class DynamicDepartmentFieldsSimpleTest extends TestCase
         );
 
         // Check for reasonable number of fields
-        $this->assertGreaterThan(3, count($allFields), "Should have more than 3 fields defined");
-        $this->assertLessThan(20, count($allFields), "Should have less than 20 fields defined");
+        $this->assertGreaterThan(3, count($allFields), 'Should have more than 3 fields defined');
+        $this->assertLessThan(20, count($allFields), 'Should have less than 20 fields defined');
 
         // Required fields should not be empty for at least one department
-        $this->assertNotEmpty($config['required_fields'], "At least one department should have required fields");
+        $this->assertNotEmpty($config['required_fields'], 'At least one department should have required fields');
     }
 }

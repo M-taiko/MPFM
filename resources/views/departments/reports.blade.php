@@ -159,7 +159,7 @@
                                 <small class="text-muted">{{ $perf['email'] }}</small>
                             </td>
                             <td>
-                                <span class="badge badge-success">{{ $perf['completed_tasks'] }}</span>
+                                <span class="badge text-bg-success">{{ $perf['completed_tasks'] }}</span>
                             </td>
                             <td>
                                 <strong>{{ $perf['total_assigned'] }}</strong>
@@ -169,13 +169,13 @@
                             </td>
                             <td>
                                 @if($rate >= 80)
-                                    <span class="badge badge-success">Excellent</span>
+                                    <span class="badge text-bg-success">Excellent</span>
                                 @elseif($rate >= 60)
-                                    <span class="badge badge-info">Good</span>
+                                    <span class="badge text-bg-info">Good</span>
                                 @elseif($rate >= 40)
-                                    <span class="badge badge-warning">Fair</span>
+                                    <span class="badge text-bg-warning">Fair</span>
                                 @else
-                                    <span class="badge badge-danger">Needs Improvement</span>
+                                    <span class="badge text-bg-danger">Needs Improvement</span>
                                 @endif
                             </td>
                         </tr>

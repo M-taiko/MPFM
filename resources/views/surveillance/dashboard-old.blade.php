@@ -4,7 +4,7 @@
 
 @section('css')
 <link href="{{URL::asset('assets/plugins/datatable/css/jquery.dataTables.min.css')}}" rel="stylesheet">
-<link href="{{URL::asset('assets/plugins/datatable/css/dataTables.bootstrap4.min.css')}}" rel="stylesheet">
+<link href="{{URL::asset('assets/plugins/datatable/css/dataTables.bootstrap5.min.css')}}" rel="stylesheet">
 <style>
     .kpi-card {
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -54,7 +54,7 @@
         border-radius: 8px;
         padding: 20px;
         margin-bottom: 15px;
-        background: white;
+        background: var(--bs-secondary-bg);
         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
         transition: all 0.3s ease;
     }
@@ -73,7 +73,7 @@
     .plan-title {
         font-weight: 600;
         font-size: 1.1rem;
-        color: #333;
+        color: var(--bs-body-color);
     }
 
     .plan-month {
@@ -135,7 +135,7 @@
     <!-- Page Header -->
     <div class="page-header">
         <h1>
-            <i class="fe fe-eye mr-3" style="opacity: 0.8;"></i>
+            <i class="fe fe-eye me-3" style="opacity: 0.8;"></i>
             Surveillance Supervisor Dashboard
         </h1>
         <p style="margin: 10px 0 0 0; opacity: 0.9;">Operational Visibility & Task Management</p>
@@ -145,26 +145,26 @@
     <div class="row">
         <div class="col-xl-3 col-lg-6 col-md-6">
             <div class="kpi-card">
-                <div class="kpi-label"><i class="fe fe-layers mr-2"></i>Total Tasks</div>
+                <div class="kpi-label"><i class="fe fe-layers me-2"></i>Total Tasks</div>
                 <div class="kpi-value">{{ $totalTasks }}</div>
             </div>
         </div>
         <div class="col-xl-3 col-lg-6 col-md-6">
             <div class="kpi-card success">
-                <div class="kpi-label"><i class="fe fe-check-circle mr-2"></i>Completed</div>
+                <div class="kpi-label"><i class="fe fe-check-circle me-2"></i>Completed</div>
                 <div class="kpi-value">{{ $completedTasks }}</div>
                 <small style="opacity: 0.9;">{{ $totalTasks > 0 ? round(($completedTasks / $totalTasks) * 100, 1) : 0 }}%</small>
             </div>
         </div>
         <div class="col-xl-3 col-lg-6 col-md-6">
             <div class="kpi-card warning">
-                <div class="kpi-label"><i class="fe fe-clock mr-2"></i>Pending</div>
+                <div class="kpi-label"><i class="fe fe-clock me-2"></i>Pending</div>
                 <div class="kpi-value">{{ $pendingTasks }}</div>
             </div>
         </div>
         <div class="col-xl-3 col-lg-6 col-md-6">
             <div class="kpi-card danger">
-                <div class="kpi-label"><i class="fe fe-alert-circle mr-2"></i>Overdue</div>
+                <div class="kpi-label"><i class="fe fe-alert-circle me-2"></i>Overdue</div>
                 <div class="kpi-value">{{ $overdueTasks }}</div>
             </div>
         </div>
@@ -342,15 +342,13 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Task Details</h5>
-                <button type="button" class="close" data-dismiss="modal">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body" id="taskDetailsContent">
                 <!-- Content loaded via AJAX -->
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                 <button type="button" class="btn btn-primary" id="viewFullDetailsBtn">View Full Details</button>
             </div>
         </div>
@@ -360,7 +358,7 @@
 
 @push('scripts')
 <script src="{{URL::asset('assets/plugins/datatable/js/jquery.dataTables.min.js')}}"></script>
-<script src="{{URL::asset('assets/plugins/datatable/js/dataTables.bootstrap4.min.js')}}"></script>
+<script src="{{URL::asset('assets/plugins/datatable/js/dataTables.bootstrap5.min.js')}}"></script>
 <script>
 $(document).ready(function() {
     var table = $('#tasksTable').DataTable({
@@ -394,7 +392,7 @@ $(document).ready(function() {
         var taskId = $(this).data('task-id');
         $.get('{{ route('surveillance.dashboard') }}?task_id=' + taskId, function(data) {
             $('#taskDetailsContent').html(data);
-            $('#taskDetailsModal').modal('show');
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('taskDetailsModal')).show();
         });
     });
 });

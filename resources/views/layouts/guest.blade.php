@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html data-bs-theme="dark" lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
+    @include('layouts.loader-styles')
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -11,7 +12,8 @@
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
 
-    <!-- Valex Theme CSS -->
+    <!-- Bootstrap 5 and the shared dark theme -->
+    <link href="{{ asset('assets/plugins/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
     <link href="{{ asset('assets/css/style.css') }}" rel="stylesheet">
     <link href="{{ asset('assets/css/skin-modes.css') }}" rel="stylesheet">
     <link href="{{ asset('assets/css/icons.css') }}" rel="stylesheet">
@@ -21,18 +23,16 @@
 
     <style>
         .auth-background {
-            background: linear-gradient(to right, #4facfe 0%, #00f2fe 100%);
+            background: #081321;
             min-height: 100vh;
             display: flex;
             align-items: center;
         }
     </style>
-</head>
-<body class="app sidebar-mini">
+<link href="{{ asset('assets/css/app-ux.css') }}" rel="stylesheet"></head>
+<body class="app sidebar-mini dark-theme">
     <!-- Loader -->
-    <div id="global-loader">
-        <img src="{{ asset('assets/img/loader.svg') }}" class="loader-img" alt="Loader">
-    </div>
+    @include('layouts.loader')
     <!-- /Loader -->
 
     <!-- Page -->
@@ -92,11 +92,10 @@
 
     <!-- Scripts -->
     <script src="{{ asset('assets/plugins/jquery/jquery.min.js') }}"></script>
-    <script src="{{ asset('assets/plugins/popper.js/popper.min.js') }}"></script>
-    <script src="{{ asset('assets/plugins/bootstrap/js/bootstrap.min.js') }}"></script>
-    <script src="{{ asset('assets/js/sticky.js') }}"></script>
-    <script src="{{ asset('assets/js/custom.js') }}"></script>
+    
+    <script src="{{ asset('assets/plugins/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
 
+    <script src="{{ asset('assets/js/app-ui.js') }}?v={{ filemtime(public_path('assets/js/app-ui.js')) }}"></script>
     @yield('scripts')
 </body>
 </html>

@@ -35,7 +35,7 @@ class RoleStyle
 
     public static function label(string $role): string
     {
-        return ucwords(str_replace('_', ' ', $role));
+        return $role === 'dsl' ? 'DSL' : ucwords(str_replace('_', ' ', $role));
     }
 
     public static function avatar(int|string $seed): string

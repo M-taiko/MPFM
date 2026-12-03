@@ -12,9 +12,9 @@
             <li class="breadcrumb-item active">Monthly Plans</li>
         </ol>
     </div>
-    <div class="ml-auto">
+    <div class="ms-auto">
         <a href="{{ route('monthly-plans.create') }}" class="btn btn-primary">
-            <i class="fe fe-plus mr-2"></i> Create New Plan
+            <i class="fe fe-plus me-2"></i> Create New Plan
         </a>
     </div>
 </div>
@@ -22,15 +22,15 @@
 <!-- Success/Error Messages -->
 @if(session('success'))
 <div class="alert alert-success alert-dismissible fade show" role="alert">
-    <i class="fe fe-check-circle mr-2"></i> {{ session('success') }}
-    <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+    <i class="fe fe-check-circle me-2"></i> {{ session('success') }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
 </div>
 @endif
 
 @if(session('error'))
 <div class="alert alert-danger alert-dismissible fade show" role="alert">
-    <i class="fe fe-x-circle mr-2"></i> {{ session('error') }}
-    <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+    <i class="fe fe-x-circle me-2"></i> {{ session('error') }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
 </div>
 @endif
 
@@ -55,19 +55,19 @@
                 <div class="row text-center mb-3">
                     <div class="col-4">
                         <div class="p-2" style="background: #f3f4f6; border-radius: 8px;">
-                            <h3 class="mb-0 font-weight-bold" style="color: #3b82f6;">{{ $plan->total_tests }}</h3>
+                            <h3 class="mb-0 fw-bold" style="color: #3b82f6;">{{ $plan->total_tests }}</h3>
                             <small class="text-muted">Total Tests</small>
                         </div>
                     </div>
                     <div class="col-4">
                         <div class="p-2" style="background: #f3f4f6; border-radius: 8px;">
-                            <h3 class="mb-0 font-weight-bold" style="color: #10b981;">{{ $plan->total_completed }}</h3>
+                            <h3 class="mb-0 fw-bold" style="color: #10b981;">{{ $plan->total_completed }}</h3>
                             <small class="text-muted">Completed</small>
                         </div>
                     </div>
                     <div class="col-4">
                         <div class="p-2" style="background: #f3f4f6; border-radius: 8px;">
-                            <h3 class="mb-0 font-weight-bold" style="color: #fbbf24;">{{ $plan->total_pending }}</h3>
+                            <h3 class="mb-0 fw-bold" style="color: #fbbf24;">{{ $plan->total_pending }}</h3>
                             <small class="text-muted">Pending</small>
                         </div>
                     </div>
@@ -99,11 +99,11 @@
                 <!-- Meta Info -->
                 <div class="text-muted small mb-3">
                     <div class="d-flex justify-content-between mb-1">
-                        <span><i class="fe fe-user mr-1"></i> Created by:</span>
+                        <span><i class="fe fe-user me-1"></i> Created by:</span>
                         <span>{{ $plan->creator->name }}</span>
                     </div>
                     <div class="d-flex justify-content-between">
-                        <span><i class="fe fe-calendar mr-1"></i> Created:</span>
+                        <span><i class="fe fe-calendar me-1"></i> Created:</span>
                         <span>{{ $plan->created_at->format('d M Y') }}</span>
                     </div>
                 </div>
@@ -111,16 +111,16 @@
                 <!-- Actions -->
                 <div class="btn-group d-flex" role="group">
                     <a href="{{ route('monthly-plans.show', $plan) }}" class="btn btn-sm btn-primary flex-fill">
-                        <i class="fe fe-eye mr-1"></i> View
+                        <i class="fe fe-eye me-1"></i> View
                     </a>
                     @if($plan->isEditable())
                     <a href="{{ route('monthly-plans.edit', $plan) }}" class="btn btn-sm btn-info flex-fill">
-                        <i class="fe fe-edit mr-1"></i> Edit
+                        <i class="fe fe-edit me-1"></i> Edit
                     </a>
                     @endif
                     @if($plan->status === 'draft')
                     <button type="button" class="btn btn-sm btn-danger flex-fill" onclick="confirmDelete({{ $plan->id }})">
-                        <i class="fe fe-trash mr-1"></i> Delete
+                        <i class="fe fe-trash me-1"></i> Delete
                     </button>
                     @endif
                 </div>
@@ -135,7 +135,7 @@
                 <h3 class="mt-3 mb-2">No Monthly Plans Yet</h3>
                 <p class="text-muted mb-4">Get started by creating your first monthly plan</p>
                 <a href="{{ route('monthly-plans.create') }}" class="btn btn-primary">
-                    <i class="fe fe-plus mr-2"></i> Create First Plan
+                    <i class="fe fe-plus me-2"></i> Create First Plan
                 </a>
             </div>
         </div>

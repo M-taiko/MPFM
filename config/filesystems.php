@@ -29,6 +29,12 @@ return [
     */
 
     'disks' => [
+        'test_logs' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/test-logs'),
+            'visibility' => 'private',
+            'throw' => true,
+        ],
 
         'local' => [
             'driver' => 'local',

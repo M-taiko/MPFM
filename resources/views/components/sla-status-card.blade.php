@@ -37,9 +37,9 @@
     <div class="card-header bg-{{ $statusColor }} text-white">
         <div class="d-flex align-items-center justify-content-between">
             <h5 class="card-title mb-0">
-                <i class="fe {{ $statusIcon }} mr-2"></i> SLA Status
+                <i class="fe {{ $statusIcon }} me-2"></i> SLA Status
             </h5>
-            <span class="badge badge-light">{{ $statusText }}</span>
+            <span class="badge text-bg-light">{{ $statusText }}</span>
         </div>
     </div>
     <div class="card-body">
@@ -47,12 +47,12 @@
             <div class="row mb-3">
                 <div class="col-md-6">
                     <small class="text-muted">Expected Completion</small>
-                    <p class="font-weight-bold">{{ $expectedAt->format('d M Y, h:i A') }}</p>
+                    <p class="fw-bold">{{ $expectedAt->format('d M Y, h:i A') }}</p>
                 </div>
                 <div class="col-md-6">
                     @if($hoursRemaining !== null)
                         <small class="text-muted">Time {{ $isOverdue ? 'Overdue' : 'Remaining' }}</small>
-                        <p class="font-weight-bold text-{{ $statusColor }}">
+                        <p class="fw-bold text-{{ $statusColor }}">
                             @if($isOverdue)
                                 {{ $task->getOverdueDurationFormatted() }}
                             @else
@@ -68,11 +68,11 @@
                 <div class="row">
                     <div class="col-md-6">
                         <small class="text-muted">SLA Duration</small>
-                        <p class="font-weight-bold">{{ $slaHistory->sla_duration_hours }} hours</p>
+                        <p class="fw-bold">{{ $slaHistory->sla_duration_hours }} hours</p>
                     </div>
                     <div class="col-md-6">
                         <small class="text-muted">Escalation Level</small>
-                        <p class="font-weight-bold">
+                        <p class="fw-bold">
                             <span class="badge badge-{{ $slaHistory->escalation_level >= 2 ? 'warning' : ($slaHistory->escalation_level >= 1 ? 'info' : 'success') }}">
                                 {{ $slaHistory->getEscalationLabel() }}
                             </span>
@@ -100,7 +100,7 @@
             @endif
         @else
             <div class="alert alert-secondary mb-0">
-                <i class="fe fe-info mr-2"></i> No SLA deadline set for this task
+                <i class="fe fe-info me-2"></i> No SLA deadline set for this task
             </div>
         @endif
     </div>

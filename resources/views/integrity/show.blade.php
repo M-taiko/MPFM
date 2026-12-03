@@ -149,7 +149,7 @@
                 <td>@if($an['last'])<span class="chip {{ $an['scp'] ? 'warn' : 'ok' }}">{{ $an['scp'] ? 'Rebuilds' : 'No' }}</span>@else — @endif</td>
                 <td @if($an['stale']) style="color:#fbbf24" @endif>{{ $an['last']?->reading_date->format('d M Y') ?? '—' }}</td>
                 <td><span class="chip {{ $stateChip[$an['state']] }}">{{ ['ok'=>'Within limits','warn'=>'Watch','bad'=>'Above MAASP','none'=>'No data'][$an['state']] }}</span></td>
-                <td>@if($canDelete)<form method="POST" action="{{ route('integrity.annulus.destroy', $an['model']) }}" onsubmit="return confirm('Remove annulus {{ $an['name'] }} and all its readings?')">@csrf @method('DELETE')<button class="x" title="Remove"><i class="fe fe-trash-2"></i></button></form>@endif</td>
+                <td>@if($canDelete)<form method="POST" action="{{ route('integrity.annulus.destroy', $an['model']) }}" data-confirm="Remove annulus {{ $an['name'] }} and all its readings?">@csrf @method('DELETE')<button class="x" title="Remove"><i class="fe fe-trash-2"></i></button></form>@endif</td>
             </tr>
             @endforeach
         </tbody></table></div>
@@ -195,7 +195,7 @@
                 <td>{{ $r->bleed_down_pressure !== null ? $nf($r->bleed_down_pressure, 1) : '—' }}</td>
                 <td>{{ $r->rebuild_pressure !== null ? $nf($r->rebuild_pressure, 1) . ($r->rebuild_hours ? ' / ' . $r->rebuild_hours . ' h' : '') : '—' }}</td>
                 <td>{{ Rd::FLUIDS[$r->fluid] ?? '—' }}</td><td class="mini">{{ $r->remarks }}</td>
-                <td>@if($canDelete)<form method="POST" action="{{ route('integrity.readings.destroy', $r) }}" onsubmit="return confirm('Delete this reading?')">@csrf @method('DELETE')<button class="x"><i class="fe fe-trash-2"></i></button></form>@endif</td></tr>
+                <td>@if($canDelete)<form method="POST" action="{{ route('integrity.readings.destroy', $r) }}" data-confirm="Delete this reading?">@csrf @method('DELETE')<button class="x"><i class="fe fe-trash-2"></i></button></form>@endif</td></tr>
             @endforeach
         </tbody></table></div></details>
         @endif
@@ -289,7 +289,7 @@
                         </form></details>
                         @endif
                     </div>
-                    @if($canDelete)<form method="POST" action="{{ route('integrity.barriers.destroy', $e) }}" onsubmit="return confirm('Remove {{ addslashes($e->name) }} and its test history?')">@csrf @method('DELETE')<button class="x" title="Remove"><i class="fe fe-trash-2"></i></button></form>@endif
+                    @if($canDelete)<form method="POST" action="{{ route('integrity.barriers.destroy', $e) }}" data-confirm="Remove {{ ($e->name) }} and its test history?">@csrf @method('DELETE')<button class="x" title="Remove"><i class="fe fe-trash-2"></i></button></form>@endif
                 </div>
                 @endforeach
             </div>
@@ -330,7 +330,7 @@
                 <td>{{ $t->leak_rate !== null ? $t->leak_rate : '—' }}</td>
                 <td>{{ $t->duration_min !== null ? $t->duration_min . ' min' : '—' }}</td>
                 <td class="mini">{{ $t->tested_by }}</td>
-                <td>@if($canDelete)<form method="POST" action="{{ route('integrity.tests.destroy', $t) }}" onsubmit="return confirm('Delete this test record?')">@csrf @method('DELETE')<button class="x"><i class="fe fe-trash-2"></i></button></form>@endif</td>
+                <td>@if($canDelete)<form method="POST" action="{{ route('integrity.tests.destroy', $t) }}" data-confirm="Delete this test record?">@csrf @method('DELETE')<button class="x"><i class="fe fe-trash-2"></i></button></form>@endif</td>
             </tr>
             @endforeach
         </tbody></table></div>
@@ -352,7 +352,7 @@
                 <td><span class="chip {{ ['acceptable'=>'ok','monitor'=>'warn','action_required'=>'bad'][$i->status] }}">{{ Ins::STATUSES[$i->status] }}</span></td>
                 <td @if($i->next_due_date && $i->next_due_date->isPast()) style="color:#fca5a5" @endif>{{ $i->next_due_date?->format('d M Y') ?? '—' }}</td>
                 <td class="mini">{{ \Illuminate\Support\Str::limit($i->finding, 90) }}</td>
-                <td>@if($canDelete)<form method="POST" action="{{ route('integrity.inspections.destroy', $i) }}" onsubmit="return confirm('Delete this inspection?')">@csrf @method('DELETE')<button class="x"><i class="fe fe-trash-2"></i></button></form>@endif</td>
+                <td>@if($canDelete)<form method="POST" action="{{ route('integrity.inspections.destroy', $i) }}" data-confirm="Delete this inspection?">@csrf @method('DELETE')<button class="x"><i class="fe fe-trash-2"></i></button></form>@endif</td>
             </tr>
             @endforeach
         </tbody></table></div>
@@ -402,7 +402,7 @@
                         <div style="margin-top:10px"><button class="btn2 p" type="submit"><i class="fe fe-save"></i> Save</button></div>
                     </form></details>
                     @endif
-                    @if($canDelete)<form method="POST" action="{{ route('integrity.anomalies.destroy', $an) }}" style="display:inline" onsubmit="return confirm('Delete this anomaly?')">@csrf @method('DELETE')<button class="x"><i class="fe fe-trash-2"></i></button></form>@endif
+                    @if($canDelete)<form method="POST" action="{{ route('integrity.anomalies.destroy', $an) }}" style="display:inline" data-confirm="Delete this anomaly?">@csrf @method('DELETE')<button class="x"><i class="fe fe-trash-2"></i></button></form>@endif
                 </td>
             </tr>
             @endforeach
@@ -431,7 +431,7 @@
 @endsection
 
 @section('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{{ asset('assets/vendor/chart-modern.umd.js') }}"></script>
 <script>
 (function () {
     if (!window.Chart) return;

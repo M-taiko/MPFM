@@ -3,11 +3,12 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Services\OperationsAccess;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
@@ -53,6 +54,26 @@ class User extends Authenticatable
     /**
      * Get operational plans assigned to this user (for operators)
      */
+    public function appointments()
+    {
+        return $this->hasMany(DepartmentAppointment::class);
+    }
+
+    public function teamMemberships()
+    {
+        return $this->hasMany(OperationTeamMember::class);
+    }
+
+    public function supervises(string $code): bool
+    {
+        return app(OperationsAccess::class)->supervisor($this, $code);
+    }
+
+    public function departmentCan(string $code, string $capability = 'view'): bool
+    {
+        return app(OperationsAccess::class)->allows($this, $code, $capability);
+    }
+
     public function assignedPlans(): HasMany
     {
         return $this->hasMany(MPFMOperationalPlan::class, 'assigned_user_id');
@@ -87,7 +108,7 @@ class User extends Authenticatable
      */
     public function scopeWithRole($query, $roleName)
     {
-        return $query->whereHas('roles', fn($q) => $q->where('name', $roleName));
+        return $query->whereHas('roles', fn ($q) => $q->where('name', $roleName));
     }
 
     /**
@@ -135,8 +156,7 @@ class User extends Authenticatable
      */
     public function canAccessWireline(): bool
     {
-        return $this->hasAnyRole(['admin', 'department_manager', 'job_officer', 'surveillance_supervisor', 'production_supervisor'])
-            || $this->department?->code === 'WIRELINE';
+        return $this->departmentCan('WIRELINE') || $this->hasAnyRole(config('operations.office_roles'));
     }
 
     /**
@@ -144,7 +164,7 @@ class User extends Authenticatable
      */
     public function canAccessIntegrity(): bool
     {
-        return $this->canAccessWireline() || $this->hasRole('reservoir_engineer');
+        return $this->departmentCan('WELL_INTEGRITY') || $this->hasAnyRole(config('operations.office_roles')) || $this->hasRole('reservoir_engineer');
     }
 
     /**
@@ -152,7 +172,7 @@ class User extends Authenticatable
      */
     public function canManageIntegrity(): bool
     {
-        return $this->hasAnyRole(['admin', 'department_manager', 'job_officer', 'surveillance_supervisor']);
+        return $this->hasRole('admin') || $this->departmentCan('WELL_INTEGRITY', 'record');
     }
 
     /**
@@ -160,7 +180,7 @@ class User extends Authenticatable
      */
     public function canManageLocations(): bool
     {
-        return $this->canManageIntegrity();
+        return $this->hasRole(['admin', 'job_officer']) || $this->can('manage_assets');
     }
 
     /**
@@ -169,6 +189,13 @@ class User extends Authenticatable
      */
     public function hasRole($roles, ?string $guard = null): bool
     {
+        $requested = is_string($roles) ? explode('|', $roles) : (is_iterable($roles) ? collect($roles)->all() : []);
+        if (in_array('mpfm_supervisor', $requested, true) && $this->supervises('MPFM')) {
+            return true;
+        }
+        if (in_array('mpfm_operator', $requested, true) && $this->departmentCan('MPFM', 'record')) {
+            return true;
+        }
         if ($this->spatieHasRole($roles, $guard)) {
             return true;
         }
@@ -198,6 +225,7 @@ class User extends Authenticatable
 
         return $this->roles->contains('name', 'admin');
     }
+
     /**
      * Check if user is admin
      */

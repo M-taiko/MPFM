@@ -20,6 +20,9 @@ class FullAccessUserSeeder extends Seeder
 {
     public function run(): void
     {
+        if (! app()->environment(['local', 'testing'])) {
+            throw new \RuntimeException('Demo account seeders are disabled outside local/testing.');
+        }
         // user, role and permission management stay with real admins
         $blocked = fn (string $name) => (bool) preg_match('/_(users|roles|permissions)$/', $name);
 

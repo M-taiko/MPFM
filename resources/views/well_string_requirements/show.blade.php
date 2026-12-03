@@ -28,11 +28,11 @@
                     <div class="form-group">
                         <label>Status:</label>
                         <span class="badge
-                            @if($requirement->status === 'pending_reservoir') badge-warning
-                            @elseif($requirement->status === 'pending_job_officer') badge-info
-                            @elseif($requirement->status === 'pending_production_supervisor') badge-primary
-                            @elseif($requirement->status === 'pending_mpfm_supervisor') badge-success
-                            @elseif($requirement->status === 'completed') badge-dark
+                            @if($requirement->status === 'pending_reservoir') text-bg-warning
+                            @elseif($requirement->status === 'pending_job_officer') text-bg-info
+                            @elseif($requirement->status === 'pending_production_supervisor') text-bg-primary
+                            @elseif($requirement->status === 'pending_mpfm_supervisor') text-bg-success
+                            @elseif($requirement->status === 'completed') text-bg-dark
                             @endif">
                             {{ ucfirst(str_replace(['pending_', '_'], [' ', ' '], $requirement->status)) }}
                         </span>

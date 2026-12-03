@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Domains\Task\Models\Task;
+use App\Enums\TaskState;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Enums\TaskState;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MonthlyPlan extends Model
 {
@@ -52,6 +54,11 @@ class MonthlyPlan extends Model
     /**
      * Get all tasks in this plan
      */
+    public function executionTasks()
+    {
+        return $this->hasMany(Task::class, 'monthly_plan_id');
+    }
+
     public function tasks()
     {
         return $this->hasMany(PlanTask::class, 'monthly_plan_id');
@@ -115,14 +122,12 @@ class MonthlyPlan extends Model
         return $this->status === 'active';
     }
 
-    //================================================================================
+    // ================================================================================
     // Workflow State Management
-    //================================================================================
+    // ================================================================================
 
     /**
      * Get workflow progress breakdown by state
-     *
-     * @return array
      */
     public function getWorkflowProgress(): array
     {
@@ -140,8 +145,6 @@ class MonthlyPlan extends Model
 
     /**
      * Get workflow completion percentage
-     *
-     * @return float
      */
     public function getWorkflowCompletionPercentage(): float
     {
@@ -151,13 +154,12 @@ class MonthlyPlan extends Model
         }
 
         $completed = $this->tasks()->where('state', TaskState::COMPLETED)->count();
+
         return round(($completed / $total) * 100, 2);
     }
 
     /**
      * Get workflow bottlenecks (states with most tasks)
-     *
-     * @return array
      */
     public function getWorkflowBottlenecks(): array
     {
@@ -188,8 +190,6 @@ class MonthlyPlan extends Model
 
     /**
      * Check if all tasks have been completed
-     *
-     * @return bool
      */
     public function areAllTasksCompleted(): bool
     {
@@ -202,25 +202,23 @@ class MonthlyPlan extends Model
     /**
      * Get tasks in specific workflow state
      *
-     * @param TaskState $state
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     * @return HasMany
      */
     public function tasksInState(TaskState $state)
     {
         return $this->tasks()->where('state', $state);
     }
 
-    //================================================================================
+    // ================================================================================
     // Department-Related Methods
-    //================================================================================
+    // ================================================================================
 
     /**
      * Scope: Filter plans that have tasks in a specific department
      */
     public function scopeForDepartment($query, $departmentId)
     {
-        return $query->whereHas('tasks', fn($q) =>
-            $q->where('department_id', $departmentId)
+        return $query->whereHas('tasks', fn ($q) => $q->where('department_id', $departmentId)
         );
     }
 
@@ -234,8 +232,8 @@ class MonthlyPlan extends Model
             ->groupBy('department_id')
             ->with('department:id,name,code')
             ->get()
-            ->mapWithKeys(fn($item) => [
-                $item->department?->code ?? 'UNASSIGNED' => $item->count
+            ->mapWithKeys(fn ($item) => [
+                $item->department?->code ?? 'UNASSIGNED' => $item->count,
             ])
             ->toArray();
     }
@@ -266,8 +264,7 @@ class MonthlyPlan extends Model
      */
     public function getDepartments()
     {
-        return Department::whereHas('tasks', fn($q) =>
-            $q->where('monthly_plan_id', $this->id)
+        return Department::whereHas('tasks', fn ($q) => $q->where('monthly_plan_id', $this->id)
         )->get();
     }
 }

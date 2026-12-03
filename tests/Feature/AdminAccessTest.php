@@ -2,24 +2,33 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\User;
+use App\Enums\TaskState;
+use App\Models\Department;
 use App\Models\MonthlyPlan;
 use App\Models\PlanTask;
-use App\Models\Department;
-use App\Enums\TaskState;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
 
 class AdminAccessTest extends TestCase
 {
     use RefreshDatabase;
 
     protected $admin;
+
     protected $jobOfficer;
+
     protected $departmentManager;
+
     protected $operator;
+
     protected $mpfmDept;
+
     protected $plan;
+
     protected $task;
 
     /**
@@ -123,17 +132,17 @@ class AdminAccessTest extends TestCase
         ];
 
         foreach ($permissions as $permission) {
-            \Spatie\Permission\Models\Permission::firstOrCreate(['name' => $permission]);
+            Permission::firstOrCreate(['name' => $permission]);
         }
 
         // Create roles
-        $adminRole = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'admin']);
-        $jobOfficerRole = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'job_officer']);
-        $departmentManagerRole = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'department_manager']);
-        $mpfmOperatorRole = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'mpfm_operator']);
+        $adminRole = Role::firstOrCreate(['name' => 'admin']);
+        $jobOfficerRole = Role::firstOrCreate(['name' => 'job_officer']);
+        $departmentManagerRole = Role::firstOrCreate(['name' => 'department_manager']);
+        $mpfmOperatorRole = Role::firstOrCreate(['name' => 'mpfm_operator']);
 
         // Admin gets all permissions
-        $adminRole->givePermissionTo(\Spatie\Permission\Models\Permission::all());
+        $adminRole->givePermissionTo(Permission::all());
 
         // Job Officer permissions
         $jobOfficerRole->syncPermissions(['view_well_tests']);
@@ -217,8 +226,8 @@ class AdminAccessTest extends TestCase
         $this->assertTrue($this->admin->can('assignToOperator', $mpfmTask));
 
         // Verify admin can assign the operator
-        $mpfmTask->assignedOperators()->attach($wirelineOperator->id);
-        $this->assertTrue($mpfmTask->assignedOperators()->where('user_id', $wirelineOperator->id)->exists());
+        $mpfmTask->operators()->attach($wirelineOperator->id);
+        $this->assertTrue($mpfmTask->operators()->where('user_id', $wirelineOperator->id)->exists());
     }
 
     /**
@@ -376,7 +385,7 @@ class AdminAccessTest extends TestCase
     {
         $this->actingAs($this->admin);
 
-        $this->assertTrue(\Illuminate\Support\Facades\Gate::allows('admin-access'));
+        $this->assertTrue(Gate::allows('admin-access'));
     }
 
     /**
@@ -386,6 +395,6 @@ class AdminAccessTest extends TestCase
     {
         $this->actingAs($this->jobOfficer);
 
-        $this->assertFalse(\Illuminate\Support\Facades\Gate::allows('admin-access'));
+        $this->assertFalse(Gate::allows('admin-access'));
     }
 }

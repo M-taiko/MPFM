@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\TaskState;
 use App\Models\PlanTask;
 use App\Models\User;
 
@@ -32,7 +33,7 @@ class PlanTaskPolicy
      *
      * Department Managers can assign operators in their own department
      */
-    public function assignToOperator(User $user, PlanTask $task): bool
+    public function assignToOperator(User $user, PlanTask $task, ?User $operator = null): bool
     {
         // Admins can do anything
         if ($user->hasRole('admin')) {
@@ -40,12 +41,12 @@ class PlanTaskPolicy
         }
 
         // Only department managers can assign operators
-        if (!$user->hasRole('department_manager')) {
+        if (! $user->hasRole('department_manager')) {
             return false;
         }
 
         // Must be in the same department
-        return $task->department_id === $user->department_id;
+        return $task->department_id !== null && $user->department_id !== null && (int) $task->department_id === (int) $user->department_id && (! $operator || (int) $operator->department_id === (int) $task->department_id);
     }
 
     /**
@@ -126,7 +127,7 @@ class PlanTaskPolicy
 
         // Job Officer can delete tasks in draft state
         if ($user->hasRole('job_officer')) {
-            return $task->isInState(\App\Enums\TaskState::DRAFT);
+            return $task->isInState(TaskState::DRAFT);
         }
 
         return false;

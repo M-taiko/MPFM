@@ -29,7 +29,7 @@
     }
 
     .task-info-card {
-        background: white;
+        background: var(--bs-secondary-bg);
         border-radius: 8px;
         padding: 20px;
         margin-bottom: 20px;
@@ -50,13 +50,13 @@
     }
 
     .info-value {
-        color: #333;
+        color: var(--bs-body-color);
         font-size: 1rem;
         padding-left: 10px;
     }
 
     .operator-assignment-card {
-        background: white;
+        background: var(--bs-secondary-bg);
         border-radius: 8px;
         padding: 20px;
         margin-bottom: 20px;
@@ -76,7 +76,7 @@
         align-items: center;
         padding: 12px;
         border-bottom: 1px solid #e5e7eb;
-        background: white;
+        background: var(--bs-secondary-bg);
         margin-bottom: 8px;
         border-radius: 4px;
         border-left: 3px solid #28a745;
@@ -89,7 +89,7 @@
 
     .operator-name {
         font-weight: 600;
-        color: #333;
+        color: var(--bs-body-color);
     }
 
     .operator-badge {
@@ -105,7 +105,7 @@
     .empty-state {
         text-align: center;
         padding: 30px;
-        background: #f8f9fa;
+        background: var(--bs-tertiary-bg);
         border-radius: 8px;
         color: #666;
     }
@@ -118,7 +118,7 @@
     }
 
     .form-section {
-        background: white;
+        background: var(--bs-secondary-bg);
         border-radius: 8px;
         padding: 20px;
         margin-bottom: 20px;
@@ -162,7 +162,7 @@
     <!-- Task Header -->
     <div class="task-header">
         <h1>
-            <i class="fe fe-layers mr-3"></i>
+            <i class="fe fe-layers me-3"></i>
             Task #{{ $task->id }} - {{ $task->well_number ?? 'N/A' }}
         </h1>
         <span class="status-badge">
@@ -252,7 +252,7 @@
                 @if($task->supervisor_remarks)
                 <div class="info-group">
                     <div class="info-label">Supervisor Remarks</div>
-                    <div class="info-value" style="background: #f8f9fa; padding: 12px; border-radius: 4px;">
+                    <div class="info-value" style="background: var(--bs-tertiary-bg); padding: 12px; border-radius: 4px;">
                         {{ $task->supervisor_remarks }}
                     </div>
                 </div>
@@ -261,7 +261,7 @@
                 @if($task->hq_notes)
                 <div class="info-group">
                     <div class="info-label">HQ Notes</div>
-                    <div class="info-value" style="background: #f8f9fa; padding: 12px; border-radius: 4px;">
+                    <div class="info-value" style="background: var(--bs-tertiary-bg); padding: 12px; border-radius: 4px;">
                         {{ $task->hq_notes }}
                     </div>
                 </div>
@@ -297,18 +297,18 @@
                     @endforeach
                 </ul>
 
-                <button class="btn btn-success btn-block mt-3" data-toggle="modal" data-target="#addOperatorModal">
+                <button class="btn btn-success w-100 mt-3" data-bs-toggle="modal" data-bs-target="#addOperatorModal">
                     <i class="fe fe-plus"></i> Add Another Operator
                 </button>
 
-                <button class="btn btn-warning btn-block mt-2" data-toggle="modal" data-target="#clearOperatorsModal">
+                <button class="btn btn-warning w-100 mt-2" data-bs-toggle="modal" data-bs-target="#clearOperatorsModal">
                     <i class="fe fe-trash-2"></i> Clear All Operators
                 </button>
                 @else
                 <div class="empty-state">
                     <i class="fe fe-alert-circle"></i>
                     <p>No operators assigned yet.</p>
-                    <button class="btn btn-success mt-3" data-toggle="modal" data-target="#addOperatorModal">
+                    <button class="btn btn-success mt-3" data-bs-toggle="modal" data-bs-target="#addOperatorModal">
                         <i class="fe fe-plus"></i> Assign Operator
                     </button>
                 </div>
@@ -324,7 +324,7 @@
                 <div class="info-group">
                     <div class="info-label">Current State</div>
                     <div class="info-value">
-                        <span class="badge badge-primary">
+                        <span class="badge text-bg-primary">
                             {{ str_replace('_', ' ', ucfirst($task->state)) }}
                         </span>
                     </div>
@@ -360,9 +360,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Add Operator to Task</h5>
-                <button type="button" class="close" data-dismiss="modal">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form id="addOperatorForm">
                 @csrf
@@ -385,7 +383,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary">Add Operator</button>
                 </div>
             </form>
@@ -399,16 +397,14 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Clear All Operators</h5>
-                <button type="button" class="close" data-dismiss="modal">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
                 <p>Are you sure you want to remove all assigned operators from this task?</p>
                 <p class="text-muted">This action cannot be undone.</p>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-danger" id="clearOperatorsBtn">Clear All</button>
             </div>
         </div>
@@ -443,7 +439,7 @@ $(document).ready(function() {
             }
         });
 
-        $('#addOperatorModal').modal('hide');
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('addOperatorModal')).hide();
     });
 
     // Remove operator button
@@ -500,7 +496,7 @@ $(document).ready(function() {
             }
         });
 
-        $('#clearOperatorsModal').modal('hide');
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('clearOperatorsModal')).hide();
     });
 });
 </script>

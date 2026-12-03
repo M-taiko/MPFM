@@ -25,7 +25,7 @@
 
     .quality-excellent { background: #28a745; color: white; }
     .quality-good { background: #17a2b8; color: white; }
-    .quality-fair { background: #ffc107; color: #212529; }
+    .quality-fair { background: #ffc107; color: var(--bs-body-color); }
     .quality-poor { background: #dc3545; color: white; }
 
     .kpi-card {
@@ -215,23 +215,23 @@
         <div class="row align-items-center">
             <div class="col-md-8">
                 <h2 class="mb-2">
-                    <i class="fe fe-file-text mr-2"></i>Log File: {{ $filename ?? 'Unknown File' }}
+                    <i class="fe fe-file-text me-2"></i>Log File: {{ $filename ?? 'Unknown File' }}
                 </h2>
                 <p class="mb-2 opacity-75">
-                    <i class="fe fe-calendar mr-1"></i>Test Date: {{ \Carbon\Carbon::parse($summary['test_date'] ?? now())->format('F j, Y') }} |
-                    <i class="fe fe-clock mr-1"></i>Shift: {{ ucfirst($summary['shift'] ?? 'morning') }} |
-                    <i class="fe fe-trending-up mr-1"></i>Duration: {{ $summary['duration_minutes'] ? $summary['duration_minutes'] . ' minutes' : 'N/A' }}
+                    <i class="fe fe-calendar me-1"></i>Test Date: {{ \Carbon\Carbon::parse($summary['test_date'] ?? now())->format('F j, Y') }} |
+                    <i class="fe fe-clock me-1"></i>Shift: {{ ucfirst($summary['shift'] ?? 'morning') }} |
+                    <i class="fe fe-trending-up me-1"></i>Duration: {{ $summary['duration_minutes'] ? $summary['duration_minutes'] . ' minutes' : 'N/A' }}
                 </p>
                 <div class="d-flex gap-3">
                     <small class="opacity-75">
-                        <i class="fe fe-database mr-1"></i>{{ $summary['total_rows'] ?? 0 }} data points
+                        <i class="fe fe-database me-1"></i>{{ $summary['total_rows'] ?? 0 }} data points
                     </small>
                     <small class="opacity-75">
-                        <i class="fe fe-hard-drive mr-1"></i>{{ isset($file_size) ? number_format($file_size / 1024, 1) . ' KB' : 'N/A' }}
+                        <i class="fe fe-hard-drive me-1"></i>{{ isset($file_size) ? number_format($file_size / 1024, 1) . ' KB' : 'N/A' }}
                     </small>
                     @if(isset($data_quality['score']))
                         <small class="opacity-75">
-                            <i class="fe fe-bar-chart-2 mr-1"></i>Data Quality: {{ number_format($data_quality['score'], 0) }}%
+                            <i class="fe fe-bar-chart-2 me-1"></i>Data Quality: {{ number_format($data_quality['score'], 0) }}%
                         </small>
                     @endif
                 </div>
@@ -245,13 +245,13 @@
                         @elseif($data_quality['score'] >= 50) quality-fair
                         @else quality-poor @endif">
                         @if($data_quality['score'] >= 90)
-                            <i class="fe fe-check-circle mr-1"></i>Excellent
+                            <i class="fe fe-check-circle me-1"></i>Excellent
                         @elseif($data_quality['score'] >= 75)
-                            <i class="fe fe-thumbs-up mr-1"></i>Good
+                            <i class="fe fe-thumbs-up me-1"></i>Good
                         @elseif($data_quality['score'] >= 50)
-                            <i class="fe fe-alert-triangle mr-1"></i>Fair
+                            <i class="fe fe-alert-triangle me-1"></i>Fair
                         @else
-                            <i class="fe fe-alert-circle mr-1"></i>Poor
+                            <i class="fe fe-alert-circle me-1"></i>Poor
                         @endif
                         {{ number_format($data_quality['score'], 0) }}%
                     </div>
@@ -286,7 +286,7 @@
             <div class="mt-3">
                 @if(!$validation['is_valid'])
                     <div class="alert alert-danger mb-2">
-                        <strong><i class="fe fe-alert-triangle mr-1"></i>Validation Errors:</strong>
+                        <strong><i class="fe fe-alert-triangle me-1"></i>Validation Errors:</strong>
                         <ul class="mb-0 mt-2">
                             @foreach($validation['errors'] as $error)
                                 <li>{{ $error }}</li>
@@ -297,7 +297,7 @@
 
                 @if(!empty($validation['warnings']))
                     <div class="alert alert-warning">
-                        <strong><i class="fe fe-info mr-1"></i>Warnings:</strong>
+                        <strong><i class="fe fe-info me-1"></i>Warnings:</strong>
                         <ul class="mb-0 mt-2">
                             @foreach($validation['warnings'] as $warning)
                                 <li>{{ $warning }}</li>
@@ -312,7 +312,7 @@
         @if(isset($data_quality['issues']) && !empty($data_quality['issues']))
             <div class="mt-3">
                 <div class="alert alert-info">
-                    <strong><i class="fe fe-info mr-1"></i>Data Quality Notes:</strong>
+                    <strong><i class="fe fe-info me-1"></i>Data Quality Notes:</strong>
                     <ul class="mb-0 mt-2">
                         @foreach($data_quality['issues'] as $issue)
                             <li>{{ $issue }}</li>
@@ -327,22 +327,22 @@
     <ul class="nav nav-tabs" id="previewTabs" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link active" id="kpis-tab" data-bs-toggle="tab" data-bs-target="#kpis" type="button" role="tab">
-                <i class="fe fe-trending-up mr-2"></i>KPI Analysis
+                <i class="fe fe-trending-up me-2"></i>KPI Analysis
             </button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="charts-tab" data-bs-toggle="tab" data-bs-target="#charts" type="button" role="tab">
-                <i class="fe fe-bar-chart-2 mr-2"></i>Visual Charts
+                <i class="fe fe-bar-chart-2 me-2"></i>Visual Charts
             </button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="data-tab" data-bs-toggle="tab" data-bs-target="#data" type="button" role="tab">
-                <i class="fe fe-table mr-2"></i>Raw Data
+                <i class="fe fe-table me-2"></i>Raw Data
             </button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="log-tab" data-bs-toggle="tab" data-bs-target="#log" type="button" role="tab">
-                <i class="fe fe-file-text mr-2"></i>Log Preview
+                <i class="fe fe-file-text me-2"></i>Log Preview
             </button>
         </li>
     </ul>
@@ -355,7 +355,7 @@
                 <!-- Production Rates -->
                 <div class="col-md-12">
                     <h5 class="mb-4 text-primary">
-                        <i class="fe fe-trending-up mr-2"></i>Production Rates & Flow Parameters
+                        <i class="fe fe-trending-up me-2"></i>Production Rates & Flow Parameters
                     </h5>
                 </div>
 
@@ -428,7 +428,7 @@
                 <!-- Quality Parameters -->
                 <div class="col-md-12 mt-4">
                     <h5 class="mb-4 text-success">
-                        <i class="fe fe-target mr-2"></i>Quality Parameters & Ratios
+                        <i class="fe fe-target me-2"></i>Quality Parameters & Ratios
                     </h5>
                 </div>
 
@@ -508,7 +508,7 @@
                 @if(isset($mpfm_data['h2s_ppm']) || isset($mpfm_data['co2_percent']))
                 <div class="col-md-12 mt-4">
                     <h5 class="mb-4 text-warning">
-                        <i class="fe fe-alert-triangle mr-2"></i>Additional Parameters
+                        <i class="fe fe-alert-triangle me-2"></i>Additional Parameters
                     </h5>
                 </div>
 
@@ -632,11 +632,11 @@
                     <div class="chart-container">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <h5 class="mb-0">
-                                <i class="fe fe-trending-up mr-2 text-primary"></i>Production Rates Over Time
+                                <i class="fe fe-trending-up me-2 text-primary"></i>Production Rates Over Time
                             </h5>
                             @if(isset($summary['sampling_interval']) && $summary['sampling_interval'])
                                 <small class="text-muted">
-                                    <i class="fe fe-clock mr-1"></i>
+                                    <i class="fe fe-clock me-1"></i>
                                     {{ number_format($summary['sampling_interval'], 1) }}s intervals
                                 </small>
                             @endif
@@ -645,7 +645,7 @@
                             <canvas id="ratesChart"></canvas>
                             <div class="mt-2 text-center">
                                 <small class="text-muted">
-                                    <i class="fe fe-info mr-1"></i>
+                                    <i class="fe fe-info me-1"></i>
                                     X-axis: {{ $chart_time_column ?? 'Time' }} |
                                     Y-axis: Production Rates
                                 </small>
@@ -665,11 +665,11 @@
                     <div class="chart-container">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <h5 class="mb-0">
-                                <i class="fe fe-activity mr-2 text-success"></i>Gas-Oil Ratio Over Time
+                                <i class="fe fe-activity me-2 text-success"></i>Gas-Oil Ratio Over Time
                             </h5>
                             @if(isset($mpfm_data['gor']))
                                 <small class="text-muted">
-                                    <i class="fe fe-target mr-1"></i>
+                                    <i class="fe fe-target me-1"></i>
                                     Avg: {{ number_format($mpfm_data['gor'], 1) }} scf/STB
                                 </small>
                             @endif
@@ -678,7 +678,7 @@
                             <canvas id="gorChart"></canvas>
                             <div class="mt-2 text-center">
                                 <small class="text-muted">
-                                    <i class="fe fe-info mr-1"></i>
+                                    <i class="fe fe-info me-1"></i>
                                     X-axis: {{ $chart_time_column ?? 'Time' }} |
                                     Y-axis: GOR (scf/STB)
                                 </small>
@@ -700,29 +700,29 @@
                 <div class="col-md-12">
                     <div class="chart-container">
                         <h5 class="mb-3">
-                            <i class="fe fe-bar-chart-2 mr-2 text-info"></i>Data Quality Analysis
+                            <i class="fe fe-bar-chart-2 me-2 text-info"></i>Data Quality Analysis
                         </h5>
                         <div class="row text-center">
                             <div class="col-md-3">
-                                <div class="p-3 bg-light rounded">
+                                <div class="p-3 bg-body-tertiary rounded">
                                     <h4 class="text-info">{{ number_format($data_quality['score'], 0) }}%</h4>
                                     <small class="text-muted">Overall Quality</small>
                                 </div>
                             </div>
                             <div class="col-md-3">
-                                <div class="p-3 bg-light rounded">
+                                <div class="p-3 bg-body-tertiary rounded">
                                     <h4 class="text-success">{{ number_format($data_quality['completeness'] ?? 0, 1) }}%</h4>
                                     <small class="text-muted">Data Completeness</small>
                                 </div>
                             </div>
                             <div class="col-md-3">
-                                <div class="p-3 bg-light rounded">
+                                <div class="p-3 bg-body-tertiary rounded">
                                     <h4 class="text-primary">{{ $summary['total_rows'] ?? 0 }}</h4>
                                     <small class="text-muted">Total Readings</small>
                                 </div>
                             </div>
                             <div class="col-md-3">
-                                <div class="p-3 bg-light rounded">
+                                <div class="p-3 bg-body-tertiary rounded">
                                     <h4 class="text-warning">{{ $summary['duration_minutes'] ? number_format($summary['duration_minutes'], 0) : 'N/A' }}</h4>
                                     <small class="text-muted">Test Duration (min)</small>
                                 </div>
@@ -837,13 +837,13 @@
                         </div>
                     </div>
 
-                    <button type="submit" class="btn btn-save btn-lg mr-3">
-                        <i class="fe fe-save mr-2"></i> Save MPFM Test
+                    <button type="submit" class="btn btn-save btn-lg me-3">
+                        <i class="fe fe-save me-2"></i> Save MPFM Test
                     </button>
                 </form>
 
-                <a href="{{ route('mpfm_tests.upload') }}" class="btn btn-secondary btn-lg ml-3">
-                    <i class="fe fe-x mr-2"></i> Cancel
+                <a href="{{ route('mpfm_tests.upload') }}" class="btn btn-secondary btn-lg ms-3">
+                    <i class="fe fe-x me-2"></i> Cancel
                 </a>
             </div>
         </div>
@@ -852,7 +852,7 @@
 @endsection
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ asset('assets/vendor/chart-modern.umd.js') }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     initializeCharts();
@@ -1014,7 +1014,7 @@ document.getElementById('saveForm').addEventListener('submit', function(e) {
     const submitBtn = this.querySelector('button[type="submit"]');
     if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '<i class="fe fe-loader mr-2"></i>Saving Test...';
+        submitBtn.innerHTML = '<i class="fe fe-loader me-2"></i>Saving Test...';
     }
 
     return true;
@@ -1027,7 +1027,7 @@ function showNotification(message, type = 'info') {
     notification.className = `alert alert-${type} alert-dismissible position-fixed`;
     notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px; max-width: 500px;';
     notification.innerHTML = `
-        <i class="fe fe-${type === 'success' ? 'check-circle' : type === 'danger' ? 'alert-triangle' : 'info'} mr-2"></i>
+        <i class="fe fe-${type === 'success' ? 'check-circle' : type === 'danger' ? 'alert-triangle' : 'info'} me-2"></i>
         ${message}
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     `;

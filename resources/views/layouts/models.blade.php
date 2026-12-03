@@ -5,31 +5,31 @@
 					<div class="card overflow-hidden mb-0 border-0">
 						<!-- action-header -->
 						<div class="action-header clearfix">
-							<div class="float-left hidden-xs d-flex ml-2">
-								<div class="img_cont mr-3">
+							<div class="float-start hidden-xs d-flex ms-2">
+								<div class="img_cont me-3">
 									<img src="{{URL::asset('assets/img/faces/6.jpg')}}" class="rounded-circle user_img" alt="img">
 								</div>
 								<div class="align-items-center mt-2">
 									<h4 class="text-white mb-0 font-weight-semibold">Daneil Scott</h4>
-									<span class="dot-label bg-success"></span><span class="mr-3 text-white">online</span>
+									<span class="dot-label bg-success"></span><span class="me-3 text-white">online</span>
 								</div>
 							</div>
 							<ul class="ah-actions actions align-items-center">
 								<li class="call-icon">
-									<a href="" class="d-done d-md-block phone-button" data-toggle="modal" data-target="#audiomodal">
+									<a href="" class="d-done d-md-block phone-button" data-bs-toggle="modal" data-bs-target="#audiomodal">
 										<i class="si si-phone"></i>
 									</a>
 								</li>
 								<li class="video-icon">
-									<a href="" class="d-done d-md-block phone-button" data-toggle="modal" data-target="#videomodal">
+									<a href="" class="d-done d-md-block phone-button" data-bs-toggle="modal" data-bs-target="#videomodal">
 										<i class="si si-camrecorder"></i>
 									</a>
 								</li>
 								<li class="dropdown">
-									<a href="" data-toggle="dropdown" aria-expanded="true">
+									<a href="" data-bs-toggle="dropdown" aria-expanded="true">
 										<i class="si si-options-vertical"></i>
 									</a>
-									<ul class="dropdown-menu dropdown-menu-right">
+									<ul class="dropdown-menu dropdown-menu-end">
 										<li><i class="fa fa-user-circle"></i> View profile</li>
 										<li><i class="fa fa-users"></i>Add friends</li>
 										<li><i class="fa fa-plus"></i> Add to group</li>
@@ -37,7 +37,7 @@
 									</ul>
 								</li>
 								<li>
-									<a href=""  class="" data-dismiss="modal" aria-label="Close">
+									<a href=""  class="" data-bs-dismiss="modal" aria-label="Close">
 										<span aria-hidden="true"><i class="si si-close text-white"></i></span>
 									</a>
 								</li>
@@ -181,17 +181,17 @@
 						<div class="mt-5">
 							<div class="row">
 								<div class="col-4">
-									<a class="icon icon-shape rounded-circle mb-0 mr-3" href="#">
+									<a class="icon icon-shape rounded-circle mb-0 me-3" href="#">
 										<i class="fas fa-video-slash"></i>
 									</a>
 								</div>
 								<div class="col-4">
-									<a class="icon icon-shape rounded-circle text-white mb-0 mr-3" href="#" data-dismiss="modal" aria-label="Close">
+									<a class="icon icon-shape rounded-circle text-white mb-0 me-3" href="#" data-bs-dismiss="modal" aria-label="Close">
 										<i class="fas fa-phone bg-danger text-white"></i>
 									</a>
 								</div>
 								<div class="col-4">
-									<a class="icon icon-shape rounded-circle mb-0 mr-3" href="#">
+									<a class="icon icon-shape rounded-circle mb-0 me-3" href="#">
 										<i class="fas fa-microphone-slash"></i>
 									</a>
 								</div>
@@ -214,18 +214,18 @@
 						<div class="mt-5">
 							<div class="row">
 								<div class="col-4">
-									<a class="icon icon-shape rounded-circle mb-0 mr-3" href="#">
-										<i class="fas fa-volume-up bg-light"></i>
+									<a class="icon icon-shape rounded-circle mb-0 me-3" href="#">
+										<i class="fas fa-volume-up bg-body-tertiary"></i>
 									</a>
 								</div>
 								<div class="col-4">
-									<a class="icon icon-shape rounded-circle text-white mb-0 mr-3" href="#" data-dismiss="modal" aria-label="Close">
+									<a class="icon icon-shape rounded-circle text-white mb-0 me-3" href="#" data-bs-dismiss="modal" aria-label="Close">
 										<i class="fas fa-phone text-white bg-success"></i>
 									</a>
 								</div>
 								<div class="col-4">
-									<a class="icon icon-shape  rounded-circle mb-0 mr-3" href="#">
-										<i class="fas fa-microphone-slash bg-light"></i>
+									<a class="icon icon-shape  rounded-circle mb-0 me-3" href="#">
+										<i class="fas fa-microphone-slash bg-body-tertiary"></i>
 									</a>
 								</div>
 							</div>

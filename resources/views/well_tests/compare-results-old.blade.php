@@ -32,7 +32,7 @@
         border: none;
         border-radius: 12px;
         box-shadow: 0 2px 12px rgba(0,0,0,0.06);
-        background: white;
+        background: var(--bs-secondary-bg);
         margin-bottom: 1rem;
     }
 
@@ -45,7 +45,7 @@
     .chart-card-compare .card-title {
         font-size: 0.95rem;
         font-weight: 600;
-        color: #2d3748;
+        color: var(--bs-body-color);
         margin: 0;
     }
 
@@ -66,7 +66,7 @@
     .metric-value-compare {
         font-size: 1.5rem;
         font-weight: 700;
-        color: #2d3748;
+        color: var(--bs-body-color);
     }
 
     .metric-label-compare {
@@ -110,15 +110,15 @@
         <div class="row align-items-center">
             <div class="col-md-8">
                 <h1 class="mb-2" style="font-size: 2rem; font-weight: 700;">
-                    <i class="fe fe-git-compare mr-2"></i>Well Tests Comparison
+                    <i class="fe fe-git-compare me-2"></i>Well Tests Comparison
                 </h1>
                 <p class="mb-0" style="opacity: 0.9;">
                     Side-by-side analysis of {{ count($comparisonData) }} well tests
                 </p>
             </div>
-            <div class="col-md-4 text-right">
+            <div class="col-md-4 text-end">
                 <a href="{{ route('well_tests.index') }}" class="btn btn-light btn-lg">
-                    <i class="fe fe-arrow-left mr-2"></i>Back to Archive
+                    <i class="fe fe-arrow-left me-2"></i>Back to Archive
                 </a>
             </div>
         </div>
@@ -127,19 +127,19 @@
     <!-- Chart Controls -->
     <div class="row mb-3">
         <div class="col-md-6">
-            <div style="background: #f8f9fa; padding: 1rem; border-radius: 10px;">
+            <div style="background: var(--bs-tertiary-bg); padding: 1rem; border-radius: 10px;">
                 <p style="margin: 0; color: #64748b; font-size: 0.875rem;">
-                    <i class="fe fe-info mr-2"></i>
+                    <i class="fe fe-info me-2"></i>
                     <strong>Interactive Charts:</strong> Use mouse wheel or buttons to zoom. Click and drag to pan. Double-click to reset.
                 </p>
             </div>
         </div>
         <div class="col-md-6">
-            <div style="background: white; padding: 1rem; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+            <div style="background: var(--bs-secondary-bg); padding: 1rem; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
                 <div class="row align-items-center">
                     <div class="col-md-6">
                         <label style="font-size: 0.875rem; font-weight: 600; color: #64748b; margin-bottom: 0.5rem;">
-                            <i class="fe fe-sliders mr-2"></i>Production Unit
+                            <i class="fe fe-sliders me-2"></i>Production Unit
                         </label>
                         <select id="unitSelector" class="form-control form-control-sm">
                             <option value="stb">STB/d (Stock Tank Barrel per Day)</option>
@@ -149,7 +149,7 @@
                     </div>
                     <div class="col-md-6">
                         <label style="font-size: 0.875rem; font-weight: 600; color: #64748b; margin-bottom: 0.5rem;">
-                            <i class="fe fe-zoom-in mr-2"></i>Chart Zoom
+                            <i class="fe fe-zoom-in me-2"></i>Chart Zoom
                         </label>
                         <div class="btn-group btn-group-sm" role="group" style="width: 100%;">
                             <button type="button" class="btn btn-outline-primary" onclick="zoomAllCharts('in')">
@@ -182,7 +182,7 @@
                         @endif
                     </p>
                 </div>
-                <span class="badge badge-light" style="font-size: 0.9rem; padding: 0.5rem 1rem;">
+                <span class="badge text-bg-light" style="font-size: 0.9rem; padding: 0.5rem 1rem;">
                     Test #{{ $index + 1 }}
                 </span>
             </div>
@@ -240,7 +240,7 @@
                 <div class="col-lg-6">
                     <div class="chart-card-compare">
                         <div class="card-header">
-                            <h3 class="card-title"><i class="fe fe-trending-up mr-2"></i>Production Rates</h3>
+                            <h3 class="card-title"><i class="fe fe-trending-up me-2"></i>Production Rates</h3>
                         </div>
                         <div class="card-body">
                             <canvas id="rates-{{ $test['id'] }}" height="200"></canvas>
@@ -250,7 +250,7 @@
                 <div class="col-lg-6">
                     <div class="chart-card-compare">
                         <div class="card-header">
-                            <h3 class="card-title"><i class="fe fe-activity mr-2"></i>GOR Trend</h3>
+                            <h3 class="card-title"><i class="fe fe-activity me-2"></i>GOR Trend</h3>
                         </div>
                         <div class="card-body">
                             <canvas id="gor-{{ $test['id'] }}" height="200"></canvas>
@@ -263,7 +263,7 @@
                 <div class="col-lg-6">
                     <div class="chart-card-compare">
                         <div class="card-header">
-                            <h3 class="card-title"><i class="fe fe-droplet mr-2"></i>BSW Trend</h3>
+                            <h3 class="card-title"><i class="fe fe-droplet me-2"></i>BSW Trend</h3>
                         </div>
                         <div class="card-body">
                             <canvas id="bsw-{{ $test['id'] }}" height="200"></canvas>
@@ -273,7 +273,7 @@
                 <div class="col-lg-6">
                     <div class="chart-card-compare">
                         <div class="card-header">
-                            <h3 class="card-title"><i class="fe fe-percent mr-2"></i>WLR Trend</h3>
+                            <h3 class="card-title"><i class="fe fe-percent me-2"></i>WLR Trend</h3>
                         </div>
                         <div class="card-body">
                             <canvas id="wlr-{{ $test['id'] }}" height="200"></canvas>
@@ -286,7 +286,7 @@
                 <div class="col-lg-6">
                     <div class="chart-card-compare">
                         <div class="card-header">
-                            <h3 class="card-title"><i class="fe fe-thermometer mr-2"></i>Pressure Trend</h3>
+                            <h3 class="card-title"><i class="fe fe-thermometer me-2"></i>Pressure Trend</h3>
                         </div>
                         <div class="card-body">
                             <canvas id="pressure-{{ $test['id'] }}" height="200"></canvas>
@@ -296,7 +296,7 @@
                 <div class="col-lg-6">
                     <div class="chart-card-compare">
                         <div class="card-header">
-                            <h3 class="card-title"><i class="fe fe-thermometer mr-2"></i>Temperature Trend</h3>
+                            <h3 class="card-title"><i class="fe fe-thermometer me-2"></i>Temperature Trend</h3>
                         </div>
                         <div class="card-body">
                             <canvas id="temp-{{ $test['id'] }}" height="200"></canvas>
@@ -309,7 +309,7 @@
                 <div class="col-lg-6">
                     <div class="chart-card-compare">
                         <div class="card-header">
-                            <h3 class="card-title"><i class="fe fe-wind mr-2"></i>GVF Trend</h3>
+                            <h3 class="card-title"><i class="fe fe-wind me-2"></i>GVF Trend</h3>
                         </div>
                         <div class="card-body">
                             <canvas id="gvf-{{ $test['id'] }}" height="200"></canvas>
@@ -324,7 +324,7 @@
 @endsection
 
 @section('js')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{{ asset('assets/vendor/chart-modern.umd.js') }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
 <script>

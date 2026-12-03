@@ -20,6 +20,7 @@ class MPFMOperationalPlanPolicy
      */
     public function view(User $user, MPFMOperationalPlan $plan): bool
     {
+        if ((int) $plan->assigned_user_id === (int) $user->id) return true;
         // Supervisors can view plans they created
         if ($user->hasAnyRole(['admin', 'mpfm_supervisor']) && $plan->created_by === $user->id) {
             return true;

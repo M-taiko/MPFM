@@ -2,8 +2,8 @@
 
 namespace App\Policies;
 
-use App\Models\User;
 use App\Models\OilField;
+use App\Models\User;
 
 class OilFieldPolicy
 {
@@ -12,7 +12,7 @@ class OilFieldPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasAnyRole(['admin', 'mpfm_supervisor', 'mpfm_operator']);
+        return true; // Asset directory is available to every authenticated user.
     }
 
     /**
@@ -20,7 +20,7 @@ class OilFieldPolicy
      */
     public function view(User $user, OilField $oilField): bool
     {
-        return $user->hasAnyRole(['admin', 'mpfm_supervisor', 'mpfm_operator']);
+        return true; // Asset directory is available to every authenticated user.
     }
 
     /**
@@ -28,7 +28,7 @@ class OilFieldPolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasAnyRole(['admin', 'mpfm_supervisor']);
+        return $user->canManageLocations() || $user->hasRole('mpfm_supervisor');
     }
 
     /**
@@ -36,7 +36,7 @@ class OilFieldPolicy
      */
     public function update(User $user, OilField $oilField): bool
     {
-        return $user->hasAnyRole(['admin', 'mpfm_supervisor']);
+        return $user->canManageLocations() || $user->hasRole('mpfm_supervisor');
     }
 
     /**
@@ -44,7 +44,6 @@ class OilFieldPolicy
      */
     public function delete(User $user, OilField $oilField): bool
     {
-        return $user->hasRole('admin');
+        return $user->canManageLocations();
     }
 }
-

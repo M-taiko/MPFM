@@ -4,13 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\OilString;
 use App\Models\WellBarrierElement;
+use App\Models\WellheadCheck;
 use App\Models\WellIntegrityAnnulus;
 use App\Models\WellIntegrityAnnulusReading;
 use App\Models\WellIntegrityAnomaly;
 use App\Models\WellIntegrityInspection;
 use App\Models\WellIntegrityProfile;
 use App\Models\WellIntegrityTest;
-use App\Models\WellheadCheck;
+use App\Services\Integrity\IntegrityReadModel;
 use App\Services\Integrity\WellIntegrityAssessor;
 use App\Services\Integrity\WellIntegrityOverview;
 use Illuminate\Http\Request;
@@ -18,9 +19,7 @@ use Illuminate\Validation\Rule;
 
 class WellIntegrityController extends Controller
 {
-    public function __construct(private WellIntegrityAssessor $assessor, private WellIntegrityOverview $overview)
-    {
-    }
+    public function __construct(private WellIntegrityAssessor $assessor, private WellIntegrityOverview $overview) {}
 
     private function canManage(): bool
     {
@@ -46,16 +45,17 @@ class WellIntegrityController extends Controller
     // ── Wells register ───────────────────────────────────────────
     public function wells(Request $request)
     {
-        $rows = $this->overview->wells();
+        $query = app(IntegrityReadModel::class)->query();
         if ($request->filled('status')) {
-            $rows = $rows->filter(fn ($r) => $r['a']['key'] === $request->input('status'))->values();
+            $query->whereRaw("COALESCE(assessment.status_key,'none') = ?", [$request->input('status')]);
         }
         if ($request->filled('q')) {
-            $q = mb_strtolower($request->input('q'));
-            $rows = $rows->filter(fn ($r) => str_contains(mb_strtolower($r['well']->name . ' ' . $r['well']->code), $q))->values();
+            $query->where(fn ($q) => $q->where('oil_strings.name', 'like', '%'.$request->input('q').'%')->orWhere('oil_strings.code', 'like', '%'.$request->input('q').'%'));
         }
+        $paginator = $query->paginate(25)->withQueryString();
+        $rows = $paginator->getCollection()->map(fn ($well) => app(IntegrityReadModel::class)->row($well));
 
-        return view('integrity.wells', ['rows' => $rows, 'canManage' => $this->canManage()]);
+        return view('integrity.wells', ['rows' => $rows, 'paginator' => $paginator, 'canManage' => $this->canManage()]);
     }
 
     // ── Anomaly register ─────────────────────────────────────────
@@ -75,7 +75,7 @@ class WellIntegrityController extends Controller
 
         return view('integrity.anomalies', [
             'anomalies' => $q->paginate(20)->withQueryString(),
-            'wells'     => OilString::orderBy('name')->get(['id', 'name']),
+            'wells' => OilString::orderBy('name')->get(['id', 'name']),
             'canManage' => $this->canManage(),
         ]);
     }
@@ -87,17 +87,17 @@ class WellIntegrityController extends Controller
         $a = $this->assessor->assess($well);
 
         $chart = collect($a['annuli'])->map(fn ($an) => [
-            'name'  => $an['name'], 'maasp' => $an['maasp'],
+            'name' => $an['name'], 'maasp' => $an['maasp'],
             'points' => $an['readings']->map(fn ($r) => ['x' => $r->reading_date->format('Y-m-d'), 'y' => $r->pressure])->all(),
         ])->values();
 
         return view('integrity.show', [
-            'well'      => $well,
-            'a'         => $a,
-            'chart'     => $chart,
-            'wh'        => $this->checkCharts($well),
-            'tests'     => $well->integrityTests()->with('element')->orderByDesc('test_date')->orderByDesc('id')->limit(25)->get(),
-            'readings'  => \App\Models\WellIntegrityAnnulusReading::with('annulus')->where('oil_string_id', $well->id)->orderByDesc('reading_date')->orderByDesc('id')->limit(20)->get(),
+            'well' => $well,
+            'a' => $a,
+            'chart' => $chart,
+            'wh' => $this->checkCharts($well),
+            'tests' => $well->integrityTests()->with('element')->orderByDesc('test_date')->orderByDesc('id')->limit(25)->get(),
+            'readings' => WellIntegrityAnnulusReading::with('annulus')->where('oil_string_id', $well->id)->orderByDesc('reading_date')->orderByDesc('id')->limit(20)->get(),
             'canManage' => $this->canManage(),
             'canDelete' => auth()->user()?->hasAnyRole(['admin', 'department_manager', 'job_officer']) ?? false,
         ]);
@@ -116,27 +116,27 @@ class WellIntegrityController extends Controller
     {
         $this->requireManage();
         $data = $request->validate([
-            'check_date'  => 'required|date|before_or_equal:today',
-            'wht'         => 'nullable|string|max:60',
-            'well_no'     => 'nullable|string|max:80',
-            'oem'         => 'nullable|string|max:60',
-            'string_no'   => 'required|string|max:10',
+            'check_date' => 'required|date|before_or_equal:today',
+            'wht' => 'nullable|string|max:60',
+            'well_no' => 'nullable|string|max:80',
+            'oem' => 'nullable|string|max:60',
+            'string_no' => 'required|string|max:10',
             'well_status' => ['required', Rule::in(array_keys(WellheadCheck::STATUSES))],
-            'whcip'       => 'nullable|numeric|min:0|max:50000',
-            'tree_cap'    => ['required', Rule::in(array_keys(WellheadCheck::TREE_CAP))],
-            'remarks'     => 'nullable|string|max:3000',
-            'checked_by'  => 'nullable|string|max:255',
-            'items'                 => 'nullable|array',
-            'items.*.code'          => 'required|string|max:20',
-            'items.*.item_type'     => ['required', Rule::in(['valve', 'annulus'])],
-            'items.*.condition'     => ['nullable', Rule::in(array_keys(WellheadCheck::CONDITIONS))],
-            'items.*.turns'         => 'nullable|numeric|min:0|max:500',
-            'items.*.time_sec'      => 'nullable|integer|min:0|max:3600',
-            'items.*.greased'       => 'nullable|boolean',
-            'items.*.pressure'      => 'nullable|numeric|min:0|max:50000',
-            'items.*.valve_ref'     => 'nullable|string|max:20',
-            'items.*.dbb_side'      => ['nullable', Rule::in(['RHS', 'LHS'])],
-            'items.*.notes'         => 'nullable|string|max:255',
+            'whcip' => 'nullable|numeric|min:0|max:50000',
+            'tree_cap' => ['required', Rule::in(array_keys(WellheadCheck::TREE_CAP))],
+            'remarks' => 'nullable|string|max:3000',
+            'checked_by' => 'nullable|string|max:255',
+            'items' => 'nullable|array',
+            'items.*.code' => 'required|string|max:20',
+            'items.*.item_type' => ['required', Rule::in(['valve', 'annulus'])],
+            'items.*.condition' => ['nullable', Rule::in(array_keys(WellheadCheck::CONDITIONS))],
+            'items.*.turns' => 'nullable|numeric|min:0|max:500',
+            'items.*.time_sec' => 'nullable|integer|min:0|max:3600',
+            'items.*.greased' => 'nullable|boolean',
+            'items.*.pressure' => 'nullable|numeric|min:0|max:50000',
+            'items.*.valve_ref' => 'nullable|string|max:20',
+            'items.*.dbb_side' => ['nullable', Rule::in(['RHS', 'LHS'])],
+            'items.*.notes' => 'nullable|string|max:255',
         ]);
 
         $check = \DB::transaction(function () use ($data, $well) {
@@ -152,7 +152,7 @@ class WellIntegrityController extends Controller
                 }
                 $check->items()->create([
                     'item_type' => $i['item_type'], 'code' => $i['code'], 'condition' => $i['condition'] ?? null,
-                    'turns' => $i['turns'] ?? null, 'time_sec' => $i['time_sec'] ?? null, 'greased' => !empty($i['greased']),
+                    'turns' => $i['turns'] ?? null, 'time_sec' => $i['time_sec'] ?? null, 'greased' => ! empty($i['greased']),
                     'pressure' => $isAnn ? ($i['pressure'] ?? null) : null, 'valve_ref' => $i['valve_ref'] ?? null,
                     'dbb_side' => $i['dbb_side'] ?? null, 'notes' => $i['notes'] ?? null,
                 ]);
@@ -167,7 +167,7 @@ class WellIntegrityController extends Controller
                 }
 
                 // valve function -> barrier element test
-                if (!empty($i['condition'])) {
+                if (! empty($i['condition'])) {
                     $type = $isAnn ? 'annulus_valve' : (WellheadCheck::VALVES[$i['code']][1] ?? null);
                     $res = ['ok' => 'pass', 'stiff' => 'marginal', 'leaking' => 'fail', 'seized' => 'fail'][$i['condition']];
                     if ($type && $rank[$res] >= ($rank[$worst[$type] ?? 'pass'] ?? 0)) {
@@ -181,7 +181,7 @@ class WellIntegrityController extends Controller
                 if ($element) {
                     $element->tests()->create([
                         'oil_string_id' => $well->id, 'test_date' => $data['check_date'], 'test_type' => 'function', 'result' => $res,
-                        'tested_by' => $data['checked_by'] ?? null, 'remarks' => 'Wellhead check #' . $check->id, 'created_by' => auth()->id(),
+                        'tested_by' => $data['checked_by'] ?? null, 'remarks' => 'Wellhead check #'.$check->id, 'created_by' => auth()->id(),
                     ]);
                     $element->syncFromTests();
                 }
@@ -235,20 +235,20 @@ class WellIntegrityController extends Controller
         $matrixCodes = $checks->flatMap->items->filter(fn ($i) => $i->condition)->pluck('code')->unique()->values();
 
         return [
-            'labels'   => $labels,
-            'turns'    => $series('turns', 'valve'),
-            'time'     => $series('time_sec', 'valve'),
-            'annulus'  => $series('pressure', 'annulus'),
-            'whcip'    => $checks->map(fn ($c) => $c->whcip)->all(),
-            'matrix'   => [
+            'labels' => $labels,
+            'turns' => $series('turns', 'valve'),
+            'time' => $series('time_sec', 'valve'),
+            'annulus' => $series('pressure', 'annulus'),
+            'whcip' => $checks->map(fn ($c) => $c->whcip)->all(),
+            'matrix' => [
                 'dates' => $recent->map(fn ($c) => $c->check_date->format('d M'))->all(),
-                'ids'   => $recent->pluck('id')->all(),
-                'rows'  => $matrixCodes->map(fn ($code) => [
-                    'code'  => $code,
+                'ids' => $recent->pluck('id')->all(),
+                'rows' => $matrixCodes->map(fn ($code) => [
+                    'code' => $code,
                     'cells' => $recent->map(fn ($c) => optional($c->items->where('code', $code)->first())->condition)->all(),
                 ])->all(),
             ],
-            'count'    => $checks->count(),
+            'count' => $checks->count(),
         ];
     }
 
@@ -257,17 +257,17 @@ class WellIntegrityController extends Controller
     {
         $this->requireManage();
         $data = $request->validate([
-            'well_type'            => ['required', Rule::in(array_keys(WellIntegrityProfile::WELL_TYPES))],
-            'lift_method'          => ['required', Rule::in(array_keys(WellIntegrityProfile::LIFT_METHODS))],
-            'tubing_size'          => 'nullable|string|max:40',
-            'casing_size'          => 'nullable|string|max:60',
-            'mawhp'                => 'nullable|numeric|min:0|max:50000',
-            'max_oil_rate'         => 'nullable|numeric|min:0|max:1000000',
-            'restriction_note'     => 'nullable|string|max:255',
+            'well_type' => ['required', Rule::in(array_keys(WellIntegrityProfile::WELL_TYPES))],
+            'lift_method' => ['required', Rule::in(array_keys(WellIntegrityProfile::LIFT_METHODS))],
+            'tubing_size' => 'nullable|string|max:40',
+            'casing_size' => 'nullable|string|max:60',
+            'mawhp' => 'nullable|numeric|min:0|max:50000',
+            'max_oil_rate' => 'nullable|numeric|min:0|max:1000000',
+            'restriction_note' => 'nullable|string|max:255',
             'review_interval_days' => 'required|integer|min:30|max:1825',
-            'last_review_date'     => 'nullable|date',
-            'reviewed_by'          => 'nullable|string|max:255',
-            'notes'                => 'nullable|string|max:5000',
+            'last_review_date' => 'nullable|date',
+            'reviewed_by' => 'nullable|string|max:255',
+            'notes' => 'nullable|string|max:5000',
         ]);
         WellIntegrityProfile::updateOrCreate(['oil_string_id' => $well->id], $data);
 
@@ -279,7 +279,7 @@ class WellIntegrityController extends Controller
     {
         $this->requireManage();
         $data = $request->validate([
-            'name'  => ['required', Rule::in(array_keys(WellIntegrityAnnulus::NAMES))],
+            'name' => ['required', Rule::in(array_keys(WellIntegrityAnnulus::NAMES))],
             'maasp' => 'nullable|numeric|min:0|max:50000',
             'notes' => 'nullable|string|max:255',
         ]);
@@ -301,13 +301,13 @@ class WellIntegrityController extends Controller
         $this->requireManage();
         $data = $request->validate([
             'well_integrity_annulus_id' => ['required', Rule::exists('well_integrity_annuli', 'id')->where('oil_string_id', $well->id)],
-            'reading_date'              => 'required|date|before_or_equal:today',
-            'pressure'                  => 'required|numeric|min:0|max:50000',
-            'bleed_down_pressure'       => 'nullable|numeric|min:0|max:50000',
-            'rebuild_pressure'          => 'nullable|numeric|min:0|max:50000',
-            'rebuild_hours'             => 'nullable|numeric|min:0|max:10000',
-            'fluid'                     => ['nullable', Rule::in(array_keys(WellIntegrityAnnulusReading::FLUIDS))],
-            'remarks'                   => 'nullable|string|max:2000',
+            'reading_date' => 'required|date|before_or_equal:today',
+            'pressure' => 'required|numeric|min:0|max:50000',
+            'bleed_down_pressure' => 'nullable|numeric|min:0|max:50000',
+            'rebuild_pressure' => 'nullable|numeric|min:0|max:50000',
+            'rebuild_hours' => 'nullable|numeric|min:0|max:10000',
+            'fluid' => ['nullable', Rule::in(array_keys(WellIntegrityAnnulusReading::FLUIDS))],
+            'remarks' => 'nullable|string|max:2000',
         ]);
         WellIntegrityAnnulusReading::create($data + ['oil_string_id' => $well->id, 'created_by' => auth()->id()]);
 
@@ -345,8 +345,8 @@ class WellIntegrityController extends Controller
     {
         $this->requireManage();
         $data = $request->validate([
-            'element_type'       => ['required', Rule::in(array_keys(WellBarrierElement::TYPES))],
-            'name'               => 'nullable|string|max:255',
+            'element_type' => ['required', Rule::in(array_keys(WellBarrierElement::TYPES))],
+            'name' => 'nullable|string|max:255',
             'test_interval_days' => 'nullable|integer|min:7|max:1825',
         ]);
         [$label, $env, $interval] = WellBarrierElement::TYPES[$data['element_type']];
@@ -370,14 +370,14 @@ class WellIntegrityController extends Controller
     {
         $this->requireManage();
         $data = $request->validate([
-            'test_date'     => 'required|date|before_or_equal:today',
-            'test_type'     => ['required', Rule::in(array_keys(WellIntegrityTest::TYPES))],
-            'result'        => ['required', Rule::in(array_keys(WellIntegrityTest::RESULTS))],
+            'test_date' => 'required|date|before_or_equal:today',
+            'test_type' => ['required', Rule::in(array_keys(WellIntegrityTest::TYPES))],
+            'result' => ['required', Rule::in(array_keys(WellIntegrityTest::RESULTS))],
             'test_pressure' => 'nullable|numeric|min:0|max:50000',
-            'leak_rate'     => 'nullable|numeric|min:0|max:1000000',
-            'duration_min'  => 'nullable|integer|min:0|max:10000',
-            'tested_by'     => 'nullable|string|max:255',
-            'remarks'       => 'nullable|string|max:2000',
+            'leak_rate' => 'nullable|numeric|min:0|max:1000000',
+            'duration_min' => 'nullable|integer|min:0|max:10000',
+            'tested_by' => 'nullable|string|max:255',
+            'remarks' => 'nullable|string|max:2000',
         ]);
         $element->tests()->create($data + ['oil_string_id' => $element->oil_string_id, 'created_by' => auth()->id()]);
         $element->syncFromTests();
@@ -405,15 +405,15 @@ class WellIntegrityController extends Controller
     {
         $this->requireManage();
         $data = $request->validate([
-            'inspection_type'   => ['required', Rule::in(array_keys(WellIntegrityInspection::TYPES))],
-            'inspection_date'   => 'required|date|before_or_equal:today',
-            'depth_from'        => 'nullable|numeric|min:0|max:20000',
-            'depth_to'          => 'nullable|numeric|min:0|max:20000',
+            'inspection_type' => ['required', Rule::in(array_keys(WellIntegrityInspection::TYPES))],
+            'inspection_date' => 'required|date|before_or_equal:today',
+            'depth_from' => 'nullable|numeric|min:0|max:20000',
+            'depth_to' => 'nullable|numeric|min:0|max:20000',
             'max_wall_loss_pct' => 'nullable|numeric|min:0|max:100',
-            'status'            => ['required', Rule::in(array_keys(WellIntegrityInspection::STATUSES))],
-            'next_due_date'     => 'nullable|date|after_or_equal:inspection_date',
-            'finding'           => 'nullable|string|max:3000',
-            'remarks'           => 'nullable|string|max:3000',
+            'status' => ['required', Rule::in(array_keys(WellIntegrityInspection::STATUSES))],
+            'next_due_date' => 'nullable|date|after_or_equal:inspection_date',
+            'finding' => 'nullable|string|max:3000',
+            'remarks' => 'nullable|string|max:3000',
         ]);
         WellIntegrityInspection::create($data + ['oil_string_id' => $well->id, 'created_by' => auth()->id()]);
 
@@ -443,11 +443,11 @@ class WellIntegrityController extends Controller
     {
         $this->requireManage();
         $data = $request->validate([
-            'status'     => ['required', Rule::in(array_keys(WellIntegrityAnomaly::STATUSES))],
+            'status' => ['required', Rule::in(array_keys(WellIntegrityAnomaly::STATUSES))],
             'mitigation' => 'nullable|string|max:3000',
             'likelihood' => 'nullable|integer|min:1|max:5',
             'consequence' => 'nullable|integer|min:1|max:5',
-            'due_date'   => 'nullable|date',
+            'due_date' => 'nullable|date',
         ]);
         $data = array_filter($data, fn ($v) => $v !== null);
         $data['closed_date'] = $data['status'] === 'closed' ? ($anomaly->closed_date ?? now()->toDateString()) : null;
@@ -468,14 +468,14 @@ class WellIntegrityController extends Controller
     private function validateAnomaly(Request $request): array
     {
         return $request->validate([
-            'title'           => 'required|string|max:255',
-            'category'        => ['required', Rule::in(array_keys(WellIntegrityAnomaly::CATEGORIES))],
-            'likelihood'      => 'required|integer|min:1|max:5',
-            'consequence'     => 'required|integer|min:1|max:5',
+            'title' => 'required|string|max:255',
+            'category' => ['required', Rule::in(array_keys(WellIntegrityAnomaly::CATEGORIES))],
+            'likelihood' => 'required|integer|min:1|max:5',
+            'consequence' => 'required|integer|min:1|max:5',
             'identified_date' => 'required|date|before_or_equal:today',
-            'due_date'        => 'nullable|date|after_or_equal:identified_date',
-            'description'     => 'nullable|string|max:3000',
-            'mitigation'      => 'nullable|string|max:3000',
+            'due_date' => 'nullable|date|after_or_equal:identified_date',
+            'description' => 'nullable|string|max:3000',
+            'mitigation' => 'nullable|string|max:3000',
         ]);
     }
 

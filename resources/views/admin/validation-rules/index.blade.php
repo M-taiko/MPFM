@@ -1,0 +1,7 @@
+@extends('layouts.master')
+@section('title','Validation rules')
+@section('content')
+<div class="d-flex justify-content-between align-items-center gap-2 mb-4"><div><h1 class="h3 mb-1">Validation rules</h1><p class="text-body-secondary mb-0">Thresholds used to flag MPFM measurements for review.</p></div><a href="{{ route('validation-rules.create') }}" class="btn btn-primary">Add rule</a></div>
+@if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+<div class="card"><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Rule</th><th>Parameter</th><th>Type</th><th>Severity</th><th>Status</th><th>Actions</th></tr></thead><tbody>@forelse($rules as $rule)<tr><td><a href="{{ route('validation-rules.show',$rule) }}">{{ $rule->rule_name }}</a></td><td>{{ $rule->parameter }}</td><td>{{ str_replace('_',' ',$rule->rule_type) }}</td><td>{{ ucfirst($rule->severity) }}</td><td>{{ $rule->is_active ? 'Active' : 'Inactive' }}</td><td><a href="{{ route('validation-rules.edit',$rule) }}" class="btn btn-sm btn-outline-info">Edit</a><form class="d-inline" method="POST" action="{{ route('validation-rules.destroy',$rule) }}" data-confirm="Delete this validation rule?">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger">Delete</button></form></td></tr>@empty<tr><td colspan="6" class="text-center py-5 text-body-secondary">No validation rules yet. Add a rule to define review thresholds.</td></tr>@endforelse</tbody></table></div><div class="card-footer">{{ $rules->links() }}</div></div>
+@endsection

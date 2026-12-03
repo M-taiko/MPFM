@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Tower;
-use App\Models\OilField;
 use App\Http\Requests\StoreTowerRequest;
 use App\Http\Requests\UpdateTowerRequest;
+use App\Models\OilField;
+use App\Models\Tower;
 use App\Services\DataTable\TowerDataTableService;
 use Illuminate\Http\Request;
 
@@ -28,8 +28,14 @@ class TowerController extends Controller
             return $this->dataTableService->getDataTable($request);
         }
 
-        $oilFields = OilField::active()->get();
-        return view('towers.index', compact('oilFields'));
+        $oilFields = OilField::orderBy('name')->get();
+        $assets = Tower::with('oilField')->whereHas('oilField')->withCount('oilStrings')
+            ->when($request->filled('q'), fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', '%'.$request->input('q').'%')->orWhere('code', 'like', '%'.$request->input('q').'%')))
+            ->when($request->filled('oil_field_id'), fn ($q) => $q->where('oil_field_id', $request->input('oil_field_id')))
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))
+            ->orderBy('name')->paginate(20)->withQueryString();
+
+        return view('towers.index', compact('oilFields', 'assets'));
     }
 
     /**
@@ -37,7 +43,8 @@ class TowerController extends Controller
      */
     public function create()
     {
-        $oilFields = OilField::active()->get();
+        $oilFields = OilField::orderBy('name')->get();
+
         return view('towers.create', compact('oilFields'));
     }
 
@@ -46,9 +53,9 @@ class TowerController extends Controller
      */
     public function store(StoreTowerRequest $request)
     {
-        Tower::create($request->validated());
+        $tower = Tower::create($request->validated());
 
-        return redirect()->route('towers.index')
+        return redirect()->route('towers.show', $tower)
             ->with('success', 'Tower created successfully.');
     }
 
@@ -57,7 +64,8 @@ class TowerController extends Controller
      */
     public function show(Tower $tower)
     {
-        $tower->load(['oilField', 'oilStrings', 'mpfmOperationalPlans', 'mpfmTests']);
+        $tower->load(['oilField', 'oilStrings' => fn ($q) => $q->withCount('mpfmTests')->withMax('mpfmTests as last_test_at', 'test_date')->orderBy('string_number')->orderBy('name')])->loadCount(['mpfmOperationalPlans', 'mpfmTests']);
+
         return view('towers.show', compact('tower'));
     }
 
@@ -66,7 +74,8 @@ class TowerController extends Controller
      */
     public function edit(Tower $tower)
     {
-        $oilFields = OilField::active()->get();
+        $oilFields = OilField::orderBy('name')->get();
+
         return view('towers.edit', compact('tower', 'oilFields'));
     }
 
@@ -77,7 +86,7 @@ class TowerController extends Controller
     {
         $tower->update($request->validated());
 
-        return redirect()->route('towers.index')
+        return redirect()->route('towers.show', $tower)
             ->with('success', 'Tower updated successfully.');
     }
 
@@ -86,10 +95,12 @@ class TowerController extends Controller
      */
     public function destroy(Tower $tower)
     {
+        if ($tower->oilStrings()->exists() || app(\App\Services\AssetHistory::class)->hasHistory('tower_id', $tower->id)) {
+            return back()->withErrors(['delete' => 'This site contains wells or operational history. Move its wells first, or mark it inactive.']);
+        }
         $tower->delete();
 
-        return redirect()->route('towers.index')
+        return redirect()->route('oil_fields.show', $tower->oil_field_id)
             ->with('success', 'Tower deleted successfully.');
     }
 }
-

@@ -2,16 +2,22 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\TestVesselTest;
-use App\Models\TestVessel;
-use App\Models\OilField;
-use App\Models\Tower;
-use App\Models\OilString;
-use App\Models\MPFMTest;
 use App\Http\Requests\StoreTestVesselTestRequest;
 use App\Http\Requests\UpdateTestVesselTestRequest;
+use App\Models\MPFMTest;
+use App\Models\OilField;
+use App\Models\OilString;
+use App\Models\TestVessel;
+use App\Models\TestVesselTest;
+use App\Models\Tower;
+use App\Models\TVTestRequest;
+use App\Models\TVTestRequestWell;
 use App\Services\DataTable\TestVesselTestDataTableService;
+use App\Services\OperationsAccess;
+use App\Services\ReportHistory;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class TestVesselTestController extends Controller
 {
@@ -20,7 +26,7 @@ class TestVesselTestController extends Controller
     public function __construct(TestVesselTestDataTableService $dataTableService)
     {
         $this->dataTableService = $dataTableService;
-        $this->authorizeResource(TestVesselTest::class, 'tv_test');
+        $this->authorizeResource(TestVesselTest::class, 'tvTest');
     }
 
     /**
@@ -52,6 +58,7 @@ class TestVesselTestController extends Controller
             'vessels' => TestVessel::withCount('tests')->orderByDesc('tests_count')->limit(6)->get(['id', 'name'])
                 ->map(fn ($v) => ['name' => $v->name, 'count' => $v->tests_count])->values(),
         ];
+
         return view('tv_tests.index', compact('oilFields', 'testVessels', 'stats'));
     }
 
@@ -62,7 +69,7 @@ class TestVesselTestController extends Controller
     {
         $oilFields = OilField::active()->get();
         $testVessels = TestVessel::active()->get();
-        $tvTest = new TestVesselTest();
+        $tvTest = new TestVesselTest;
 
         // Pre-fill from request params (when coming from a TV test request)
         if ($request->has('test_vessel_id')) {
@@ -90,18 +97,37 @@ class TestVesselTestController extends Controller
         $data = $request->validated();
         $data['user_id'] = auth()->id();
 
-        $tvTest = TestVesselTest::create($data);
-
-        // Update the linked request well on submit
-        if (!empty($data['tv_test_request_well_id'])) {
-            \App\Models\TVTestRequestWell::where('id', $data['tv_test_request_well_id'])
-                ->update([
-                    'test_vessel_test_id' => $tvTest->id,
-                    'status' => 'in_progress',
-                    'started_by_user_id' => auth()->id(),
-                    'started_at' => now(),
+        $tvTest = DB::transaction(function () use ($data) {
+            $well = null;
+            if (! empty($data['tv_test_request_well_id'])) {
+                $link = TVTestRequestWell::findOrFail($data['tv_test_request_well_id']);
+                $parent = TVTestRequest::whereKey($link->tv_test_request_id)->lockForUpdate()->firstOrFail();
+                $this->authorize('view', $parent);
+                abort_unless(app(OperationsAccess::class)->execute(auth()->user(), $link, 'prepare_report'), 403);
+                $well = $parent->wells()->whereKey($link->id)->lockForUpdate()->firstOrFail();
+                if ($well->test_vessel_test_id || ! in_array($parent->status, ['open', 'in_progress']) || ! in_array($well->status, ['pending', 'in_progress', 'rejected'])) {
+                    throw ValidationException::withMessages(['tv_test_request_well_id' => 'This well already has a report or is closed. Open its existing report instead.']);
+                }
+                $data['oil_field_id'] = $parent->oil_field_id;
+                $data['tower_id'] = $parent->tower_id;
+                $data['test_vessel_id'] = $parent->test_vessel_id;
+                $data['oil_string_id'] = $well->oil_string_id;
+                if ($parent->status === 'open') {
+                    $parent->update(['status' => 'in_progress']);
+                }
+            }
+            $test = TestVesselTest::create($data);
+            if ($well) {
+                $well->update([
+                    'test_vessel_test_id' => $test->id,
+                    'status' => $test->status === 'submitted' ? 'submitted' : 'in_progress',
+                    'started_by_user_id' => $well->started_by_user_id ?? auth()->id(),
+                    'started_at' => $well->started_at ?? now(),
                 ]);
-        }
+            }
+
+            return $test;
+        });
 
         return redirect()->route('tv_tests.show', $tvTest->id)
             ->with('success', 'Test Run created successfully. You can submit it for review now.');
@@ -160,7 +186,13 @@ class TestVesselTestController extends Controller
      */
     public function update(UpdateTestVesselTestRequest $request, TestVesselTest $tvTest)
     {
-        $tvTest->update($request->validated());
+        DB::transaction(function () use ($tvTest, $request) {
+            $tvTest->update($request->validated());
+            app(ReportHistory::class)->capture($tvTest, $request->user(), 'measurements.saved');
+            if ($tvTest->requestWell) {
+                $tvTest->requestWell->update(['status' => $tvTest->status === 'submitted' ? 'submitted' : 'in_progress']);
+            }
+        });
 
         return redirect()->route('tv_tests.index')
             ->with('success', 'Test Run updated successfully.');
@@ -183,7 +215,7 @@ class TestVesselTestController extends Controller
     public function compare(Request $request)
     {
         // Get TV tests - both submitted and approved
-        $tvTests = TestVesselTest::with('testVessel', 'oilField', 'tower', 'oilString')
+        $tvTests = TestVesselTest::visibleTo(auth()->user())->with('testVessel', 'oilField', 'tower', 'oilString')
             ->whereIn('status', ['submitted', 'approved'])
             ->latest('test_date')
             ->get();
@@ -220,14 +252,16 @@ class TestVesselTestController extends Controller
         $tvTestId = $request->get('tv_test_id');
         $mpfmTestId = $request->get('mpfm_test_id');
 
-        if (!$tvTestId || !$mpfmTestId) {
+        if (! $tvTestId || ! $mpfmTestId) {
             return redirect()->route('tv_tests.compare')
                 ->with('error', 'Please select both tests to compare.');
         }
 
         $tvTest = TestVesselTest::with(['oilField', 'tower', 'oilString', 'user'])->findOrFail($tvTestId);
+        $this->authorize('view', $tvTest);
         $mpfmTest = MPFMTest::with(['oilField', 'tower', 'oilString', 'user', 'wellTest'])->findOrFail($mpfmTestId);
 
+        abort_unless($tvTest->oil_string_id == $mpfmTest->oil_string_id, 422, 'Compare tests of the same well only.');
         // Get MPFM metrics - prefer wellTest data which is more accurate
         $mpfmMetrics = [];
         if ($mpfmTest->wellTest && $mpfmTest->wellTest->calculated_metrics) {

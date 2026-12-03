@@ -61,6 +61,11 @@ class ValidationRuleController extends Controller
             ->with('success', 'Validation rule created successfully');
     }
 
+    public function show(MPFMValidationRule $validationRule)
+    {
+        return view('admin.validation-rules.show', compact('validationRule'));
+    }
+
     public function edit(MPFMValidationRule $validationRule)
     {
         $oilFields = OilField::orderBy('name')->get();

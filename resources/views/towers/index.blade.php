@@ -1,93 +1,74 @@
 @extends('layouts.master')
-
-@section('title', 'Towers')
-
-@push('styles')
-<link href="{{URL::asset('assets/plugins/datatable/css/jquery.dataTables.min.css')}}" rel="stylesheet">
-<link href="{{URL::asset('assets/plugins/datatable/css/dataTables.bootstrap4.min.css')}}" rel="stylesheet">
-@endpush
-
+@section('title', 'Towers / sites')
+@section('css') @include('assets._style') @endsection
 @section('content')
-<div class="row">
-    <div class="col-xl-12 col-lg-12 col-md-12">
-        <div class="card">
-            <div class="card-header">
-                <h3 class="card-title">Towers Management</h3>
-                <div class="card-options">
-                    @can('create', App\Models\Tower::class)
-                    <a href="{{ route('towers.create') }}" class="btn btn-primary btn-sm">
-                        <i class="fe fe-plus"></i> Create New Tower
-                    </a>
-                    @endcan
-                </div>
-            </div>
-            <div class="card-body">
-                <div class="row mb-3">
-                    <div class="col-md-4">
-                        <label>Filter by Oil Field:</label>
-                        <select class="form-control" id="oilFieldFilter">
-                            <option value="">All Oil Fields</option>
-                            @foreach($oilFields as $field)
-                            <option value="{{ $field->id }}">{{ $field->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-                <div class="table-responsive">
-                    <table class="table table-bordered table-striped" id="towersTable">
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Name</th>
-                                <th>Code</th>
-                                <th>Oil Field</th>
-                                <th>Oil Strings</th>
-                                <th>Status</th>
-                                <th>Created At</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
+@php $isSite = true; $resource = 'towers'; @endphp
+<div class="assets">
+<div class="asset-path">
+<a href="{{ route('oil_fields.index') }}">Oil fields</a> / Towers / sites</div>
+<div class="asset-hero">
+<div>
+<div class="eyebrow">Field directory</div>
+<h1>Towers / sites</h1>
+<p class="mb-0">Browse and manage assets across your oil fields.</p>
+</div>@can('create', \App\Models\Tower::class)<a class="abtn primary" href="{{ route('towers.create') }}">+ {{ $isSite ? 'Add tower / site' : 'Add well' }}</a>@endcan</div>
+@include('assets._messages')
+<form class="asset-panel asset-filter" method="GET">
+<div>
+<label for="q">Search</label>
+<input id="q" name="q" value="{{ request('q') }}" placeholder="Name or code">
 </div>
-@endsection
-
-@push('scripts')
-<script src="{{URL::asset('assets/plugins/datatable/js/jquery.dataTables.min.js')}}"></script>
-<script src="{{URL::asset('assets/plugins/datatable/js/dataTables.bootstrap4.min.js')}}"></script>
-<script>
-$(document).ready(function() {
-    var table = $('#towersTable').DataTable({
-        processing: true,
-        serverSide: true,
-        ajax: {
-            url: '{{ route('towers.index') }}',
-            data: function(d) {
-                d.oil_field_id = $('#oilFieldFilter').val();
-            }
-        },
-        columns: [
-            { data: 'id', name: 'id' },
-            { data: 'name', name: 'name' },
-            { data: 'code', name: 'code' },
-            { data: 'oil_field_name', name: 'oil_field_id' },
-            { data: 'oil_strings_count', name: 'oil_strings_count', orderable: false, searchable: false },
-            { data: 'status_badge', name: 'status', orderable: false },
-            { data: 'created_at', name: 'created_at' },
-            { data: 'action', name: 'action', orderable: false, searchable: false }
-        ],
-        order: [[0, 'desc']],
-        pageLength: 25
-    });
-
-    $('#oilFieldFilter').on('change', function() {
-        table.ajax.reload();
-    });
-});
-</script>
-@endpush
-
+<div>
+<label for="oil_field_id">Oil field</label>
+<select id="oil_field_id" name="oil_field_id">
+<option value="">All fields</option>@foreach($oilFields as $field)<option value="{{ $field->id }}" @selected(request('oil_field_id') == $field->id)>{{ $field->name }}</option>@endforeach</select>
+</div>
+<div>
+<label for="status">Status</label>
+<select id="status" name="status">
+<option value="">All statuses</option>@foreach(['active','maintenance','inactive'] as $status)<option value="{{ $status }}" @selected(request('status') === $status)>{{ ucfirst($status) }}</option>@endforeach</select>
+</div>
+<div class="asset-actions">
+<button class="abtn primary">Filter</button>
+<a class="abtn" href="{{ route($resource.'.index') }}">Reset</a>
+</div>
+</form>
+<div class="asset-panel">
+<div class="asset-panel-head">
+<h2>Towers / sites</h2>
+<small>{{ $assets->total() }} matching assets</small>
+</div>
+<div class="asset-table-wrap">
+<table class="asset-table">
+<thead>
+<tr>
+<th>Name</th>
+<th>Oil field</th>
+<th>{{ $isSite ? 'Site type' : 'Tower / site' }}</th>
+<th>{{ $isSite ? 'Wells' : 'Tests' }}</th>
+<th>Status</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody>@forelse($assets as $asset)<tr>
+<td>
+<a href="{{ route($resource.'.show', $asset) }}">{{ $asset->name }}</a>
+<small>{{ $asset->code }}@unless($isSite) · {{ $asset->stringLabel() }}@endunless</small>
+</td>
+<td>@php $field = $isSite ? $asset->oilField : $asset->tower->oilField; @endphp<a href="{{ route('oil_fields.show', $field) }}">{{ $field->name }}</a>
+</td>
+<td>{{ $isSite ? $asset->typeLabel() : $asset->tower->name }}</td>
+<td>{{ $isSite ? $asset->oil_strings_count : $asset->mpfm_tests_count }}</td>
+<td>
+<span class="asset-badge {{ $asset->status }}">{{ ucfirst($asset->status) }}</span>
+</td>
+<td>
+<div class="asset-actions">
+<a class="abtn" href="{{ route($resource.'.show', $asset) }}">Open</a>@can('update', $asset)<a class="abtn" href="{{ route($resource.'.edit', $asset) }}">Edit</a>@endcan @include('assets._delete')</div>
+</td>
+</tr>@empty<tr>
+<td colspan="6" class="asset-empty">No matching assets.</td>
+</tr>@endforelse</tbody>
+</table>
+</div>{{ $assets->links('pagination::bootstrap-4') }}</div>
+</div>@endsection

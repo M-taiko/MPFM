@@ -57,4 +57,5 @@
         @endif
     </div>
 </div>
+@if(isset($paginator)){{$paginator->links()}}@endif
 @endsection

@@ -44,13 +44,13 @@
         <div class="page-leftheader">
             <h4 class="page-title mb-0">SLA Monitoring Dashboard</h4>
             <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ route('dashboard') }}"><i class="fe fe-home mr-2"></i>Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{{ route('dashboard') }}"><i class="fe fe-home me-2"></i>Dashboard</a></li>
                 <li class="breadcrumb-item active">SLA Monitoring</li>
             </ol>
         </div>
         <div class="page-rightheader">
             <button type="button" class="btn btn-primary" onclick="location.reload()">
-                <i class="fe fe-refresh-cw mr-2"></i> Refresh
+                <i class="fe fe-refresh-cw me-2"></i> Refresh
             </button>
         </div>
     </div>
@@ -101,7 +101,7 @@
             <div class="card">
                 <div class="card-header">
                     <h5 class="card-title mb-0">
-                        <i class="fe fe-alert-circle mr-2"></i> Overdue Tasks by Workflow State
+                        <i class="fe fe-alert-circle me-2"></i> Overdue Tasks by Workflow State
                     </h5>
                 </div>
                 <div class="card-body">
@@ -114,8 +114,8 @@
                                 <thead style="background: #f9fafb;">
                                     <tr>
                                         <th>Workflow State</th>
-                                        <th class="text-right">Overdue Count</th>
-                                        <th class="text-right">Percentage</th>
+                                        <th class="text-end">Overdue Count</th>
+                                        <th class="text-end">Percentage</th>
                                         <th>Status</th>
                                     </tr>
                                 </thead>
@@ -133,17 +133,17 @@
                                                     @endphp
                                                 </strong>
                                             </td>
-                                            <td class="text-right"><strong>{{ $count }}</strong></td>
-                                            <td class="text-right">
+                                            <td class="text-end"><strong>{{ $count }}</strong></td>
+                                            <td class="text-end">
                                                 {{ $totalOverdue > 0 ? number_format(($count / $totalOverdue) * 100, 1) : 0 }}%
                                             </td>
                                             <td>
                                                 @if($count > 5)
-                                                    <span class="badge badge-danger">High</span>
+                                                    <span class="badge text-bg-danger">High</span>
                                                 @elseif($count > 2)
-                                                    <span class="badge badge-warning">Medium</span>
+                                                    <span class="badge text-bg-warning">Medium</span>
                                                 @else
-                                                    <span class="badge badge-success">Low</span>
+                                                    <span class="badge text-bg-success">Low</span>
                                                 @endif
                                             </td>
                                         </tr>
@@ -166,7 +166,7 @@
             <div class="card">
                 <div class="card-header">
                     <h5 class="card-title mb-0">
-                        <i class="fe fe-trending-up mr-2"></i> Escalation Breakdown
+                        <i class="fe fe-trending-up me-2"></i> Escalation Breakdown
                     </h5>
                 </div>
                 <div class="card-body">
@@ -202,7 +202,7 @@
 
                     @if(($escalationStats['level_3'] ?? 0) > 0)
                         <div class="alert alert-danger mt-3 mb-0">
-                            <i class="fe fe-alert-triangle mr-2"></i>
+                            <i class="fe fe-alert-triangle me-2"></i>
                             <strong>{{ $escalationStats['level_3'] }} critical escalations</strong> require immediate attention
                         </div>
                     @endif
@@ -217,7 +217,7 @@
             <div class="card">
                 <div class="card-header">
                     <h5 class="card-title mb-0">
-                        <i class="fe fe-zap mr-2"></i> Most Critical Overdue Tasks
+                        <i class="fe fe-zap me-2"></i> Most Critical Overdue Tasks
                     </h5>
                 </div>
                 <div class="card-body p-0">
@@ -238,7 +238,7 @@
                                 </thead>
                                 <tbody>
                                     @foreach($criticalTasks as $task)
-                                        <tr class="border-left border-{{ $task->overdue_flag ? 'danger' : 'warning' }}">
+                                        <tr class="border-start border-{{ $task->overdue_flag ? 'danger' : 'warning' }}">
                                             <td><strong>{{ $task->sno }}</strong></td>
                                             <td>{{ $task->well_full_name ?? $task->mpfm_type ?? '-' }}</td>
                                             <td>

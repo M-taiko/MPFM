@@ -69,11 +69,11 @@
                             <input id="password_confirmation" type="password" class="form-control" name="password_confirmation" required autocomplete="new-password" placeholder="Confirm your password">
                         </div>
 
-                        <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+                        <button type="submit" class="btn btn-primary w-100">Create Account</button>
                     </form>
 
                     <div class="text-center mt-4">
-                        <p class="text-muted">Already have an account? <a href="{{ route('login') }}" class="text-primary ml-1">Sign In</a></p>
+                        <p class="text-muted">Already have an account? <a href="{{ route('login') }}" class="text-primary ms-1">Sign In</a></p>
                     </div>
                 </div>
             </div>

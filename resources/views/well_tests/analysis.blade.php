@@ -29,7 +29,7 @@
 
 .kpi-card.warning {
     background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
-    color: #212529;
+    color: var(--bs-body-color);
 }
 
 .kpi-card.danger {
@@ -147,7 +147,7 @@
     <div class="page-header">
         <div class="page-leftheader">
             <h4 class="page-title">
-                <i class="fe fe-bar-chart-2 mr-2"></i>Well Test Analysis
+                <i class="fe fe-bar-chart-2 me-2"></i>Well Test Analysis
             </h4>
             <ol class="breadcrumb">
                 <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Home</a></li>
@@ -156,26 +156,26 @@
             </ol>
         </div>
         <div class="page-rightheader">
-            <div class="btn-group mr-2">
+            <div class="btn-group me-2">
                 <button type="button" class="btn btn-success dropdown-toggle export-btn" data-bs-toggle="dropdown">
-                    <i class="fe fe-download mr-1"></i>Export
+                    <i class="fe fe-download me-1"></i>Export
                 </button>
                 <ul class="dropdown-menu">
                     <li><a class="dropdown-item" href="{{ route('well_tests.export', [$wellTest, 'format' => 'csv']) }}">
-                        <i class="fe fe-file-text mr-2"></i>CSV Export</a></li>
+                        <i class="fe fe-file-text me-2"></i>CSV Export</a></li>
                     <li><a class="dropdown-item" href="{{ route('well_tests.export', [$wellTest, 'format' => 'pdf']) }}">
-                        <i class="fe fe-file mr-2"></i>PDF Report</a></li>
+                        <i class="fe fe-file me-2"></i>PDF Report</a></li>
                     <li><a class="dropdown-item" href="{{ route('well_tests.export', [$wellTest, 'format' => 'json']) }}">
-                        <i class="fe fe-code mr-2"></i>JSON Data</a></li>
+                        <i class="fe fe-code me-2"></i>JSON Data</a></li>
                 </ul>
             </div>
             @can('update', $wellTest)
-            <a href="{{ route('well_tests.edit', $wellTest->id) }}" class="btn btn-primary mr-2">
-                <i class="fe fe-edit mr-1"></i>Edit
+            <a href="{{ route('well_tests.edit', $wellTest->id) }}" class="btn btn-primary me-2">
+                <i class="fe fe-edit me-1"></i>Edit
             </a>
             @endcan
             <a href="{{ route('well_tests.index') }}" class="btn btn-secondary">
-                <i class="fe fe-arrow-left mr-1"></i>Back to Tests
+                <i class="fe fe-arrow-left me-1"></i>Back to Tests
             </a>
         </div>
     </div>
@@ -234,7 +234,7 @@
         <div class="col-12">
             <div class="anomaly-alert">
                 <div class="d-flex align-items-center">
-                    <i class="fe fe-alert-triangle mr-2 text-danger"></i>
+                    <i class="fe fe-alert-triangle me-2 text-danger"></i>
                     <strong>Alert:</strong>
                     <span class="ms-2">{{ count($metadata['anomalies']) }} data anomalies detected. Review the values below.</span>
                 </div>
@@ -247,27 +247,27 @@
     <ul class="nav nav-tabs" id="analysisTabs" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview" type="button" role="tab">
-                <i class="fe fe-info mr-1"></i>Overview
+                <i class="fe fe-info me-1"></i>Overview
             </button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="data-tab" data-bs-toggle="tab" data-bs-target="#data" type="button" role="tab">
-                <i class="fe fe-table mr-1"></i>Data Table
+                <i class="fe fe-table me-1"></i>Data Table
             </button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="metrics-tab" data-bs-toggle="tab" data-bs-target="#metrics" type="button" role="tab">
-                <i class="fe fe-bar-chart-2 mr-1"></i>Metrics
+                <i class="fe fe-bar-chart-2 me-1"></i>Metrics
             </button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="charts-tab" data-bs-toggle="tab" data-bs-target="#charts" type="button" role="tab">
-                <i class="fe fe-trending-up mr-1"></i>Charts
+                <i class="fe fe-trending-up me-1"></i>Charts
             </button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="raw-tab" data-bs-toggle="tab" data-bs-target="#raw" type="button" role="tab">
-                <i class="fe fe-file-text mr-1"></i>Raw Data
+                <i class="fe fe-file-text me-1"></i>Raw Data
             </button>
         </li>
     </ul>
@@ -282,7 +282,7 @@
                     <div class="card">
                         <div class="card-header">
                             <h5 class="card-title mb-0">
-                                <i class="fe fe-info mr-2"></i>Test Information
+                                <i class="fe fe-info me-2"></i>Test Information
                             </h5>
                         </div>
                         <div class="card-body">
@@ -324,7 +324,7 @@
                                     <td>
                                         @if($wellTest->log_file_path)
                                             <a href="{{ Storage::url($wellTest->log_file_path) }}" target="_blank" class="text-primary">
-                                                <i class="fe fe-download mr-1"></i>Download
+                                                <i class="fe fe-download me-1"></i>Download
                                             </a>
                                         @else
                                             N/A
@@ -341,7 +341,7 @@
                     <div class="card">
                         <div class="card-header">
                             <h5 class="card-title mb-0">
-                                <i class="fe fe-activity mr-2"></i>Key Production Metrics
+                                <i class="fe fe-activity me-2"></i>Key Production Metrics
                             </h5>
                         </div>
                         <div class="card-body">
@@ -378,7 +378,7 @@
                     <div class="card mt-3">
                         <div class="card-header">
                             <h6 class="card-title mb-0">
-                                <i class="fe fe-file-text mr-2"></i>Notes
+                                <i class="fe fe-file-text me-2"></i>Notes
                             </h6>
                         </div>
                         <div class="card-body">
@@ -430,7 +430,7 @@
                     <div class="card">
                         <div class="card-header">
                             <h5 class="card-title mb-0">
-                                <i class="fe fe-bar-chart-2 mr-2"></i>Column Statistics
+                                <i class="fe fe-bar-chart-2 me-2"></i>Column Statistics
                             </h5>
                         </div>
                         <div class="card-body">
@@ -471,7 +471,7 @@
                     <div class="card">
                         <div class="card-header">
                             <h5 class="card-title mb-0">
-                                <i class="fe fe-cpu mr-2"></i>Petroleum Engineering Metrics
+                                <i class="fe fe-cpu me-2"></i>Petroleum Engineering Metrics
                             </h5>
                         </div>
                         <div class="card-body">
@@ -505,7 +505,7 @@
                     <div class="card">
                         <div class="card-header">
                             <h5 class="card-title mb-0">
-                                <i class="fe fe-trending-up mr-2"></i>Production Rates Over Time
+                                <i class="fe fe-trending-up me-2"></i>Production Rates Over Time
                             </h5>
                         </div>
                         <div class="card-body">
@@ -521,7 +521,7 @@
                     <div class="card">
                         <div class="card-header">
                             <h5 class="card-title mb-0">
-                                <i class="fe fe-activity mr-2"></i>Gas-Oil Ratio Trend
+                                <i class="fe fe-activity me-2"></i>Gas-Oil Ratio Trend
                             </h5>
                         </div>
                         <div class="card-body">
@@ -537,7 +537,7 @@
                     <div class="card">
                         <div class="card-header">
                             <h5 class="card-title mb-0">
-                                <i class="fe fe-bar-chart mr-2"></i>Parameter Distributions
+                                <i class="fe fe-bar-chart me-2"></i>Parameter Distributions
                             </h5>
                         </div>
                         <div class="card-body">
@@ -555,7 +555,7 @@
             <div class="card">
                 <div class="card-header">
                     <h5 class="card-title mb-0">
-                        <i class="fe fe-file-text mr-2"></i>Raw Log File Content
+                        <i class="fe fe-file-text me-2"></i>Raw Log File Content
                     </h5>
                 </div>
                 <div class="card-body">
@@ -564,12 +564,12 @@
                             <strong>File:</strong> {{ basename($wellTest->log_file_path) }}
                             ({{ number_format(Storage::size($wellTest->log_file_path) / 1024, 1) }} KB)
                         </div>
-                        <pre class="bg-light p-3 rounded" style="max-height: 500px; overflow-y: auto; font-size: 0.85rem;">
+                        <pre class="bg-body-tertiary p-3 rounded" style="max-height: 500px; overflow-y: auto; font-size: 0.85rem;">
 {{ Storage::get($wellTest->log_file_path) }}
                         </pre>
                     @else
                         <div class="alert alert-warning">
-                            <i class="fe fe-alert-triangle mr-2"></i>
+                            <i class="fe fe-alert-triangle me-2"></i>
                             Raw log file not available or has been removed.
                         </div>
                     @endif
@@ -581,7 +581,7 @@
 @endsection
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ asset('assets/vendor/chart-modern.umd.js') }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     // Initialize DataTable

@@ -1,28 +1,55 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-
-use App\Http\Controllers\RolePermissionController;
-use App\Http\Controllers\UserController;
+use App\Http\Controllers\Api\OilFieldApiController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
-use App\Http\Controllers\VxLogController;
-use App\Http\Controllers\WellTestController;
+use App\Http\Controllers\ChokeController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\MPFMPlanController;
-use App\Http\Controllers\OilFieldController;
-use App\Http\Controllers\TowerController;
-use App\Http\Controllers\OilStringController;
-use App\Http\Controllers\MPFMOperationalPlanController;
-use App\Http\Controllers\MPFMTestController;
-use App\Http\Controllers\ReportController;
-use App\Http\Controllers\TaskStateController;
 use App\Http\Controllers\DepartmentController;
-use App\Http\Controllers\DepartmentUserController;
 use App\Http\Controllers\DepartmentTaskController;
-use App\Http\Controllers\TaskController;
-use App\Http\Controllers\TaskImportController;
+use App\Http\Controllers\DepartmentUserController;
+use App\Http\Controllers\LogImportController;
+use App\Http\Controllers\MPFMOperationalPlanController;
+use App\Http\Controllers\MPFMPlanController;
+use App\Http\Controllers\MPFMSupervisorController;
+use App\Http\Controllers\MPFMTestController;
+use App\Http\Controllers\MonthlyPlanController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\OilFieldController;
+use App\Http\Controllers\OilStringController;
+use App\Http\Controllers\OperationsCentreController;
+use App\Http\Controllers\OperationsHealthController;
+use App\Http\Controllers\OperatorDashboardController;
+use App\Http\Controllers\ReadingQualityController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\RolePermissionController;
+use App\Http\Controllers\SupervisorDashboardController;
+use App\Http\Controllers\SurveillanceSupervisorController;
+use App\Http\Controllers\TVTestReadingController;
+use App\Http\Controllers\TVTestRequestController;
+use App\Http\Controllers\TaskArchiveController;
+use App\Http\Controllers\TaskController;
+use App\Http\Controllers\TaskCreationController;
+use App\Http\Controllers\TaskImportController;
+use App\Http\Controllers\TaskStateController;
+use App\Http\Controllers\TeamsController;
+use App\Http\Controllers\TestVesselController;
+use App\Http\Controllers\TestVesselTestController;
+use App\Http\Controllers\TowerController;
+use App\Http\Controllers\UserController;
+use App\Http\Controllers\ValidationRuleController;
+use App\Http\Controllers\VxLogController;
+use App\Http\Controllers\WellIntegrityController;
+use App\Http\Controllers\WellRecordController;
+use App\Http\Controllers\WellTestComparisonController;
+use App\Http\Controllers\WellTestController;
+use App\Http\Controllers\WellTestingController;
+use App\Http\Controllers\WirelineController;
+use App\Models\Location;
+use App\Models\OilField;
+use App\Models\Tower;
+use App\Models\User;
+use Illuminate\Support\Facades\Route;
 
 
 /*
@@ -41,7 +68,7 @@ Route::get('/', function () {
 |--------------------------------------------------------------------------
 */
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
-Route::post('/login', [LoginController::class, 'login']);
+Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:login');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
@@ -52,6 +79,8 @@ Route::post('/register', [RegisterController::class, 'register']);
 | Dashboard
 |--------------------------------------------------------------------------
 */
+Route::get('/my-work', [\App\Http\Controllers\MyWorkController::class, 'index'])->middleware('auth')->name('my_work.index');
+Route::get('/my-work/plan-tasks/{task}', [\App\Http\Controllers\MyWorkController::class, 'legacy'])->middleware('auth')->name('my_work.legacy');
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware('auth')
     ->name('dashboard');
@@ -75,6 +104,20 @@ Route::middleware('auth')->prefix('notifications')->name('notifications.')->grou
 |--------------------------------------------------------------------------
 */
 Route::middleware('auth')->group(function () {
+    Route::get('coordination', [\App\Http\Controllers\CoordinationController::class,'index'])->name('coordination.index');
+    Route::get('coordination/availability', [\App\Http\Controllers\CoordinationController::class,'availability'])->name('coordination.availability');
+    Route::get('coordination/bulk', [\App\Http\Controllers\CoordinationController::class,'assignment'])->name('coordination.bulk');
+    Route::get('coordination/assign/{source}/{id}', [\App\Http\Controllers\CoordinationController::class,'assignment'])->whereIn('source',['task','legacy','well_test'])->whereNumber('id')->name('coordination.assignment');
+    Route::post('coordination/assign', [\App\Http\Controllers\CoordinationController::class,'assign'])->name('coordination.assign');
+    Route::get('teams/{team}', [TeamsController::class,'show'])->name('teams.show');
+    Route::put('teams/{team}', [TeamsController::class,'update'])->name('teams.update');
+    Route::post('teams/{team}/archive', [TeamsController::class,'archive'])->name('teams.archive');
+    Route::get('teams', [TeamsController::class, 'index'])->name('teams.index');
+    Route::post('teams', [TeamsController::class, 'store'])->name('teams.store');
+    Route::post('teams/appointments', [TeamsController::class, 'appointment'])->name('teams.appointment');
+    Route::post('teams/{team}/members', [TeamsController::class, 'member'])->name('teams.member');
+    Route::put('teams/{team}/members/{member}', [TeamsController::class, 'permissions'])->name('teams.permissions');
+    Route::delete('teams/{team}/members/{member}', [TeamsController::class, 'release'])->name('teams.release');
 
     Route::get('/roles', [RolePermissionController::class, 'indexRoles'])->name('roles.index');
     Route::get('/roles/create', [RolePermissionController::class, 'createRole'])->name('roles.create');
@@ -147,9 +190,13 @@ Route::middleware('auth')->group(function () {
 */
 Route::middleware('auth')->group(function () {
     Route::get('/upload', [VxLogController::class, 'showUploadForm'])->name('upload.form');
-    Route::post('/process-log', [VxLogController::class, 'processLogFile'])->name('process.log');
+    Route::post('/process-log', [LogImportController::class, 'store'])->name('process.log');
+    Route::get('/imports/{import}', [LogImportController::class, 'show'])->name('imports.show');
+    Route::get('/imports/{import}/status', [LogImportController::class, 'status'])->name('imports.status');
+    Route::get('/imports/{import}/preview', [LogImportController::class, 'preview'])->name('imports.preview');
+    Route::post('/imports/{import}/retry', [LogImportController::class, 'retry'])->middleware('throttle:10,1')->name('imports.retry');
     Route::get('/chart-data', [VxLogController::class, 'getChartDataForUnit'])->name('chart.data');
-    Route::post('/tests/store', [VxLogController::class, 'storeTest'])->name('tests.store');
+    Route::post('/tests/store', [LogImportController::class, 'commit'])->name('tests.store');
     Route::get('/mpfm-tests/{mpfmTest}/view', [VxLogController::class, 'viewTest'])->name('mpfm-tests.view');
     Route::post('/mpfm-tests/{mpfmTest}/approve', [VxLogController::class, 'approveTest'])->name('mpfm-tests.approve');
 });
@@ -164,14 +211,15 @@ Route::middleware('auth')->group(function () {
 Route::get('well-tests/datatables', [WellTestController::class, 'getDatatables'])
     ->name('well_tests.datatables');
 
+Route::get('/well-tests/compare', [WellTestController::class, 'compareForm'])
+    ->name('well_tests.compare');
 Route::resource('well-tests', WellTestController::class)
     ->names('well_tests');
 Route::get('well-tests/{id}/print', [WellTestController::class, 'print'])
     ->whereNumber('id')
     ->name('well_tests.print');
 /** Compare */
-Route::get('/well-tests/compare', [WellTestController::class, 'compareForm'])
-    ->name('well_tests.compare');
+
 
 Route::post('/well-tests/compare', [WellTestController::class, 'compare'])
     ->name('well_tests.compare.submit');
@@ -191,9 +239,11 @@ Route::get('/mpfm-plans/{id}/report', [MPFMPlanController::class, 'generateRepor
 | Core Asset Management
 |--------------------------------------------------------------------------
 */
-Route::resource('oil-fields', OilFieldController::class)->names('oil_fields');
-Route::resource('towers', TowerController::class)->names('towers');
-Route::resource('oil-strings', OilStringController::class)->names('oil_strings');
+Route::resource('oil-fields', OilFieldController::class)->middleware('auth')->names('oil_fields');
+Route::post('oil-fields/{oil_field}/testing-units', [OilFieldController::class, 'assignVessel'])->middleware('auth')->name('oil_fields.vessels.assign');
+Route::delete('oil-fields/{oil_field}/testing-units/{test_vessel}', [OilFieldController::class, 'releaseVessel'])->middleware('auth')->name('oil_fields.vessels.release');
+Route::resource('towers', TowerController::class)->middleware('auth')->names('towers');
+Route::resource('oil-strings', OilStringController::class)->middleware('auth')->names('oil_strings');
 
 /*
 |--------------------------------------------------------------------------
@@ -222,19 +272,18 @@ Route::resource('mpfm-tests', MPFMTestController::class)->names('mpfm_tests');
 Route::middleware('auth')->group(function () {
     Route::post('/mpfm-tests/{mpfmTest}/approve-by-department', [MPFMTestController::class, 'approveByDepartment'])
         ->name('mpfm_tests.approve_by_department')
-        ->middleware('can:approve-test-as-department');
+        ->middleware('auth');
 
     Route::post('/mpfm-tests/{mpfmTest}/approve-by-surveillance', [MPFMTestController::class, 'approveBySurveillance'])
         ->name('mpfm_tests.approve_by_surveillance')
-        ->middleware('can:approve-test-as-surveillance');
+        ->middleware('auth');
 
     Route::post('/mpfm-tests/{mpfmTest}/reject', [MPFMTestController::class, 'rejectTest'])
         ->name('mpfm_tests.reject')
-        ->middleware('can:reject-test');
+        ->middleware('auth');
 
     Route::post('/mpfm-tests/{mpfmTest}/request-retest', [MPFMTestController::class, 'requestRetest'])
-        ->name('mpfm_tests.request_retest')
-        ->middleware('can:request-retest');
+        ->name('mpfm_tests.request_retest');
 });
 
 // AJAX routes for dynamic dropdowns
@@ -247,33 +296,47 @@ Route::get('/ajax/operational-plans/oil-strings/{towerId}', [MPFMOperationalPlan
 |--------------------------------------------------------------------------
 */
 Route::middleware('auth')->group(function () {
-    Route::get('test-vessels/{testVessel}/tests', [\App\Http\Controllers\TestVesselController::class, 'getTests'])
+    Route::get('test-vessels/{testVessel}/tests', [TestVesselController::class, 'getTests'])
         ->name('test_vessels.get_tests');
-    Route::get('/ajax/test-vessels/{testVessel}/info', [\App\Http\Controllers\TestVesselController::class, 'getInfo'])
+    Route::get('/ajax/test-vessels/{testVessel}/info', [TestVesselController::class, 'getInfo'])
         ->name('ajax.test_vessels.info');
-    Route::resource('test-vessels', \App\Http\Controllers\TestVesselController::class)->names('test_vessels');
+    Route::resource('test-vessels', TestVesselController::class)->names('test_vessels');
 
+    Route::post('well-testing/wells/{well}/readings/{reading}/quality', [ReadingQualityController::class, 'update'])->name('well_testing.reading.quality');
+    Route::get('well-testing', [WellTestingController::class, 'index'])->name('well_testing.index');
+    Route::get('well-testing/create', [WellTestingController::class, 'create'])->name('well_testing.create');
+    Route::post('well-testing', [WellTestingController::class, 'store'])->name('well_testing.store');
+    Route::match(['GET', 'POST'], 'well-testing/wells/{well}/compare', [WellTestComparisonController::class, 'show'])->name('well_testing.compare');
+    Route::get('well-testing/wells/{well}', [WellTestingController::class, 'show'])->name('well_testing.show');
+    Route::post('well-testing/wells/{well}/assign', [WellTestingController::class, 'assign'])->name('well_testing.assign');
+    Route::post('well-testing/wells/{well}/report', [WellTestingController::class, 'report'])->name('well_testing.report');
+    Route::post('well-testing/wells/{well}/steps', [ChokeController::class, 'store'])->name('well_testing.steps.store');
+    Route::post('well-testing/wells/{well}/steps/{step}/finish', [ChokeController::class, 'finish'])->name('well_testing.steps.finish');
+    Route::post('well-testing/wells/{well}/simulate', [ChokeController::class, 'simulate'])->name('well_testing.simulate');
     // TV Test Requests
-    Route::get('tv-test-requests/{tvTestRequest}/start/{well}', [\App\Http\Controllers\TVTestRequestController::class, 'startTest'])
+    Route::get('tv-test-requests/{tvTestRequest}/live', [TVTestReadingController::class, 'show'])->name('tv_test_requests.live');
+    Route::get('tv-test-requests/{tvTestRequest}/readings', [TVTestReadingController::class, 'feed'])->name('tv_test_requests.readings');
+    Route::post('tv-test-requests/{tvTestRequest}/wells/{well}/readings', [TVTestReadingController::class, 'store'])->middleware('throttle:60,1')->name('tv_test_requests.readings.store');
+    Route::get('tv-test-requests/{tvTestRequest}/start/{well}', [TVTestRequestController::class, 'startTest'])
         ->name('tv_test_requests.start_test');
-    Route::resource('tv-test-requests', \App\Http\Controllers\TVTestRequestController::class)
+    Route::resource('tv-test-requests', TVTestRequestController::class)
         ->only(['index', 'create', 'store', 'show'])
         ->names('tv_test_requests')
         ->parameters(['tv-test-requests' => 'tvTestRequest']);
 
     // TV Tests - approval/rejection
-    Route::post('tv-tests/{tvTest}/approve', [\App\Http\Controllers\TVTestRequestController::class, 'approveTest'])
+    Route::post('tv-tests/{tvTest}/approve', [TVTestRequestController::class, 'approveTest'])
         ->name('tv_tests.approve');
-    Route::post('tv-tests/{tvTest}/reject', [\App\Http\Controllers\TVTestRequestController::class, 'rejectTest'])
+    Route::post('tv-tests/{tvTest}/reject', [TVTestRequestController::class, 'rejectTest'])
         ->name('tv_tests.reject');
-    Route::post('tv-tests/{tvTest}/submit', [\App\Http\Controllers\TestVesselTestController::class, 'submit'])
+    Route::post('tv-tests/{tvTest}/submit', [TestVesselTestController::class, 'submit'])
         ->name('tv_tests.submit');
 
-    Route::get('tv-tests/compare', [\App\Http\Controllers\TestVesselTestController::class, 'compare'])
+    Route::get('tv-tests/compare', [TestVesselTestController::class, 'compare'])
         ->name('tv_tests.compare');
-    Route::get('tv-tests/compare-result', [\App\Http\Controllers\TestVesselTestController::class, 'compareResult'])
+    Route::get('tv-tests/compare-result', [TestVesselTestController::class, 'compareResult'])
         ->name('tv_tests.compare_result');
-    Route::resource('tv-tests', \App\Http\Controllers\TestVesselTestController::class)
+    Route::resource('tv-tests', TestVesselTestController::class)
         ->names('tv_tests')
         ->parameters(['tv-tests' => 'tvTest']);
 });
@@ -284,7 +347,7 @@ Route::middleware('auth')->group(function () {
 |--------------------------------------------------------------------------
 */
 Route::middleware('auth')->prefix('wireline')->name('wireline.')->group(function () {
-    $c = \App\Http\Controllers\WirelineController::class;
+    $c = WirelineController::class;
     Route::get('/', [$c, 'dashboard'])->name('dashboard');
     Route::get('operations', [$c, 'index'])->name('operations');
     Route::get('operations/create', [$c, 'create'])->name('create');
@@ -305,24 +368,23 @@ Route::middleware('auth')->prefix('wireline')->name('wireline.')->group(function
 |--------------------------------------------------------------------------
 */
 Route::middleware('auth')->group(function () {
-    Route::resource('locations', \App\Http\Controllers\LocationController::class)->names('locations');
-    Route::post('locations/{location}/assign', [\App\Http\Controllers\LocationController::class, 'attach'])->name('locations.assign');
-    Route::post('locations/{location}/release', [\App\Http\Controllers\LocationController::class, 'detach'])->name('locations.release');
-    $lf = \App\Http\Controllers\LocationFieldController::class;
-    Route::post('locations/{location}/towers', [$lf, 'storeLocationTower'])->name('locations.towers.store');
-    Route::put('locations/{location}/towers/{tower}', [$lf, 'updateLocationTower'])->name('locations.towers.update');
-    Route::delete('locations/{location}/towers/{tower}', [$lf, 'destroyLocationTower'])->name('locations.towers.destroy');
-    Route::post('locations/{location}/fields', [$lf, 'storeField'])->name('locations.field.store');
-    Route::get('locations/{location}/fields/{field}', [$lf, 'field'])->name('locations.field');
-    Route::put('locations/{location}/fields/{field}', [$lf, 'updateField'])->name('locations.field.update');
-    Route::delete('locations/{location}/fields/{field}', [$lf, 'destroyField'])->name('locations.field.destroy');
-    Route::post('locations/{location}/fields/{field}/towers', [$lf, 'storeTower'])->name('locations.tower.store');
-    Route::get('locations/{location}/fields/{field}/towers/{tower}', [$lf, 'tower'])->name('locations.tower');
-    Route::put('locations/{location}/fields/{field}/towers/{tower}', [$lf, 'updateTower'])->name('locations.tower.update');
-    Route::delete('locations/{location}/fields/{field}/towers/{tower}', [$lf, 'destroyTower'])->name('locations.tower.destroy');
-    Route::post('locations/{location}/fields/{field}/towers/{tower}/wells', [$lf, 'storeWell'])->name('locations.well.store');
-    Route::put('locations/{location}/fields/{field}/towers/{tower}/wells/{well}', [$lf, 'updateWell'])->name('locations.well.update');
-    Route::delete('locations/{location}/fields/{field}/towers/{tower}/wells/{well}', [$lf, 'destroyWell'])->name('locations.well.destroy');
+    Route::get('locations', fn () => redirect()->route('oil_fields.index'))->name('locations.index');
+    Route::get('locations/create', fn () => redirect()->route('oil_fields.create'));
+    Route::get('locations/{location}/fields/{field}/towers/{tower}', function (Location $location, OilField $field, Tower $tower) {
+        abort_unless($field->location_id == $location->id && $tower->oil_field_id == $field->id, 404);
+
+        return redirect()->route('towers.show', $tower);
+    });
+    Route::get('locations/{location}/fields/{field}', function (Location $location, OilField $field) {
+        abort_unless($field->location_id == $location->id, 404);
+
+        return redirect()->route('oil_fields.show', $field);
+    });
+    Route::get('locations/{location}/{edit?}', function (Location $location) {
+        $fields = $location->fields()->get();
+
+        return $fields->count() === 1 ? redirect()->route('oil_fields.show', $fields->first()) : redirect()->route('oil_fields.index');
+    })->where('edit', 'edit');
 });
 
 /*
@@ -331,7 +393,7 @@ Route::middleware('auth')->group(function () {
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth', 'integrity.access'])->prefix('well-integrity')->name('integrity.')->group(function () {
-    $c = \App\Http\Controllers\WellIntegrityController::class;
+    $c = WellIntegrityController::class;
     Route::get('/', [$c, 'dashboard'])->name('dashboard');
     Route::get('wells', [$c, 'wells'])->name('wells');
     Route::get('anomalies', [$c, 'anomalies'])->name('anomalies');
@@ -362,7 +424,7 @@ Route::middleware(['auth', 'integrity.access'])->prefix('well-integrity')->name(
 | Reports
 |--------------------------------------------------------------------------
 */
-Route::get('/reports',[ReportController::class, 'index'])->name('reports.index');
+Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
 Route::get('/reports/operator-performance', [ReportController::class, 'operatorPerformance'])->name('reports.operator_performance');
 Route::get('/reports/mpfm-tests-count', [ReportController::class, 'mpfmTestsCount'])->name('reports.mpfm_tests_count');
 Route::get('/reports/tower-efficiency', [ReportController::class, 'towerEfficiency'])->name('reports.tower_efficiency');
@@ -374,13 +436,6 @@ Route::get('/reports/date-shift', [ReportController::class, 'dateShift'])->name(
 | Daily Plans - DEPRECATED (Use Unified Task System instead - Phase 2)
 |--------------------------------------------------------------------------
 */
-use App\Http\Controllers\SupervisorDashboardController;
-use App\Http\Controllers\OperatorDashboardController;
-use App\Http\Controllers\MonthlyPlanController;
-use App\Http\Controllers\MPFMSupervisorController;
-use App\Http\Controllers\SurveillanceSupervisorController;
-use App\Http\Controllers\TaskArchiveController;
-use App\Http\Controllers\TaskCreationController;
 
 Route::middleware('auth')->group(function () {
     // Supervisor Routes
@@ -398,8 +453,8 @@ Route::middleware('auth')->group(function () {
     });
 
     // API Routes for AJAX calls
-    Route::get('/api/oil-fields/{oilField}/towers', [App\Http\Controllers\Api\OilFieldApiController::class, 'getTowers']);
-    Route::get('/api/oil-fields/{oilField}/oil-strings', [App\Http\Controllers\Api\OilFieldApiController::class, 'getOilStrings']);
+    Route::get('/api/oil-fields/{oilField}/towers', [OilFieldApiController::class, 'getTowers']);
+    Route::get('/api/oil-fields/{oilField}/oil-strings', [OilFieldApiController::class, 'getOilStrings']);
 });
 
 /*
@@ -460,7 +515,7 @@ Route::middleware('auth')->group(function () {
 
         // New Task model — approve/reject from surveillance
         Route::post('/new-tasks/{task}/approve', [SurveillanceSupervisorController::class, 'approveNewTask'])->name('new-task.approve');
-        Route::post('/new-tasks/{task}/reject',  [SurveillanceSupervisorController::class, 'rejectNewTask'])->name('new-task.reject');
+        Route::post('/new-tasks/{task}/reject', [SurveillanceSupervisorController::class, 'rejectNewTask'])->name('new-task.reject');
     });
 
     // MPFM Supervisor Routes - Review and Assign
@@ -555,7 +610,7 @@ Route::middleware('auth')->group(function () {
 
     // MPFM Validation Rules Management (admin/supervisor only)
     Route::middleware('permission:manage-validation-rules')->group(function () {
-        Route::resource('validation-rules', \App\Http\Controllers\ValidationRuleController::class);
+        Route::resource('validation-rules', ValidationRuleController::class)->parameters(['validation-rules'=>'validationRule']);
     });
 
     // Test Approval with Validation
@@ -582,7 +637,7 @@ Route::middleware('auth')->group(function () {
         // Department User Management (Supervisor/Admin only)
         Route::resource('{department}/users', DepartmentUserController::class)->parameters([
             'department' => 'department',
-            'users' => 'user'
+            'users' => 'user',
         ])->names([
             'index' => 'users.index',
             'create' => 'users.create',
@@ -658,12 +713,12 @@ Route::middleware('auth')->group(function () {
     Route::prefix('dept')->name('dept.')->group(function () {
         // Dashboard for each department by code (MPFM, WIRELINE, etc.)
         Route::get('/{code}/dashboard', [DepartmentTaskController::class, 'dashboard'])->name('dashboard');
-        Route::get('/{code}/tasks',     [DepartmentTaskController::class, 'deptTasks'])->name('tasks');
+        Route::get('/{code}/tasks', [DepartmentTaskController::class, 'deptTasks'])->name('tasks');
 
         // Task completion flow
-        Route::get('/complete/{planTask}',   [DepartmentTaskController::class, 'showCompletion'])->name('complete');
-        Route::post('/complete/{planTask}',  [DepartmentTaskController::class, 'storeCompletion'])->name('complete.store');
-        Route::get('/result/{planTask}',     [DepartmentTaskController::class, 'completionResult'])->name('result');
+        Route::get('/complete/{planTask}', [DepartmentTaskController::class, 'showCompletion'])->name('complete');
+        Route::post('/complete/{planTask}', [DepartmentTaskController::class, 'storeCompletion'])->name('complete.store');
+        Route::get('/result/{planTask}', [DepartmentTaskController::class, 'completionResult'])->name('result');
     });
 });
 
@@ -673,7 +728,7 @@ Route::middleware('auth')->group(function () {
 |--------------------------------------------------------------------------
 */
 Route::get('/test-role', function () {
-    $user = \App\Models\User::first();
+    $user = User::first();
 
     return response()->json([
         'user' => $user?->name,
@@ -683,3 +738,19 @@ Route::get('/test-role', function () {
         'can_view_users' => $user?->can('view-users'),
     ]);
 })->name('test.role');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/operations-centre/health', OperationsHealthController::class)->name('operations.health');
+    Route::get('/operations-centre', [OperationsCentreController::class, 'index'])->name('operations.centre');
+    Route::post('/operations-centre/reservations', [OperationsCentreController::class, 'reserve'])->name('operations.reserve');
+    Route::delete('/operations-centre/reservations/{reservation}', [OperationsCentreController::class, 'cancel'])->name('operations.cancel');
+    Route::post('/operations-centre/certificates', [OperationsCentreController::class, 'certificate'])->name('operations.certificate');
+    Route::get('/equipment-certificates/{certificate}/document', [OperationsCentreController::class, 'document'])->name('operations.document');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('oil-strings/{oilString}/timeline', [WellRecordController::class, 'timeline'])->name('wells.timeline');
+    Route::get('report-history/{kind}/{id}', [WellRecordController::class, 'history'])->name('reports.history');
+    Route::post('report-history/{kind}/{id}/revise', [WellRecordController::class, 'revise'])->name('reports.revise');
+    Route::post('mpfm-tests/{mpfmTest}/review-stage', [WellRecordController::class, 'review'])->name('reports.review');
+});

@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\MonthlyPlan;
-use App\Models\PlanTask;
-use App\Models\User;
-use App\Models\Tower;
-use App\Models\OilString;
-use App\Models\Department;
 use App\Enums\TaskState;
+use App\Models\Department;
+use App\Models\MonthlyPlan;
+use App\Models\OilString;
+use App\Models\PlanTask;
+use App\Models\Tower;
+use App\Models\User;
 use App\Services\TaskStateService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -68,7 +68,7 @@ class MonthlyPlanController extends Controller
 
         } catch (\Exception $e) {
             return back()
-                ->with('error', 'Failed to create plan: ' . $e->getMessage())
+                ->with('error', 'Failed to create plan: '.$e->getMessage())
                 ->withInput();
         }
     }
@@ -83,7 +83,7 @@ class MonthlyPlanController extends Controller
             'reviewer',
             'tasks.operator',
             'tasks.towerModel',
-            'tasks.oilString'
+            'tasks.oilString',
         ]);
 
         // Get statistics
@@ -111,7 +111,7 @@ class MonthlyPlanController extends Controller
     public function edit(MonthlyPlan $monthlyPlan)
     {
         // Only allow editing if draft or under_review
-        if (!$monthlyPlan->isEditable()) {
+        if (! $monthlyPlan->isEditable()) {
             return back()->with('error', 'This plan cannot be edited in its current status.');
         }
 
@@ -123,7 +123,7 @@ class MonthlyPlanController extends Controller
      */
     public function update(Request $request, MonthlyPlan $monthlyPlan)
     {
-        if (!$monthlyPlan->isEditable()) {
+        if (! $monthlyPlan->isEditable()) {
             return back()->with('error', 'This plan cannot be edited in its current status.');
         }
 
@@ -148,7 +148,7 @@ class MonthlyPlanController extends Controller
 
         } catch (\Exception $e) {
             return back()
-                ->with('error', 'Failed to update plan: ' . $e->getMessage())
+                ->with('error', 'Failed to update plan: '.$e->getMessage())
                 ->withInput();
         }
     }
@@ -171,7 +171,7 @@ class MonthlyPlanController extends Controller
                 ->with('success', 'Monthly plan deleted successfully.');
 
         } catch (\Exception $e) {
-            return back()->with('error', 'Failed to delete plan: ' . $e->getMessage());
+            return back()->with('error', 'Failed to delete plan: '.$e->getMessage());
         }
     }
 
@@ -180,7 +180,7 @@ class MonthlyPlanController extends Controller
      */
     public function createTask(MonthlyPlan $monthlyPlan)
     {
-        if (!$monthlyPlan->isEditable()) {
+        if (! $monthlyPlan->isEditable()) {
             return back()->with('error', 'Cannot add tasks to this plan in its current status.');
         }
 
@@ -199,9 +199,10 @@ class MonthlyPlanController extends Controller
                 ->distinct()
                 ->orderBy('name')
                 ->get()
-                ->map(function($oilString) {
+                ->map(function ($oilString) {
                     // Parse well number from name (format: "WellNumber/StringNumber")
                     $parts = explode('/', $oilString->name);
+
                     return $parts[0] ?? $oilString->name;
                 })
                 ->unique()
@@ -222,16 +223,17 @@ class MonthlyPlanController extends Controller
             $towerId = $request->tower_id;
             $wellNumber = $request->well_number;
 
-            if (!$towerId || !$wellNumber) {
+            if (! $towerId || ! $wellNumber) {
                 return response()->json(['error' => 'Missing tower or well information'], 400);
             }
 
             $strings = OilString::where('tower_id', $towerId)
-                ->where('name', 'like', $wellNumber . '/%')
+                ->where('name', 'like', $wellNumber.'/%')
                 ->get()
-                ->map(function($oilString) {
+                ->map(function ($oilString) {
                     // Parse string number from name (format: "WellNumber/StringNumber")
                     $parts = explode('/', $oilString->name);
+
                     return $parts[1] ?? '';
                 })
                 ->filter()
@@ -249,6 +251,9 @@ class MonthlyPlanController extends Controller
      */
     public function getDepartmentFields($departmentId)
     {
+        if (! $departmentId instanceof Department) {
+            $departmentId = Department::findOrFail($departmentId);
+        }
         try {
             // Handle both direct ID and potential model binding
             $department = $departmentId instanceof Department
@@ -263,7 +268,7 @@ class MonthlyPlanController extends Controller
                     'hidden_fields' => [],
                     'title' => 'MPFM Task Details',
                     'description' => 'Multi-Phase Flow Meter task configuration',
-                    'help_text' => 'Configure the MPFM testing parameters for this task'
+                    'help_text' => 'Configure the MPFM testing parameters for this task',
                 ],
                 'WIRELINE' => [
                     'required_fields' => ['tower', 'reservoir_layer', 'priority'],
@@ -271,7 +276,7 @@ class MonthlyPlanController extends Controller
                     'hidden_fields' => ['mpfm_type', 'dhsv_type', 'electrification_status', 'required_whfp', 'production_rate'],
                     'title' => 'Wireline Task Details',
                     'description' => 'Wireline operations task configuration',
-                    'help_text' => 'Configure the wireline operations parameters'
+                    'help_text' => 'Configure the wireline operations parameters',
                 ],
                 'PRODUCTION' => [
                     'required_fields' => ['production_rate', 'scheduled_date'],
@@ -279,7 +284,7 @@ class MonthlyPlanController extends Controller
                     'hidden_fields' => ['mpfm_type', 'dhsv_type', 'electrification_status', 'flow_route', 'reservoir_layer', 'required_whfp'],
                     'title' => 'Production Task Details',
                     'description' => 'Production operations task configuration',
-                    'help_text' => 'Configure the production operations parameters'
+                    'help_text' => 'Configure the production operations parameters',
                 ],
                 'DRILLING' => [
                     'required_fields' => ['tower', 'priority', 'scheduled_date'],
@@ -287,7 +292,7 @@ class MonthlyPlanController extends Controller
                     'hidden_fields' => ['mpfm_type', 'dhsv_type', 'electrification_status', 'flow_route', 'reservoir_layer', 'required_whfp'],
                     'title' => 'Drilling Task Details',
                     'description' => 'Drilling operations task configuration',
-                    'help_text' => 'Configure the drilling operations parameters'
+                    'help_text' => 'Configure the drilling operations parameters',
                 ],
                 'COMPLETION' => [
                     'required_fields' => ['tower', 'scheduled_date'],
@@ -295,7 +300,7 @@ class MonthlyPlanController extends Controller
                     'hidden_fields' => ['mpfm_type', 'dhsv_type', 'electrification_status', 'reservoir_layer', 'required_whfp', 'production_rate'],
                     'title' => 'Completion Task Details',
                     'description' => 'Completion operations task configuration',
-                    'help_text' => 'Configure the completion operations parameters'
+                    'help_text' => 'Configure the completion operations parameters',
                 ],
                 'WORKOVER' => [
                     'required_fields' => ['tower', 'priority', 'scheduled_date'],
@@ -303,7 +308,7 @@ class MonthlyPlanController extends Controller
                     'hidden_fields' => ['mpfm_type', 'dhsv_type', 'electrification_status', 'reservoir_layer', 'required_whfp', 'production_rate'],
                     'title' => 'Workover Task Details',
                     'description' => 'Workover operations task configuration',
-                    'help_text' => 'Configure the workover operations parameters'
+                    'help_text' => 'Configure the workover operations parameters',
                 ],
                 'MAINTENANCE' => [
                     'required_fields' => ['tower', 'priority'],
@@ -311,8 +316,8 @@ class MonthlyPlanController extends Controller
                     'hidden_fields' => ['mpfm_type', 'dhsv_type', 'electrification_status', 'flow_route', 'reservoir_layer', 'required_whfp', 'production_rate'],
                     'title' => 'Maintenance Task Details',
                     'description' => 'Maintenance operations task configuration',
-                    'help_text' => 'Configure the maintenance operations parameters'
-                ]
+                    'help_text' => 'Configure the maintenance operations parameters',
+                ],
             ];
 
             // Get department-specific configuration
@@ -323,7 +328,7 @@ class MonthlyPlanController extends Controller
                 'success' => true,
                 'department_name' => $department->name,
                 'department_code' => $deptCode,
-                'config' => $config
+                'config' => $config,
             ]);
         } catch (\Exception $e) {
             return response()->json(['error' => 'Failed to load department fields'], 500);
@@ -335,7 +340,7 @@ class MonthlyPlanController extends Controller
      */
     public function storeTask(Request $request, MonthlyPlan $monthlyPlan)
     {
-        if (!$monthlyPlan->isEditable()) {
+        if (! $monthlyPlan->isEditable()) {
             return back()->with('error', 'Cannot add tasks to this plan in its current status.');
         }
 
@@ -365,7 +370,7 @@ class MonthlyPlanController extends Controller
             'oilString',
             'stateHistories',
             'slaHistories',
-            'mpfmTest'
+            'mpfmTest',
         ]);
 
         return view('monthly_plans.task_details', compact('task', 'monthlyPlan'));
@@ -376,7 +381,7 @@ class MonthlyPlanController extends Controller
      */
     public function deleteTask(MonthlyPlan $monthlyPlan, PlanTask $task)
     {
-        if (!$monthlyPlan->isEditable()) {
+        if (! $monthlyPlan->isEditable()) {
             return back()->with('error', 'Cannot delete tasks from this plan in its current status.');
         }
 
@@ -400,7 +405,8 @@ class MonthlyPlanController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->with('error', 'Failed to delete task: ' . $e->getMessage());
+
+            return back()->with('error', 'Failed to delete task: '.$e->getMessage());
         }
     }
 
@@ -446,7 +452,7 @@ class MonthlyPlanController extends Controller
                 ->with('success', 'Plan and tasks submitted for surveillance review successfully.');
 
         } catch (\Exception $e) {
-            return back()->with('error', 'Failed to submit plan: ' . $e->getMessage());
+            return back()->with('error', 'Failed to submit plan: '.$e->getMessage());
         }
     }
 
@@ -457,11 +463,11 @@ class MonthlyPlanController extends Controller
     {
         try {
             // Handle both model instances and IDs
-            if (!$monthlyPlan instanceof MonthlyPlan) {
+            if (! $monthlyPlan instanceof MonthlyPlan) {
                 $monthlyPlan = MonthlyPlan::findOrFail($monthlyPlan);
             }
 
-            if (!$task instanceof PlanTask) {
+            if (! $task instanceof PlanTask) {
                 $task = PlanTask::findOrFail($task);
             }
 
@@ -478,7 +484,7 @@ class MonthlyPlanController extends Controller
                 'stateHistories.changedBy',
                 'monthlyPlan',
                 'operator',
-                'mpfmTest'
+                'mpfmTest',
             ]);
 
             return view('monthly_plans.task_modal_content', compact('task', 'monthlyPlan'));

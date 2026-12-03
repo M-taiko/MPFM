@@ -56,11 +56,11 @@
         <div class="card">
             <div class="card-header" style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white;">
                 <h3 class="card-title mb-0">
-                    <i class="fe fe-calendar mr-2"></i>
+                    <i class="fe fe-calendar me-2"></i>
                     {{ date('F Y', mktime(0, 0, 0, $month, 1, $year)) }}
                 </h3>
-                <div class="ml-auto">
-                    <span class="badge badge-light">{{ $tasks->count() }} tasks this month</span>
+                <div class="ms-auto">
+                    <span class="badge text-bg-light">{{ $tasks->count() }} tasks this month</span>
                 </div>
             </div>
             <div class="card-body">
@@ -91,29 +91,29 @@
                                     </td>
                                     <td>
                                         @if($task->tower)
-                                            <span class="badge badge-secondary">{{ $task->tower }}</span>
+                                            <span class="badge text-bg-secondary">{{ $task->tower }}</span>
                                         @else
                                             <span class="text-muted">-</span>
                                         @endif
                                     </td>
                                     <td>
                                         @if($task->priority === 'top')
-                                            <span class="badge badge-danger">Top</span>
+                                            <span class="badge text-bg-danger">Top</span>
                                         @elseif($task->priority === 'high')
-                                            <span class="badge badge-warning">High</span>
+                                            <span class="badge text-bg-warning">High</span>
                                         @else
-                                            <span class="badge badge-secondary">Normal</span>
+                                            <span class="badge text-bg-secondary">Normal</span>
                                         @endif
                                     </td>
                                     <td>
                                         @if($task->completion_status === 'completed')
-                                            <span class="badge badge-success">Completed</span>
+                                            <span class="badge text-bg-success">Completed</span>
                                         @elseif($task->completion_status === 'in_progress')
-                                            <span class="badge badge-primary">In Progress</span>
+                                            <span class="badge text-bg-primary">In Progress</span>
                                         @elseif($task->completion_status === 'failed')
-                                            <span class="badge badge-danger">Failed</span>
+                                            <span class="badge text-bg-danger">Failed</span>
                                         @else
-                                            <span class="badge badge-warning">Pending</span>
+                                            <span class="badge text-bg-warning">Pending</span>
                                         @endif
                                     </td>
                                     <td>

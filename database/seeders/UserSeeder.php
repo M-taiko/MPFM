@@ -2,9 +2,9 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
-use App\Models\User;
 use App\Models\Department;
+use App\Models\User;
+use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 
@@ -16,6 +16,9 @@ class UserSeeder extends Seeder
      */
     public function run(): void
     {
+        if (! app()->environment(['local', 'testing'])) {
+            throw new \RuntimeException('Demo account seeders are disabled outside local/testing.');
+        }
         // Get the MPFM department (should exist from DepartmentSeeder)
         $mpfmDept = Department::where('code', 'MPFM')->first();
 
@@ -28,7 +31,7 @@ class UserSeeder extends Seeder
                 'department_id' => null,
             ]
         );
-        if (!$admin->hasRole('admin')) {
+        if (! $admin->hasRole('admin')) {
             $admin->assignRole('admin');
         }
 
@@ -44,7 +47,7 @@ class UserSeeder extends Seeder
         if ($supervisor->hasRole('mpfm_supervisor')) {
             $supervisor->removeRole('mpfm_supervisor');
         }
-        if (!$supervisor->hasRole('department_manager')) {
+        if (! $supervisor->hasRole('department_manager')) {
             $supervisor->assignRole('department_manager');
         }
 
@@ -64,7 +67,7 @@ class UserSeeder extends Seeder
                     'department_id' => $mpfmDept?->id,
                 ]
             );
-            if (!$operator->hasRole('mpfm_operator') && !$operator->hasRole('operator')) {
+            if (! $operator->hasRole('mpfm_operator') && ! $operator->hasRole('operator')) {
                 $operator->assignRole('mpfm_operator');
             }
         }
@@ -78,7 +81,7 @@ class UserSeeder extends Seeder
                 'department_id' => null,
             ]
         );
-        if (!$prodSupervisor->hasRole('production_supervisor')) {
+        if (! $prodSupervisor->hasRole('production_supervisor')) {
             $prodSupervisor->assignRole('production_supervisor');
         }
 
@@ -91,7 +94,7 @@ class UserSeeder extends Seeder
                 'department_id' => null,
             ]
         );
-        if (!$reservoirEngineer->hasRole('reservoir_engineer')) {
+        if (! $reservoirEngineer->hasRole('reservoir_engineer')) {
             $reservoirEngineer->assignRole('reservoir_engineer');
         }
 
@@ -104,7 +107,7 @@ class UserSeeder extends Seeder
                 'department_id' => null,
             ]
         );
-        if (!$jobOfficer->hasRole('job_officer')) {
+        if (! $jobOfficer->hasRole('job_officer')) {
             $jobOfficer->assignRole('job_officer');
         }
 
@@ -117,7 +120,7 @@ class UserSeeder extends Seeder
                 'department_id' => null,
             ]
         );
-        if (!$surveillanceSupervisor->hasRole('surveillance_supervisor')) {
+        if (! $surveillanceSupervisor->hasRole('surveillance_supervisor')) {
             $surveillanceSupervisor->assignRole('surveillance_supervisor');
         }
 

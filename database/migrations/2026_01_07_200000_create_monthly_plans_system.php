@@ -15,9 +15,12 @@ return new class extends Migration
         // Drop old plan_tasks table from previous migration if it exists (schema refactoring)
         if (Schema::hasTable('plan_tasks')) {
             // Disable foreign key checks to allow dropping the table
-            DB::statement('SET FOREIGN_KEY_CHECKS=0;');
-            Schema::dropIfExists('plan_tasks');
-            DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+            Schema::disableForeignKeyConstraints();
+            try {
+                Schema::dropIfExists('plan_tasks');
+            } finally {
+                Schema::enableForeignKeyConstraints();
+            }
         }
 
         // Monthly Plans Table (Job Officer creates this)

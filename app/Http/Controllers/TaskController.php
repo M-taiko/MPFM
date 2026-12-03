@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domains\Shared\Exceptions\InvalidStateTransition;
 use App\Domains\Task\Models\Task;
 use App\Domains\Task\Services\TaskStateMachine;
 use App\Enums\TaskState;
@@ -11,8 +12,10 @@ use App\Models\MonthlyPlan;
 use App\Models\OilString;
 use App\Models\Tower;
 use App\Models\User;
+use App\Services\WorkAssignmentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class TaskController extends Controller
 {
@@ -33,15 +36,8 @@ class TaskController extends Controller
 
         // Filter by department (if user is department manager)
         $user = Auth::user();
-        if ($user->hasRole('department_manager') && $user->department_id) {
-            $query->where('department_id', $user->department_id);
-        } elseif ($user->hasRole('operator') && $user->department_id) {
-            // Operators see only their assigned tasks
-            $query->whereHas('operators', function ($q) {
-                $q->where('user_id', Auth::id());
-            });
-        }
-        // Admins and surveillance supervisors see all tasks
+        $query->visibleTo($user);
+        // Visibility is applied before every user-selected filter.
 
         // Apply filters from request
         if ($request->has('state') && $request->state) {
@@ -53,8 +49,8 @@ class TaskController extends Controller
         }
 
         if ($request->has('search') && $request->search) {
-            $query->where('title', 'like', '%' . $request->search . '%')
-                ->orWhere('description', 'like', '%' . $request->search . '%');
+            $query->where(fn ($search) => $search->where('title', 'like', '%'.$request->search.'%')
+                ->orWhere('description', 'like', '%'.$request->search.'%'));
         }
 
         $tasks = $query->paginate(15);
@@ -69,11 +65,11 @@ class TaskController extends Controller
      */
     public function create(Request $request)
     {
-        $monthlyPlans  = MonthlyPlan::orderBy('created_at', 'desc')->get();
-        $departments   = Department::active()->get();
-        $users         = User::all();
-        $oilStrings    = OilString::all();
-        $towers        = Tower::all();
+        $monthlyPlans = MonthlyPlan::orderBy('created_at', 'desc')->get();
+        $departments = Department::active()->get();
+        $users = User::all();
+        $oilStrings = OilString::all();
+        $towers = Tower::all();
         $selectedPlanId = $request->query('monthly_plan_id');
 
         return view('tasks.form', compact(
@@ -114,7 +110,7 @@ class TaskController extends Controller
         if ($request->filled('dept_data')) {
             $validated['type_specific_data'] = array_filter(
                 $request->input('dept_data', []),
-                fn($v) => $v !== '' && $v !== null
+                fn ($v) => $v !== '' && $v !== null
             );
         }
 
@@ -138,6 +134,7 @@ class TaskController extends Controller
      */
     public function show(Task $task)
     {
+        $this->authorize('view', $task);
         $task->load(['department', 'assignedTo', 'createdBy', 'monthlyPlan', 'stateHistory', 'slAHistory', 'operators', 'oilString', 'tower']);
 
         $availableTransitions = [];
@@ -149,7 +146,7 @@ class TaskController extends Controller
         $departmentOperators = collect();
         if ($task->department_id && Auth::user()->hasAnyRole(['surveillance_supervisor', 'department_supervisor', 'admin'])) {
             $departmentOperators = User::where('department_id', $task->department_id)
-                ->whereHas('roles', fn($q) => $q->whereIn('name', ['operator', 'mpfm_operator', 'department_supervisor']))
+                ->whereHas('roles', fn ($q) => $q->whereIn('name', ['operator', 'mpfm_operator', 'department_supervisor']))
                 ->orderBy('name')
                 ->get();
         }
@@ -200,7 +197,13 @@ class TaskController extends Controller
             'tower_id' => 'nullable|exists:towers,id',
         ]);
 
-        $task->update($validated);
+        DB::transaction(function () use ($task, $validated) {
+            $locked = Task::whereKey($task->id)->lockForUpdate()->firstOrFail();
+            if ((int) ($validated['department_id'] ?? $locked->department_id) !== (int) $locked->department_id || (int) ($validated['assigned_to_user_id'] ?? 0) !== (int) $locked->assigned_to_user_id) {
+                app(WorkAssignmentService::class)->standalone('task', $locked->id);
+            }
+            $locked->update($validated);
+        });
 
         return redirect()
             ->route('tasks.show', $task)
@@ -228,56 +231,10 @@ class TaskController extends Controller
      */
     public function assign(Request $request, Task $task)
     {
-        $validated = $request->validate([
-            'operator_ids'        => 'required|array|min:1',
-            'operator_ids.*'      => 'exists:users,id',
-            'primary_operator_id' => 'required|exists:users,id',
-            'notes'               => 'nullable|string|max:500',
-        ]);
+        $d = $request->validate(['operator_ids' => 'required|array|min:1|max:20', 'operator_ids.*' => 'integer|distinct|exists:users,id', 'primary_operator_id' => 'required|integer|exists:users,id', 'notes' => 'nullable|string|max:500']);
+        app(WorkAssignmentService::class)->people($request->user(), 'task', $task->id, $d['operator_ids'], (int) $d['primary_operator_id'], $d['notes'] ?? null);
 
-        $user = Auth::user();
-
-        if (!$user->hasAnyRole(['surveillance_supervisor', 'department_supervisor', 'admin'])) {
-            return redirect()->back()->with('error', 'You do not have permission to assign tasks.');
-        }
-
-        $allowedStates = [
-            TaskState::SUBMITTED_TO_SURVEILLANCE,
-            TaskState::ASSIGNED_TO_DEPARTMENT,
-        ];
-
-        if (!in_array($task->state, $allowedStates)) {
-            return redirect()->back()->with('error', 'Cannot assign task in its current state.');
-        }
-
-        try {
-            // Transition to ASSIGNED_TO_DEPARTMENT only if not already there
-            if ($task->state === TaskState::SUBMITTED_TO_SURVEILLANCE) {
-                $this->stateMachine->transition(
-                    $task,
-                    TaskState::ASSIGNED_TO_DEPARTMENT,
-                    $user,
-                    $validated['notes'] ?? null
-                );
-            }
-
-            // Set primary operator in the tasks table
-            $task->update(['assigned_to_user_id' => $validated['primary_operator_id']]);
-
-            // Sync operators in the pivot table (replace existing)
-            $syncData = [];
-            foreach ($validated['operator_ids'] as $opId) {
-                $syncData[$opId] = [
-                    'assigned_at' => now(),
-                    'is_primary'  => ($opId == $validated['primary_operator_id']),
-                ];
-            }
-            $task->operators()->sync($syncData);
-
-            return redirect()->back()->with('success', 'Task assigned to operators successfully.');
-        } catch (\App\Domains\Shared\Exceptions\InvalidStateTransition $e) {
-            return redirect()->back()->with('error', $e->getMessage());
-        }
+        return back()->with('success', 'Task operators updated.');
     }
 
     /**
@@ -303,7 +260,7 @@ class TaskController extends Controller
             return redirect()
                 ->route('tasks.show', $task)
                 ->with('success', "Task transitioned to {$newState->label()}");
-        } catch (\App\Domains\Shared\Exceptions\InvalidStateTransition $e) {
+        } catch (InvalidStateTransition $e) {
             return redirect()
                 ->back()
                 ->with('error', $e->getMessage());
@@ -337,7 +294,7 @@ class TaskController extends Controller
     {
         // Check authorization
         $user = Auth::user();
-        if (!$user->hasRole(['department_supervisor', 'surveillance_supervisor', 'job_officer', 'hq_supervisor', 'admin'])) {
+        if (! $user->hasRole(['department_supervisor', 'surveillance_supervisor', 'job_officer', 'hq_supervisor', 'admin'])) {
             return redirect()->back()->with('error', 'Unauthorized access');
         }
 
@@ -347,7 +304,7 @@ class TaskController extends Controller
             'operators',
             'createdBy',
             'monthlyPlan',
-            'mpfmTest'
+            'mpfmTest',
         ]);
 
         return view('tasks.supervisor-view', compact('task'));

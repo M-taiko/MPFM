@@ -90,7 +90,7 @@
     .steps-bar {
         display: flex;
         gap: 0;
-        background: #fff;
+        background: var(--bs-secondary-bg);
         border-radius: 16px;
         padding: 0.5rem;
         margin-bottom: 2rem;
@@ -143,7 +143,7 @@
 
     /* ===== Section Cards ===== */
     .form-section {
-        background: #fff;
+        background: var(--bs-secondary-bg);
         border-radius: 20px;
         margin-bottom: 1.5rem;
         box-shadow: 0 2px 12px rgba(0,0,0,0.06);
@@ -180,7 +180,7 @@
         margin: 0;
         font-size: 1rem;
         font-weight: 700;
-        color: #1e293b;
+        color: var(--bs-body-color);
         letter-spacing: -0.2px;
     }
     .section-header p {
@@ -215,7 +215,7 @@
     }
     .field-label .opt-tag {
         font-size: 0.68rem;
-        background: #f1f5f9;
+        background: var(--bs-tertiary-bg);
         color: #64748b;
         padding: 1px 7px;
         border-radius: 20px;
@@ -230,8 +230,8 @@
         border-radius: 12px;
         padding: 0.7rem 1rem;
         font-size: 0.9rem;
-        color: #1e293b;
-        background: #fff;
+        color: var(--bs-body-color);
+        background: var(--bs-secondary-bg);
         transition: all 0.2s;
         outline: none;
         appearance: none;
@@ -340,7 +340,7 @@
         width: 34px;
         height: 34px;
         border-radius: 9px;
-        background: #f1f5f9;
+        background: var(--bs-tertiary-bg);
         color: #64748b;
         display: flex;
         align-items: center;
@@ -372,7 +372,7 @@
 
     /* ===== Form Footer ===== */
     .form-footer {
-        background: #fff;
+        background: var(--bs-secondary-bg);
         border-radius: 20px;
         padding: 1.5rem 1.75rem;
         box-shadow: 0 2px 12px rgba(0,0,0,0.06);
@@ -412,7 +412,7 @@
     }
     .btn-submit:active { transform: translateY(0); }
     .btn-cancel {
-        background: #f8fafc;
+        background: var(--bs-tertiary-bg);
         color: #64748b;
         border: 1.5px solid #e2e8f0;
         border-radius: 12px;
@@ -426,7 +426,7 @@
         gap: 0.5rem;
     }
     .btn-cancel:hover {
-        background: #f1f5f9;
+        background: var(--bs-tertiary-bg);
         border-color: #cbd5e1;
         color: #374151;
     }
@@ -822,7 +822,7 @@
         {{-- ===== SECTION 5: Department-Specific Fields (Dynamic) ===== --}}
         <div class="form-section" id="deptFieldsSection" style="display:none;">
             <div class="section-header" id="deptFieldsHeader">
-                <div class="section-icon" id="deptSectionIcon" style="background:#f8fafc;color:#64748b;">
+                <div class="section-icon" id="deptSectionIcon" style="background:var(--bs-tertiary-bg);color:#64748b;">
                     <i class="fas fa-building"></i>
                 </div>
                 <div>
@@ -841,7 +841,7 @@
         <div class="form-footer">
             <div class="footer-hint">
                 <i class="fas fa-shield-alt text-primary"></i>
-                Task will be saved as <strong style="color:#1e293b; margin: 0 3px;">Draft</strong> initially
+                Task will be saved as <strong style="color:var(--bs-body-color); margin: 0 3px;">Draft</strong> initially
             </div>
             <div class="d-flex gap-2">
                 <a href="{{ isset($task) ? route('tasks.show', $task) : route('tasks.index') }}" class="btn-cancel">
@@ -909,7 +909,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const col = document.createElement('div');
         col.className = ['textarea'].includes(field.type) ? 'col-12' : 'col-md-6';
 
-        const req = field.required ? '<span style="color:#ef4444;font-size:.65rem;">*</span>' : '<span style="font-size:.68rem;background:#f1f5f9;color:#64748b;padding:1px 7px;border-radius:20px;margin-left:4px;">Optional</span>';
+        const req = field.required ? '<span style="color:#ef4444;font-size:.65rem;">*</span>' : '<span style="font-size:.68rem;background:var(--bs-tertiary-bg);color:#64748b;padding:1px 7px;border-radius:20px;margin-left:4px;">Optional</span>';
         let inputHtml = '';
 
         if (field.type === 'select') {

@@ -1,112 +1,65 @@
 @extends('layouts.master')
-
-@section('title', 'Tower Details')
-
-@section('content')
-<div class="row">
-    <div class="col-xl-12 col-lg-12 col-md-12">
-        <div class="card">
-            <div class="card-header">
-                <h3 class="card-title">Tower Details: {{ $tower->name }}</h3>
-                <div class="card-options">
-                    @can('update', $tower)
-                    <a href="{{ route('towers.edit', $tower->id) }}" class="btn btn-primary btn-sm">
-                        <i class="fe fe-edit"></i> Edit
-                    </a>
-                    @endcan
-                    <a href="{{ route('towers.index') }}" class="btn btn-secondary btn-sm">
-                        <i class="fe fe-arrow-left"></i> Back to List
-                    </a>
-                </div>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-6">
-                        <table class="table table-bordered">
-                            <tr>
-                                <th width="40%">Name:</th>
-                                <td>{{ $tower->name }}</td>
-                            </tr>
-                            <tr>
-                                <th>Code:</th>
-                                <td>{{ $tower->code }}</td>
-                            </tr>
-                            <tr>
-                                <th>Oil Field:</th>
-                                <td>
-                                    <a href="{{ route('oil_fields.show', $tower->oilField->id) }}">
-                                        {{ $tower->oilField->name }} ({{ $tower->oilField->code }})
-                                    </a>
-                                </td>
-                            </tr>
-                            <tr>
-                                <th>Status:</th>
-                                <td>
-                                    @if($tower->status == 'active')
-                                        <span class="badge bg-success">Active</span>
-                                    @elseif($tower->status == 'inactive')
-                                        <span class="badge bg-secondary">Inactive</span>
-                                    @else
-                                        <span class="badge bg-warning">Maintenance</span>
-                                    @endif
-                                </td>
-                            </tr>
-                            <tr>
-                                <th>Description:</th>
-                                <td>{{ $tower->description ?? 'N/A' }}</td>
-                            </tr>
-                            <tr>
-                                <th>Created At:</th>
-                                <td>{{ $tower->created_at->format('Y-m-d H:i:s') }}</td>
-                            </tr>
-                        </table>
-                    </div>
-                </div>
-
-                <div class="row mt-4">
-                    <div class="col-md-12">
-                        <h4>Oil Strings ({{ $tower->oilStrings->count() }})</h4>
-                        <div class="table-responsive">
-                            <table class="table table-striped">
-                                <thead>
-                                    <tr>
-                                        <th>Name</th>
-                                        <th>Code</th>
-                                        <th>Status</th>
-                                        <th>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @forelse($tower->oilStrings as $oilString)
-                                    <tr>
-                                        <td>{{ $oilString->name }}</td>
-                                        <td>{{ $oilString->code }}</td>
-                                        <td>
-                                            @if($oilString->status == 'active')
-                                                <span class="badge bg-success">Active</span>
-                                            @elseif($oilString->status == 'inactive')
-                                                <span class="badge bg-secondary">Inactive</span>
-                                            @else
-                                                <span class="badge bg-warning">Maintenance</span>
-                                            @endif
-                                        </td>
-                                        <td>
-                                            <a href="{{ route('oil_strings.show', $oilString->id) }}" class="btn btn-sm btn-info">View</a>
-                                        </td>
-                                    </tr>
-                                    @empty
-                                    <tr>
-                                        <td colspan="4" class="text-center">No oil strings found.</td>
-                                    </tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+@section('title', $tower->name . ' — Tower / Site')
+@section('css') @include('assets._style') @endsection
+@section('content')<div class="assets">
+<div class="asset-path">
+<a href="{{ route('oil_fields.index') }}">Oil fields</a> / <a href="{{ route('oil_fields.show', $tower->oilField) }}">{{ $tower->oilField->name }}</a> / {{ $tower->name }}</div>
+<div class="asset-hero">
+<div>
+<div class="eyebrow">{{ $tower->oilField->envLabel() }} · {{ $tower->typeLabel() }}</div>
+<h1>{{ $tower->name }}</h1>
+<small>{{ $tower->code }}</small> <span class="asset-badge {{ $tower->status }}">{{ ucfirst($tower->status) }}</span>
 </div>
-@endsection
-
+<div class="asset-actions">@can('create', \App\Models\OilString::class)<a class="abtn primary" href="{{ route('oil_strings.create', ['tower_id'=>$tower->id]) }}">
+<i class="fe fe-plus">
+</i> Add well</a>@endcan @can('update', $tower)<a class="abtn" href="{{ route('towers.edit', $tower) }}">Edit site</a>@endcan @include('assets._delete', ['asset'=>$tower, 'resource'=>'towers'])</div>
+</div>
+@include('assets._messages')
+<div class="asset-kpis">@foreach(['Well strings'=>$tower->oilStrings->count(), 'Active wells'=>$tower->oilStrings->where('status','active')->count(), 'MPFM tests'=>$tower->mpfm_tests_count, 'Operational plans'=>$tower->mpfm_operational_plans_count] as $label=>$value)<div class="asset-kpi">
+<span>{{ $label }}</span>
+<b>{{ $value }}</b>
+<span>In this tower / site</span>
+</div>@endforeach</div>
+@if($tower->description)<div class="asset-panel">
+<h2 class="mb-3">Site details</h2>
+<p class="mb-0" style="white-space:pre-line">{{ $tower->description }}</p>
+</div>@endif
+<div class="asset-panel">
+<div class="asset-panel-head">
+<h2>Wells &amp; strings</h2>
+<a href="{{ route('oil_fields.show', $tower->oilField) }}">Back to {{ $tower->oilField->name }} →</a>
+</div>
+<div class="asset-table-wrap">
+<table class="asset-table">
+<thead>
+<tr>
+<th>Well</th>
+<th>String</th>
+<th>Status</th>
+<th>MPFM tests</th>
+<th>Last test</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody>@forelse($tower->oilStrings as $well)<tr>
+<td>
+<a href="{{ route('oil_strings.show', $well) }}">{{ $well->name }}</a>
+<small>{{ $well->code }}</small>
+</td>
+<td>{{ $well->stringLabel() }}</td>
+<td>
+<span class="asset-badge {{ $well->status }}">{{ ucfirst($well->status) }}</span>
+</td>
+<td>{{ $well->mpfm_tests_count }}</td>
+<td>{{ $well->last_test_at ? \Illuminate\Support\Carbon::parse($well->last_test_at)->format('d M Y') : 'Not tested' }}</td>
+<td>
+<div class="asset-actions">
+<a class="abtn" href="{{ route('oil_strings.show', $well) }}">Well profile</a>@can('update', $well)<a class="abtn" href="{{ route('oil_strings.edit', $well) }}">Edit</a>@endcan @include('assets._delete', ['asset'=>$well, 'resource'=>'oil_strings'])</div>
+</td>
+</tr>@empty<tr>
+<td colspan="6" class="asset-empty">No wells here yet. Use Add well to create the first well in this site.</td>
+</tr>@endforelse</tbody>
+</table>
+</div>
+</div>
+</div>@endsection

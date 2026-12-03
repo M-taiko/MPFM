@@ -2,25 +2,44 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\MPFMTest;
-use App\Models\OilField;
-use App\Models\Tower;
-use App\Models\OilString;
-use App\Models\MPFMOperationalPlan;
+use App\Domains\Task\Models\Task;
+use App\Enums\TaskState;
 use App\Http\Requests\StoreMPFMTestRequest;
 use App\Http\Requests\UpdateMPFMTestRequest;
-use App\Services\MPFMTestService;
-use App\Services\MPFMLogProcessingService;
+use App\Models\Department;
+use App\Models\MPFMOperationalPlan;
+use App\Models\MPFMTest;
+use App\Models\OilField;
+use App\Models\OilString;
+use App\Models\PlanTask;
+use App\Models\TestVesselTest;
+use App\Models\Tower;
+use App\Models\User;
+use App\Services\ChartService;
 use App\Services\DataTable\MPFMTestDataTableService;
-use App\Services\MPFMValidationService;
+use App\Services\Integrity\WellIntegrityAssessor;
+use App\Services\MetricsService;
 use App\Services\MPFMHistoricalComparisonService;
+use App\Services\MPFMLogProcessingService;
+use App\Services\MPFMReview;
+use App\Services\MPFMTestService;
+use App\Services\MPFMValidationService;
+use App\Services\OperationsAccess;
+use App\Services\PrivateTestLogs;
+use App\Services\ReportHistory;
+use App\Services\WellAnalysisService;
+use App\Services\Wireline\WellWirelineSummary;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class MPFMTestController extends Controller
 {
     protected $testService;
+
     protected $logProcessingService;
+
     protected $dataTableService;
 
     public function __construct(
@@ -33,6 +52,7 @@ class MPFMTestController extends Controller
         $this->dataTableService = $dataTableService;
         // Allow supervisors and operators to view MPFM tests
         $this->middleware('auth');
+        $this->authorizeResource(MPFMTest::class, 'mpfm_test');
     }
 
     /**
@@ -47,10 +67,10 @@ class MPFMTestController extends Controller
         $oilFields = OilField::active()->get();
         $towers = Tower::active()->get();
         $oilStrings = OilString::active()->get();
-        $users = \App\Models\User::role('mpfm_operator')->get();
+        $users = User::where(fn ($q) => $q->whereHas('roles', fn ($q) => $q->where('name', 'mpfm_operator'))->orWhereHas('teamMemberships', fn ($q) => $q->whereNull('released_at')->whereHas('team.department', fn ($q) => $q->where('code', 'MPFM'))))->when(! auth()->user()->can('viewAll', MPFMTest::class), fn ($q) => $q->whereKey(auth()->id()))->orderBy('name')->get(['id', 'name']);
 
         $user = auth()->user();
-        $base = fn () => $user->hasRole('mpfm_operator') ? MPFMTest::accessibleByOperator($user) : MPFMTest::query();
+        $base = fn () => $user->can('viewAll', MPFMTest::class) ? MPFMTest::query() : MPFMTest::accessibleByOperator($user);
 
         $byStatus = $base()->selectRaw('status, COUNT(*) c')->groupBy('status')->pluck('c', 'status')->all();
         $days = collect(range(29, 0))->map(fn ($i) => now()->subDays($i)->toDateString());
@@ -98,10 +118,10 @@ class MPFMTestController extends Controller
     {
         $result = $this->logProcessingService->processLogFile($request);
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return response()->json([
                 'success' => false,
-                'error' => $result['error']
+                'error' => $result['error'],
             ], 422);
         }
 
@@ -109,18 +129,18 @@ class MPFMTestController extends Controller
             // Return enhanced data for JavaScript processing
             return response()->json([
                 'success' => true,
-                'data' => $result
+                'data' => $result,
             ]);
 
         } catch (\Exception $e) {
             // Clean up temporary file
-            if (isset($result['temp_file_path']) && Storage::disk('public')->exists($result['temp_file_path'])) {
-                Storage::disk('public')->delete($result['temp_file_path']);
+            if (isset($result['temp_file_path']) && Storage::disk('test_logs')->exists($result['temp_file_path'])) {
+                Storage::disk('test_logs')->delete($result['temp_file_path']);
             }
 
             return response()->json([
                 'success' => false,
-                'error' => 'Error processing data: ' . $e->getMessage()
+                'error' => 'Error processing data: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -128,9 +148,9 @@ class MPFMTestController extends Controller
     /**
      * Helper: Safe datetime parsing.
      */
-    private function parseDateTimeSafe(?string $dateTimeStr, \Carbon\Carbon $default): ?\Carbon\Carbon
+    private function parseDateTimeSafe(?string $dateTimeStr, Carbon $default): ?Carbon
     {
-        if (!$dateTimeStr) {
+        if (! $dateTimeStr) {
             return null;
         }
 
@@ -141,12 +161,12 @@ class MPFMTestController extends Controller
                 'd/m/Y H:i:s',
                 'Y-m-d H:i',
                 'H:i:s',
-                'H:i'
+                'H:i',
             ];
 
             foreach ($formats as $format) {
                 try {
-                    return \Carbon\Carbon::createFromFormat($format, $dateTimeStr);
+                    return Carbon::createFromFormat($format, $dateTimeStr);
                 } catch (\Exception $e) {
                     continue;
                 }
@@ -154,7 +174,7 @@ class MPFMTestController extends Controller
 
             $timestamp = strtotime($dateTimeStr);
             if ($timestamp) {
-                return \Carbon\Carbon::createFromTimestamp($timestamp);
+                return Carbon::createFromTimestamp($timestamp);
             }
         } catch (\Exception $e) {
             // Ignore and return null
@@ -166,9 +186,9 @@ class MPFMTestController extends Controller
     /**
      * Helper: Determine shift based on time.
      */
-    private function determineShift(?\Carbon\Carbon $dateTime): string
+    private function determineShift(?Carbon $dateTime): string
     {
-        if (!$dateTime) {
+        if (! $dateTime) {
             return 'morning';
         }
 
@@ -189,16 +209,16 @@ class MPFMTestController extends Controller
     {
         $result = $this->logProcessingService->processLogFile($request);
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return response()->json([
                 'success' => false,
-                'error' => $result['error']
+                'error' => $result['error'],
             ], 422);
         }
 
         return response()->json([
             'success' => true,
-            'data' => $result
+            'data' => $result,
         ]);
     }
 
@@ -210,7 +230,7 @@ class MPFMTestController extends Controller
         // Get data from request (passed from JavaScript)
         $processingResult = $request->input('processing_result');
 
-        if (!$processingResult) {
+        if (! $processingResult) {
             return redirect()->route('mpfm_tests.create')
                 ->withErrors(['error' => 'No processing data available. Please upload a log file first.']);
         }
@@ -324,7 +344,7 @@ class MPFMTestController extends Controller
 
         // Validate operator access
         if ($user->hasRole('mpfm_operator')) {
-            if (!$this->testService->validateOperatorAccess(
+            if (! $this->testService->validateOperatorAccess(
                 $user,
                 $request->oil_field_id,
                 $request->tower_id,
@@ -340,7 +360,7 @@ class MPFMTestController extends Controller
             // Move log file to permanent storage
             $permanentPath = $this->logProcessingService->moveToPermanentStorage($request->temp_file_path);
 
-            if (!$permanentPath) {
+            if (! $permanentPath) {
                 return redirect()->back()
                     ->withErrors(['error' => 'Failed to save log file.'])
                     ->withInput();
@@ -368,12 +388,12 @@ class MPFMTestController extends Controller
 
         } catch (\Exception $e) {
             // Clean up file if it was moved
-            if (isset($permanentPath) && Storage::disk('public')->exists($permanentPath)) {
-                Storage::disk('public')->delete($permanentPath);
+            if (isset($permanentPath) && Storage::disk('test_logs')->exists($permanentPath)) {
+                Storage::disk('test_logs')->delete($permanentPath);
             }
 
             return redirect()->back()
-                ->withErrors(['error' => 'Failed to create MPFM test: ' . $e->getMessage()])
+                ->withErrors(['error' => 'Failed to create MPFM test: '.$e->getMessage()])
                 ->withInput();
         }
     }
@@ -387,7 +407,7 @@ class MPFMTestController extends Controller
 
         // Validate operator access
         if ($user->hasRole('mpfm_operator')) {
-            if (!$this->testService->validateOperatorAccess(
+            if (! $this->testService->validateOperatorAccess(
                 $user,
                 $request->oil_field_id,
                 $request->tower_id,
@@ -419,7 +439,7 @@ class MPFMTestController extends Controller
             'tower',
             'oilString',
             'mpfmOperationalPlan',
-            'wellTest'
+            'wellTest',
         ]);
 
         // Get well test data if available
@@ -438,16 +458,16 @@ class MPFMTestController extends Controller
             $columns = $wellTest->test_data['columns'] ?? [];
 
             // Use calculated metrics from well test
-            if (!empty($wellTest->calculated_metrics)) {
+            if (! empty($wellTest->calculated_metrics)) {
                 $metrics = $wellTest->calculated_metrics;
             } else {
                 // Fallback: calculate metrics if not stored
-                $metricsService = app(\App\Services\MetricsService::class);
+                $metricsService = app(MetricsService::class);
                 $metrics = $metricsService->calculateMetrics($rows, $columns);
             }
 
             // Prepare chart data
-            $chartService = app(\App\Services\ChartService::class);
+            $chartService = app(ChartService::class);
             $flowRatesChartData = $chartService->prepareFlowRatesChartData($rows, $columns);
             $gorChartData = $chartService->prepareGorChartData($rows, $columns);
             $pressureTempChartData = $chartService->preparePressureTempChartData($rows, $columns);
@@ -475,7 +495,7 @@ class MPFMTestController extends Controller
             $kpis['temperature'] = $mpfmTest->temperature_avg;
         }
 
-        $relatedTv = \App\Models\TestVesselTest::with('testVessel')
+        $relatedTv = TestVesselTest::with('testVessel')
             ->where('oil_string_id', $mpfmTest->oil_string_id)
             ->latest('test_date')->limit(5)->get();
 
@@ -499,6 +519,7 @@ class MPFMTestController extends Controller
      */
     public function edit(MPFMTest $mpfmTest)
     {
+        abort_unless(in_array($mpfmTest->status, ['draft', 'rejected'], true), 409, 'Submitted and approved measurements are locked. Use the review workflow.');
         $user = auth()->user();
         $oilFields = OilField::active()->get();
         $towers = Tower::where('oil_field_id', $mpfmTest->oil_field_id)->active()->get();
@@ -527,7 +548,7 @@ class MPFMTestController extends Controller
                 $request->tower_id != $mpfmTest->tower_id ||
                 $request->oil_string_id != $mpfmTest->oil_string_id) {
 
-                if (!$this->testService->validateOperatorAccess(
+                if (! $this->testService->validateOperatorAccess(
                     $user,
                     $request->oil_field_id,
                     $request->tower_id,
@@ -563,6 +584,7 @@ class MPFMTestController extends Controller
     public function getTowers(Request $request, $oilFieldId)
     {
         $towers = Tower::where('oil_field_id', $oilFieldId)->active()->get();
+
         return response()->json($towers);
     }
 
@@ -572,6 +594,7 @@ class MPFMTestController extends Controller
     public function getOilStrings(Request $request, $towerId)
     {
         $oilStrings = OilString::where('tower_id', $towerId)->active()->get();
+
         return response()->json($oilStrings);
     }
 
@@ -580,14 +603,15 @@ class MPFMTestController extends Controller
      */
     public function showWithHistory(MPFMTest $mpfmTest)
     {
+        $this->authorize('viewAll', MPFMTest::class);
         $mpfmTest->load([
             'planTask.oilString',
             'latestValidation',
-            'latestComparison'
+            'latestComparison',
         ]);
 
         // Auto-validate if no validation exists
-        if (!$mpfmTest->latestValidation && $mpfmTest->raw_log_data) {
+        if (! $mpfmTest->latestValidation && $mpfmTest->raw_log_data) {
             try {
                 $validationService = app(MPFMValidationService::class);
                 $validationService->validateTest($mpfmTest);
@@ -608,7 +632,7 @@ class MPFMTestController extends Controller
      */
     private function prepareTrendingCharts(MPFMTest $mpfmTest): array
     {
-        if (!$mpfmTest->oil_string_id) {
+        if (! $mpfmTest->oil_string_id) {
             return [];
         }
 
@@ -623,7 +647,7 @@ class MPFMTestController extends Controller
         }
 
         // Prepare chart data
-        $testDates = $relatedTests->map(fn($test) => $test->test_date->format('M d, Y'))->toArray();
+        $testDates = $relatedTests->map(fn ($test) => $test->test_date->format('M d, Y'))->toArray();
 
         return [
             'production_rates' => [
@@ -643,7 +667,7 @@ class MPFMTestController extends Controller
                         'backgroundColor' => 'rgba(231, 76, 60, 0.1)',
                         'tension' => 0.4,
                     ],
-                ]
+                ],
             ],
             'gor_trend' => [
                 'labels' => $testDates,
@@ -654,8 +678,8 @@ class MPFMTestController extends Controller
                         'borderColor' => '#f39c12',
                         'backgroundColor' => 'rgba(243, 156, 18, 0.1)',
                         'tension' => 0.4,
-                    ]
-                ]
+                    ],
+                ],
             ],
             'bsw_trend' => [
                 'labels' => $testDates,
@@ -666,8 +690,8 @@ class MPFMTestController extends Controller
                         'borderColor' => '#e67e22',
                         'backgroundColor' => 'rgba(230, 126, 34, 0.1)',
                         'tension' => 0.4,
-                    ]
-                ]
+                    ],
+                ],
             ],
             'wlr_trend' => [
                 'labels' => $testDates,
@@ -678,9 +702,9 @@ class MPFMTestController extends Controller
                         'borderColor' => '#3498db',
                         'backgroundColor' => 'rgba(52, 152, 219, 0.1)',
                         'tension' => 0.4,
-                    ]
-                ]
-            ]
+                    ],
+                ],
+            ],
         ];
     }
 
@@ -689,6 +713,7 @@ class MPFMTestController extends Controller
      */
     public function stringAnalysis($oilStringId)
     {
+        $this->authorize('viewAll', MPFMTest::class);
         $oilString = OilString::with('tower', 'tower.oilField')->findOrFail($oilStringId);
 
         // Get MPFM Tests
@@ -698,16 +723,16 @@ class MPFMTestController extends Controller
             ->get();
 
         // Get TV Tests
-        $tvTests = \App\Models\TestVesselTest::where('oil_string_id', $oilStringId)
+        $tvTests = TestVesselTest::where('oil_string_id', $oilStringId)
             ->with(['testVessel', 'oilField', 'tower', 'user'])
             ->orderBy('test_date', 'desc')
             ->get();
 
         // Merge and sort by date
         $allTests = collect()
-            ->merge($mpfmTests->map(fn($t) => ['type' => 'mpfm', 'test' => $t]))
-            ->merge($tvTests->map(fn($t) => ['type' => 'tv', 'test' => $t]))
-            ->sortByDesc(fn($item) => $item['test']->test_date);
+            ->merge($mpfmTests->map(fn ($t) => ['type' => 'mpfm', 'test' => $t]))
+            ->merge($tvTests->map(fn ($t) => ['type' => 'tv', 'test' => $t]))
+            ->sortByDesc(fn ($item) => $item['test']->test_date);
 
         $comparisonService = app(MPFMHistoricalComparisonService::class);
         $trendingData = $comparisonService->getStringTrendingAnalysis($oilStringId);
@@ -717,14 +742,14 @@ class MPFMTestController extends Controller
         $wireline = $planTasks = $tasks = $analysis = $integrity = null;
         if ($wlAccess || $intAccess) {
             // Wire Line users see everything on the well: wire line history plus work from every department
-            $wireline = app(\App\Services\Wireline\WellWirelineSummary::class)->build($oilString);
-            $planTasks = \App\Models\PlanTask::where('oil_string_id', $oilStringId)
+            $wireline = app(WellWirelineSummary::class)->build($oilString);
+            $planTasks = PlanTask::where('oil_string_id', $oilStringId)
                 ->with(['department', 'assignedOperator'])->orderByDesc('scheduled_date')->get();
-            $tasks = \App\Domains\Task\Models\Task::where('oil_string_id', $oilStringId)
+            $tasks = Task::where('oil_string_id', $oilStringId)
                 ->with(['department', 'assignedTo'])->orderByDesc('created_at')->get();
             // Integrity feeds the analysis: health score, production state, PI caveats and recommendations
-            $integrity = $intAccess ? app(\App\Services\Integrity\WellIntegrityAssessor::class)->assess($oilString) : null;
-            $analysis = app(\App\Services\WellAnalysisService::class)->analyze($oilString, $mpfmTests, $tvTests, $wireline, $planTasks, $tasks, $integrity);
+            $integrity = $intAccess ? app(WellIntegrityAssessor::class)->assess($oilString) : null;
+            $analysis = app(WellAnalysisService::class)->analyze($oilString, $mpfmTests, $tvTests, $wireline, $planTasks, $tasks, $integrity);
         }
 
         return view('mpfm_tests.string_analysis', compact('oilString', 'allTests', 'mpfmTests', 'tvTests', 'trendingData', 'wlAccess', 'intAccess', 'wireline', 'planTasks', 'tasks', 'analysis', 'integrity'));
@@ -735,6 +760,7 @@ class MPFMTestController extends Controller
      */
     public function trendingDashboard(Request $request)
     {
+        $this->authorize('viewAll', MPFMTest::class);
         $strings = OilString::with('tower.oilField')->get();
 
         $comparisonService = app(MPFMHistoricalComparisonService::class);
@@ -764,6 +790,7 @@ class MPFMTestController extends Controller
      */
     public function revalidate(MPFMTest $mpfmTest)
     {
+        $this->authorize('update', $mpfmTest);
         $validationService = app(MPFMValidationService::class);
         $validationService->validateTest($mpfmTest, true);
 
@@ -775,13 +802,14 @@ class MPFMTestController extends Controller
      */
     public function downloadLog(MPFMTest $mpfmTest)
     {
-        if (!$mpfmTest->log_file_path) {
+        $this->authorize('view', $mpfmTest);
+        if (! $mpfmTest->log_file_path) {
             return redirect()->back()->with('error', 'No log file associated with this test');
         }
 
-        $filePath = storage_path('app/public/' . $mpfmTest->log_file_path);
+        $filePath = app(PrivateTestLogs::class)->path($mpfmTest->log_file_path);
 
-        if (!file_exists($filePath)) {
+        if (! file_exists($filePath)) {
             return redirect()->back()->with('error', 'Log file not found');
         }
 
@@ -795,50 +823,10 @@ class MPFMTestController extends Controller
      */
     public function approveByDepartment(Request $request, MPFMTest $mpfmTest)
     {
-        // Check authorization
-        if (!auth()->user()->hasRole(['department_supervisor', 'hq_supervisor'])) {
-            return redirect()->back()->with('error', 'Unauthorized action');
-        }
+        $data = $request->validate(['approval_notes' => 'nullable|string|max:1000']);
+        app(MPFMReview::class)->decide($request->user(), $mpfmTest, 'approved_by_department', $data['approval_notes'] ?? null);
 
-        $validated = $request->validate([
-            'approval_notes' => 'nullable|string|max:1000',
-        ]);
-
-        try {
-            $mpfmTest->update([
-                'status' => 'approved_by_department',
-                'supervisor_remarks' => $validated['approval_notes'] ?? null,
-                'department_supervisor_id' => auth()->id(),
-                'approved_by_department_at' => now(),
-            ]);
-
-            // Log state transition
-            \App\Models\Activity::create([
-                'subject_type' => MPFMTest::class,
-                'subject_id' => $mpfmTest->id,
-                'description' => 'Test approved by Department Supervisor',
-                'causer_id' => auth()->id(),
-                'properties' => [
-                    'from_status' => 'submitted',
-                    'to_status' => 'approved_by_department',
-                    'notes' => $validated['approval_notes'] ?? null,
-                ],
-            ]);
-
-            // Send notification to Surveillance Supervisor
-            $surveillanceSupervisors = \App\Models\User::role('surveillance_supervisor')
-                ->where('department_id', $mpfmTest->department_id)
-                ->get();
-
-            foreach ($surveillanceSupervisors as $supervisor) {
-                $supervisor->notify(new \App\Notifications\TestAwaitingSurveillanceApprovalNotification($mpfmTest));
-            }
-
-            return redirect()->back()->with('success', 'Test approved by Department. Forwarded to Surveillance Supervisor for review.');
-
-        } catch (\Exception $e) {
-            return redirect()->back()->with('error', 'Error approving test: ' . $e->getMessage());
-        }
+        return back()->with('success', 'Department review recorded.');
     }
 
     /**
@@ -849,61 +837,10 @@ class MPFMTestController extends Controller
      */
     public function approveBySurveillance(Request $request, MPFMTest $mpfmTest)
     {
-        // Check authorization
-        if (!auth()->user()->hasRole(['surveillance_supervisor', 'hq_supervisor'])) {
-            return redirect()->back()->with('error', 'Unauthorized action');
-        }
+        $data = $request->validate(['approval_notes' => 'nullable|string|max:1000']);
+        app(MPFMReview::class)->decide($request->user(), $mpfmTest, 'approved_by_surveillance', $data['approval_notes'] ?? null);
 
-        $validated = $request->validate([
-            'approval_notes' => 'nullable|string|max:1000',
-        ]);
-
-        try {
-            $oldStatus = $mpfmTest->status;
-
-            $mpfmTest->update([
-                'status' => 'approved_by_surveillance',
-                'surveillance_supervisor_id' => auth()->id(),
-                'approved_by_surveillance_at' => now(),
-                'supervisor_remarks' => $validated['approval_notes'] ?? $mpfmTest->supervisor_remarks,
-            ]);
-
-            // Log state transition
-            \App\Models\Activity::create([
-                'subject_type' => MPFMTest::class,
-                'subject_id' => $mpfmTest->id,
-                'description' => 'Test approved by Surveillance Supervisor (skipped Department level)',
-                'causer_id' => auth()->id(),
-                'properties' => [
-                    'from_status' => $oldStatus,
-                    'to_status' => 'approved_by_surveillance',
-                    'notes' => $validated['approval_notes'] ?? null,
-                ],
-            ]);
-
-            // Notify Department Supervisor about the approval
-            $departmentSupervisor = \App\Models\User::find($mpfmTest->department_supervisor_id ?? null);
-            if ($departmentSupervisor) {
-                $departmentSupervisor->notify(new \App\Notifications\TestApprovedBySurveillanceNotification($mpfmTest));
-            }
-
-            // Forward to Job Officer
-            $jobOfficers = \App\Models\User::role('job_officer')
-                ->where('department_id', $mpfmTest->department_id)
-                ->get();
-
-            foreach ($jobOfficers as $officer) {
-                $officer->notify(new \App\Notifications\TestReadyForJobOfficerReviewNotification($mpfmTest));
-            }
-
-            // Notify Operator
-            $mpfmTest->user->notify(new \App\Notifications\TestApprovedNotification($mpfmTest));
-
-            return redirect()->back()->with('success', 'Test approved by Surveillance. Automatically forwarded to Job Officer.');
-
-        } catch (\Exception $e) {
-            return redirect()->back()->with('error', 'Error approving test: ' . $e->getMessage());
-        }
+        return back()->with('success', 'Surveillance review recorded.');
     }
 
     /**
@@ -913,48 +850,10 @@ class MPFMTestController extends Controller
      */
     public function rejectTest(Request $request, MPFMTest $mpfmTest)
     {
-        // Check authorization
-        if (!auth()->user()->hasRole(['department_supervisor', 'surveillance_supervisor', 'hq_supervisor'])) {
-            return redirect()->back()->with('error', 'Unauthorized action');
-        }
+        $data = $request->validate(['rejection_reason' => 'required|string|max:1000', 'rejection_details' => 'nullable|string|max:2000']);
+        app(MPFMReview::class)->decide($request->user(), $mpfmTest, 'rejected', $data['rejection_reason'].' '.($data['rejection_details'] ?? ''));
 
-        $validated = $request->validate([
-            'rejection_reason' => 'required|string|in:invalid_data,equipment_failure,test_interrupted,calibration_issue,environmental_conditions,data_quality,other',
-            'rejection_details' => 'required|string|max:2000',
-        ]);
-
-        try {
-            $rejectedByRole = auth()->user()->roles->first()->name ?? 'supervisor';
-
-            $mpfmTest->update([
-                'status' => 'rejected',
-                'rejected_reason' => $validated['rejection_reason'],
-                'rejected_details' => $validated['rejection_details'],
-                'rejected_by_user_id' => auth()->id(),
-                'rejected_by_role' => $rejectedByRole,
-                'rejected_at' => now(),
-            ]);
-
-            // Log state transition
-            \App\Models\Activity::create([
-                'subject_type' => MPFMTest::class,
-                'subject_id' => $mpfmTest->id,
-                'description' => 'Test rejected by ' . ucfirst(str_replace('_', ' ', $rejectedByRole)),
-                'causer_id' => auth()->id(),
-                'properties' => [
-                    'rejection_reason' => $validated['rejection_reason'],
-                    'rejection_details' => $validated['rejection_details'],
-                ],
-            ]);
-
-            // Notify Operator to re-upload
-            $mpfmTest->user->notify(new \App\Notifications\TestRejectedNotification($mpfmTest, $validated['rejection_reason'], $validated['rejection_details']));
-
-            return redirect()->back()->with('success', 'Test rejected. Operator has been notified to re-upload.');
-
-        } catch (\Exception $e) {
-            return redirect()->back()->with('error', 'Error rejecting test: ' . $e->getMessage());
-        }
+        return back()->with('success', 'Report returned for revision.');
     }
 
     /**
@@ -964,74 +863,21 @@ class MPFMTestController extends Controller
      */
     public function requestRetest(Request $request, MPFMTest $mpfmTest)
     {
-        // Check authorization
-        if (!auth()->user()->hasRole(['department_supervisor', 'surveillance_supervisor', 'hq_supervisor'])) {
-            return redirect()->back()->with('error', 'Unauthorized action');
-        }
+        $this->authorize('view', $mpfmTest);
+        abort_unless($request->user()->isStrictAdmin() || $request->user()->supervises('MPFM') || $request->user()->hasRole(['surveillance_supervisor', 'hq_supervisor']), 403);
+        $validated = $request->validate(['retest_reason' => 'required|in:data_inconsistency,incomplete_test,equipment_suspect,validation_failed,trend_unusual,anomaly_detected,other', 'retest_details' => 'required|string|max:2000', 'expected_retest_date' => 'required|date|after:today', 'retest_priority' => 'required|in:high,normal,low']);
+        DB::transaction(function () use ($request, $mpfmTest, $validated) {
+            $test = MPFMTest::whereKey($mpfmTest->id)->lockForUpdate()->firstOrFail();
+            abort_if(in_array($test->status, ['draft', 'retest_requested']), 409, 'Submit the report or finish the outstanding re-test first.');
+            app(ReportHistory::class)->capture($test, $request->user(), 'before_retest', $validated['retest_details']);
+            $department = Department::where('code', 'MPFM')->firstOrFail();
+            $task = Task::create(['title' => 'Re-test MPFM #'.$test->id, 'description' => $validated['retest_details'], 'monthly_plan_id' => null, 'department_id' => $department->id, 'task_type' => 'mpfm', 'state' => TaskState::DRAFT, 'priority' => $validated['retest_priority'], 'oil_string_id' => $test->oil_string_id, 'tower_id' => $test->tower_id, 'created_by_user_id' => $request->user()->id, 'expected_completion_at' => \Illuminate\Support\Carbon::parse($validated['expected_retest_date']), 'type_specific_data' => ['original_test_id' => $test->id, 'retest_reason' => $validated['retest_reason'], 'suggested_operator_id' => $test->user_id]]);
+            $test->update(['status' => 'retest_requested', 'retest_reason' => $validated['retest_reason'], 'retest_details' => $validated['retest_details'], 'retest_requested_by_user_id' => $request->user()->id, 'retest_requested_at' => now()]);
+            app(ReportHistory::class)->capture($test, $request->user(), 'retest_requested', $validated['retest_details']);
+            app(OperationsAccess::class)->audit($request->user(), 'mpfm.retest_requested', 'mpfm_test', $test->id, ['task_id' => $task->id, 'reason' => $validated['retest_reason']]);
+        }, 3);
 
-        $validated = $request->validate([
-            'retest_reason' => 'required|string|in:data_inconsistency,incomplete_test,equipment_suspect,validation_failed,trend_unusual,anomaly_detected,other',
-            'retest_details' => 'required|string|max:2000',
-            'expected_retest_date' => 'required|date|after:today',
-            'retest_priority' => 'required|string|in:high,normal,low',
-        ]);
-
-        try {
-            // Mark original test as pending re-test
-            $mpfmTest->update([
-                'status' => 'retest_requested',
-                'retest_reason' => $validated['retest_reason'],
-                'retest_details' => $validated['retest_details'],
-                'retest_requested_by_user_id' => auth()->id(),
-                'retest_requested_at' => now(),
-            ]);
-
-            // Create a new task for the operator to perform re-test
-            $newTask = \App\Domains\Task\Models\Task::create([
-                'title' => 'Re-test MPFM - ' . $mpfmTest->oilString->name . ' (Test #' . $mpfmTest->id . ')',
-                'description' => $validated['retest_details'],
-                'department_id' => $mpfmTest->department_id,
-                'task_type' => 'mpfm',
-                'state' => \App\Enums\TaskState::DRAFT,
-                'priority' => $this->mapPriorityLevel($validated['retest_priority']),
-                'oil_string_id' => $mpfmTest->oil_string_id,
-                'tower_id' => $mpfmTest->tower_id,
-                'assigned_to_user_id' => $mpfmTest->user_id, // Assign back to same operator
-                'created_by_user_id' => auth()->id(),
-                'expected_completion_at' => \Carbon\Carbon::parse($validated['expected_retest_date']),
-                'type_specific_data' => [
-                    'original_test_id' => $mpfmTest->id,
-                    'retest_reason' => $validated['retest_reason'],
-                    'retest_instructions' => $validated['retest_details'],
-                ],
-            ]);
-
-            // Log state transition
-            \App\Models\Activity::create([
-                'subject_type' => MPFMTest::class,
-                'subject_id' => $mpfmTest->id,
-                'description' => 'Re-test requested by ' . auth()->user()->name,
-                'causer_id' => auth()->id(),
-                'properties' => [
-                    'new_task_id' => $newTask->id,
-                    'retest_reason' => $validated['retest_reason'],
-                    'expected_retest_date' => $validated['expected_retest_date'],
-                ],
-            ]);
-
-            // Notify Operator about the new task
-            $mpfmTest->user->notify(new \App\Notifications\ReteststRequestedNotification($mpfmTest, $newTask, $validated['retest_details']));
-
-            // Notify Department Supervisor
-            if ($mpfmTest->department->supervisor) {
-                $mpfmTest->department->supervisor->notify(new \App\Notifications\RetestTaskCreatedNotification($newTask, $mpfmTest));
-            }
-
-            return redirect()->back()->with('success', 'Re-test task created and operator notified.');
-
-        } catch (\Exception $e) {
-            return redirect()->back()->with('error', 'Error creating re-test task: ' . $e->getMessage());
-        }
+        return back()->with('success', 'Re-test draft created for supervisor review and operator assignment.');
     }
 
     /**
@@ -1039,7 +885,7 @@ class MPFMTestController extends Controller
      */
     private function mapPriorityLevel($level)
     {
-        return match($level) {
+        return match ($level) {
             'high' => 'critical',
             'normal' => 'normal',
             'low' => 'low',
@@ -1047,4 +893,3 @@ class MPFMTestController extends Controller
         };
     }
 }
-
