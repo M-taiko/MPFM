@@ -27,15 +27,15 @@ class MPFMOperationalPlanDataTableService
 
         // Apply filters
         if ($request->has('oil_field_id') && $request->oil_field_id) {
-            $query->where('oil_field_id', $request->oil_field_id);
+            $query->whereIn('oil_field_id', \App\Support\MultiFilters::values($request->oil_field_id));
         }
 
         if ($request->has('tower_id') && $request->tower_id) {
-            $query->where('tower_id', $request->tower_id);
+            $query->whereIn('tower_id', \App\Support\MultiFilters::values($request->tower_id));
         }
 
         if ($request->has('status') && $request->status) {
-            $query->where('status', $request->status);
+            $query->whereIn('status', \App\Support\MultiFilters::values($request->status));
         }
 
         if ($request->has('plan_date') && $request->plan_date) {

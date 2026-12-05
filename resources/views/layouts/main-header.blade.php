@@ -3,9 +3,8 @@
     $ofsUser = auth()->user();
     $ofsName = trim($ofsUser->name ?? 'User');
     $ofsInit = collect(preg_split('/\s+/', $ofsName))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
-    $ofsRole = str_replace('_', ' ', $ofsUser->roles->pluck('name')->first() ?? 'User');
-    $unreadNotifications = $ofsUser->unreadNotifications;
-    $unreadCount = $unreadNotifications->count();
+    $ofsRole = $ofsUser->positionLabel();
+    extract(app(\App\Services\WorkspaceFeed::class)->notifications($ofsUser));
     $pageTitle = trim(\Illuminate\Support\Str::before(trim(strip_tags($__env->yieldContent('title'))), ' - ')) ?: 'Oil Field Management System';
     $section = request()->is('users*', 'roles*', 'permissions*') ? 'Administration' : (request()->is('mpfm-tests*', 'upload', 'well-tests*') ? 'MPFM'
         : (request()->is('oil-fields*', 'towers*', 'oil-strings*') ? 'Oil Fields'
@@ -36,7 +35,7 @@
         $jump[] = ['Compare vs MPFM', 'fe-repeat', route('tv_tests.compare'), 'Well Testing'];
     }
     $jump[] = ['Operations centre', 'fe-calendar', route('operations.centre'), 'Workspace'];
-    if ($ofsUser->isStrictAdmin() || $ofsUser->appointments()->where('job','supervisor')->exists()) $jump[] = ['Teams & Jobs', 'fe-users', route('teams.index'), 'Workspace'];
+    if (app(\App\Services\CoordinationAccess::class)->enter($ofsUser)) $jump[] = ['Coordination & Teams', 'fe-users', route('coordination.index'), 'Workspace'];
     if ($ofsUser->canAccessIntegrity()) $jump[] = ['Well Integrity', 'fe-shield', route('integrity.dashboard'), 'Well Integrity'];
     $jump[] = ['Oil Fields', 'fe-map-pin', route('oil_fields.index'), 'Field Setup'];
     if ($ofsUser->can('create', \App\Models\OilField::class)) $jump[] = ['Add Oil Field', 'fe-plus-circle', route('oil_fields.create'), 'Field Setup'];
@@ -78,50 +77,13 @@
                 <div class="ofs-clock" aria-label="Local time"><b id="ofsTime">--:--</b><small id="ofsDate">&nbsp;</small></div>
 
                 {{-- notifications --}}
-                <div class="dropdown nav-item main-header-notification">
+                <div class="dropdown nav-item main-header-notification" id="workspace-notifications" data-user-id="{{ $ofsUser->id }}" data-feed-url="{{ route('workspace.updates') }}" data-version="{{ $notificationVersion }}">
                     <a class="new nav-link" href="#" role="button" data-bs-toggle="dropdown" aria-label="Notifications">
                         <svg xmlns="http://www.w3.org/2000/svg" class="header-icon-svgs" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-                        @if($unreadCount > 0)<span class="badge text-bg-danger badge-counter">{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span>@endif
+                        <span data-unread-count class="badge text-bg-danger badge-counter" @if(!$unreadCount) hidden @endif>{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span>
                     </a>
                     <div class="dropdown-menu dropdown-menu-end notification-dropdown">
-                        <div class="notification-dropdown-header">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div>
-                                    <h6 class="notification-dropdown-title">Notifications</h6>
-                                    <small class="notification-dropdown-subtitle">You have {{ $unreadCount }} unread notification{{ $unreadCount != 1 ? 's' : '' }}</small>
-                                </div>
-                                @if($unreadCount > 0)<span class="notification-badge-new">{{ $unreadCount }} new</span>@endif
-                            </div>
-                        </div>
-                        <div class="notification-dropdown-list">
-                            @forelse($unreadNotifications as $notification)
-                                @php
-                                    $nd = $notification->data;
-                                    $ndType = $nd['type'] ?? 'info';
-                                    $ndTitle = $nd['title'] ?? ($ndType === 'test_uploaded' ? 'Test Uploaded' : 'Notification');
-                                    $ndMessage = $nd['message'] ?? 'New notification';
-                                    $ndUrl = $nd['url'] ?? null;
-                                    $ndIcon = ['success' => 'fe-check-circle', 'warning' => 'fe-alert-triangle', 'danger' => 'fe-x-circle', 'info' => 'fe-bell', 'test_uploaded' => 'fe-upload'][$ndType] ?? 'fe-bell';
-                                    $ndColor = ['success' => '#10b981', 'warning' => '#f59e0b', 'danger' => '#ef4444', 'info' => '#3b82f6', 'test_uploaded' => '#06b6d4'][$ndType] ?? '#3b82f6';
-                                @endphp
-                                <a class="notification-item" href="{{ $ndUrl ?? route('notifications.index') }}" onclick="markNotificationAsRead('{{ $notification->id }}'); return true;">
-                                    <div class="notification-item-icon" style="background:linear-gradient(135deg,{{ $ndColor }},{{ $ndColor }}99)"><i class="fe {{ $ndIcon }}"></i></div>
-                                    <div class="notification-item-content">
-                                        <h6 class="notification-item-title">{{ $ndTitle }}</h6>
-                                        <p class="notification-item-message">{{ \Illuminate\Support\Str::limit($ndMessage, 80) }}</p>
-                                        <small class="notification-item-time"><i class="fe fe-clock" style="font-size:.7rem"></i> {{ $notification->created_at->diffForHumans() }}</small>
-                                    </div>
-                                    @if(! $notification->read_at)<div class="notification-item-unread"></div>@endif
-                                </a>
-                            @empty
-                                <div class="notification-empty">
-                                    <svg viewBox="0 0 96 80" aria-hidden="true"><path d="M48,10 C34,10 26,22 26,36 C26,52 20,56 16,62 H80 C76,56 70,52 70,36 C70,22 62,10 48,10 Z" fill="none" stroke="#64748b" stroke-width="3" stroke-linejoin="round" stroke-dasharray="5 5"/><path d="M40,68 Q48,76 56,68" fill="none" stroke="#64748b" stroke-width="3" stroke-linecap="round"/><path d="M60,28 l5,5 l10,-10" fill="none" stroke="#34d399" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                                    <p class="notification-empty-text">You're all caught up</p>
-                                    <small>No new notifications</small>
-                                </div>
-                            @endforelse
-                        </div>
-                        <div class="notification-dropdown-footer"><a href="{{ route('notifications.index') }}"><i class="fe fe-eye"></i> View all notifications</a></div>
+                        @include('notifications.dropdown')
                     </div>
                 </div>
 
@@ -159,14 +121,11 @@
 
 <script>
 function markNotificationAsRead(notificationId) {
-    var csrf = document.querySelector('meta[name="csrf-token"]'); csrf = csrf ? csrf.getAttribute('content') : '';
-    fetch('/notifications/' + notificationId + '/mark-as-read', { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf, 'Content-Type': 'application/json', 'Accept': 'application/json' } })
-        .then(function (r) { return r.json(); })
-        .then(function () {
-            var badge = document.querySelector('.badge-counter');
-            if (badge) { var n = Math.max(0, (parseInt(badge.textContent) || 0) - 1); if (n > 0) badge.textContent = n > 99 ? '99+' : n; else badge.style.display = 'none'; }
-        })
-        .catch(function (e) { console.error('Error marking notification as read:', e); });
+    var csrf = document.querySelector('meta[name="csrf-token"]');
+    fetch('/notifications/' + encodeURIComponent(notificationId) + '/mark-as-read', {method:'POST',credentials:'same-origin',keepalive:true,headers:{'X-CSRF-TOKEN':csrf?csrf.content:'','Accept':'application/json'}})
+        .then(function(r){if(!r.ok)throw new Error('Notification update failed');return r.json();})
+        .then(function(){document.dispatchEvent(new CustomEvent('workspace:refresh'));})
+        .catch(function(){ /* The next feed refresh will reconcile unread status. */ });
 }
 (function () {
     // clock

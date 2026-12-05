@@ -17,7 +17,7 @@
             <div class="ofs-av">{{ $ofsInit ?: 'U' }}<i></i></div>
             <div class="ofs-uinfo">
                 <h4>{{ $ofsName }}</h4>
-                <span>{{ str_replace('_', ' ', Auth::user()->roles->pluck('name')->first() ?? 'User') }}</span>
+                <span>{{ Auth::user()->positionLabel() }}</span>
             </div>
         </div>
 

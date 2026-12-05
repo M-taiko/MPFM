@@ -2,7 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\MPFMTest;
+use App\Models\OilField;
+use App\Models\Tower;
+use App\Models\User;
 use App\Services\ReportingService;
+use App\Support\MultiFilters;
 use Illuminate\Http\Request;
 
 class ReportController extends Controller
@@ -17,22 +22,35 @@ class ReportController extends Controller
 
     public function index(Request $request)
     {
-        $this->authorize('viewAny', \App\Models\MPFMTest::class);
-        $filters = $request->validate(['start_date'=>'nullable|date','end_date'=>'nullable|date'.($request->filled('start_date')?'|after_or_equal:start_date':''),'oil_field_id'=>'nullable|integer','tower_id'=>'nullable|integer','user_id'=>'nullable|integer','status'=>'nullable|in:draft,submitted,approved,rejected','date'=>'nullable|date','shift'=>'nullable|in:morning,afternoon,night']);
-        $query = \App\Models\MPFMTest::with(['user','oilField','tower','oilString']);
-        if (! $request->user()->can('viewAll', \App\Models\MPFMTest::class)) {
-            $query->where(fn($q)=>$q->where('user_id',$request->user()->id)->orWhereHas('mpfmOperationalPlan',fn($p)=>$p->where('assigned_user_id',$request->user()->id)));
+        $this->authorize('viewAny', MPFMTest::class);
+        $filters = $request->validate(['start_date' => 'nullable|date', 'end_date' => 'nullable|date'.($request->filled('start_date') ? '|after_or_equal:start_date' : ''), 'oil_field_id' => ['nullable', MultiFilters::rule()], 'tower_id' => 'nullable|integer', 'user_id' => 'nullable|integer', 'status' => ['nullable', MultiFilters::rule(['draft', 'submitted', 'approved', 'rejected'])], 'date' => 'nullable|date', 'shift' => 'nullable|in:morning,afternoon,night']);
+        $query = MPFMTest::with(['user', 'oilField', 'tower', 'oilString']);
+        if (! $request->user()->can('viewAll', MPFMTest::class)) {
+            $query->where(fn ($q) => $q->where('user_id', $request->user()->id)->orWhereHas('mpfmOperationalPlan', fn ($p) => $p->where('assigned_user_id', $request->user()->id)));
         }
-        foreach (['oil_field_id','tower_id','user_id','status','shift'] as $key) if (!empty($filters[$key])) $query->where($key,$filters[$key]);
-        if (!empty($filters['start_date'])) $query->whereDate('test_date','>=',$filters['start_date']);
-        if (!empty($filters['end_date'])) $query->whereDate('test_date','<=',$filters['end_date']);
-        if (!empty($filters['date'])) $query->whereDate('test_date',$filters['date']);
-        $summary=['Tests'=>(clone $query)->count(),'Approved'=>(clone $query)->where('status','approved')->count(),'Awaiting review'=>(clone $query)->where('status','submitted')->count()];
-        $tests=$query->orderByDesc('test_date')->orderByDesc('id')->paginate(25)->withQueryString();
-        $fields=\App\Models\OilField::orderBy('name')->get(['id','name']);
-        $title=ucwords(str_replace(['reports.','_'],['',' '],$request->route()->getName()));
-        if ($title==='Index') $title='MPFM reports';
-        return view('reports.workspace',compact('tests','summary','fields','title'));
+        foreach (['oil_field_id', 'tower_id', 'user_id', 'status', 'shift'] as $key) {
+            if (! empty($filters[$key])) {
+                $query->whereIn($key, MultiFilters::values($filters[$key]));
+            }
+        }
+        if (! empty($filters['start_date'])) {
+            $query->whereDate('test_date', '>=', $filters['start_date']);
+        }
+        if (! empty($filters['end_date'])) {
+            $query->whereDate('test_date', '<=', $filters['end_date']);
+        }
+        if (! empty($filters['date'])) {
+            $query->whereDate('test_date', $filters['date']);
+        }
+        $summary = ['Tests' => (clone $query)->count(), 'Approved' => (clone $query)->where('status', 'approved')->count(), 'Awaiting review' => (clone $query)->where('status', 'submitted')->count()];
+        $tests = $query->orderByDesc('test_date')->orderByDesc('id')->paginate(25)->withQueryString();
+        $fields = OilField::orderBy('name')->get(['id', 'name']);
+        $title = ucwords(str_replace(['reports.', '_'], ['', ' '], $request->route()->getName()));
+        if ($title === 'Index') {
+            $title = 'MPFM reports';
+        }
+
+        return view('reports.workspace', compact('tests', 'summary', 'fields', 'title'));
     }
 
     /**
@@ -40,8 +58,10 @@ class ReportController extends Controller
      */
     public function operatorPerformance(Request $request)
     {
-        if (! $request->ajax()) return $this->index($request);
-        $this->authorize('viewAll', \App\Models\MPFMTest::class);
+        if (! $request->ajax()) {
+            return $this->index($request);
+        }
+        $this->authorize('viewAll', MPFMTest::class);
         $startDate = $request->input('start_date');
         $endDate = $request->input('end_date');
         $userId = $request->input('user_id');
@@ -52,7 +72,8 @@ class ReportController extends Controller
             return response()->json($report);
         }
 
-        $users = \App\Models\User::role('mpfm_operator')->get();
+        $users = User::role('mpfm_operator')->get();
+
         return view('reports.operator_performance', compact('report', 'users'));
     }
 
@@ -61,7 +82,9 @@ class ReportController extends Controller
      */
     public function mpfmTestsCount(Request $request)
     {
-        if (! $request->ajax()) return $this->index($request);
+        if (! $request->ajax()) {
+            return $this->index($request);
+        }
         $startDate = $request->input('start_date');
         $endDate = $request->input('end_date');
         $groupBy = $request->input('group_by', 'date');
@@ -80,7 +103,9 @@ class ReportController extends Controller
      */
     public function towerEfficiency(Request $request)
     {
-        if (! $request->ajax()) return $this->index($request);
+        if (! $request->ajax()) {
+            return $this->index($request);
+        }
         $startDate = $request->input('start_date');
         $endDate = $request->input('end_date');
         $towerId = $request->input('tower_id');
@@ -91,7 +116,8 @@ class ReportController extends Controller
             return response()->json($report);
         }
 
-        $towers = \App\Models\Tower::active()->get();
+        $towers = Tower::active()->get();
+
         return view('reports.tower_efficiency', compact('report', 'towers'));
     }
 
@@ -100,7 +126,9 @@ class ReportController extends Controller
      */
     public function fieldProductionSummary(Request $request)
     {
-        if (! $request->ajax()) return $this->index($request);
+        if (! $request->ajax()) {
+            return $this->index($request);
+        }
         $startDate = $request->input('start_date');
         $endDate = $request->input('end_date');
         $oilFieldId = $request->input('oil_field_id');
@@ -111,7 +139,8 @@ class ReportController extends Controller
             return response()->json($report);
         }
 
-        $oilFields = \App\Models\OilField::active()->get();
+        $oilFields = OilField::active()->get();
+
         return view('reports.field_production_summary', compact('report', 'oilFields'));
     }
 
@@ -120,7 +149,9 @@ class ReportController extends Controller
      */
     public function dateShift(Request $request)
     {
-        if (! $request->ajax()) return $this->index($request);
+        if (! $request->ajax()) {
+            return $this->index($request);
+        }
         $date = $request->input('date', now()->format('Y-m-d'));
         $shift = $request->input('shift');
 
@@ -133,4 +164,3 @@ class ReportController extends Controller
         return view('reports.date_shift', compact('report'));
     }
 }
-

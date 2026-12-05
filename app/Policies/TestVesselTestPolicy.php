@@ -35,6 +35,13 @@ class TestVesselTestPolicy
     /**
      * Determine whether the user can update the test vessel test.
      */
+    public function review(User $user, TestVesselTest $tvTest): bool
+    {
+        return $tvTest->status === 'submitted' && (int) $tvTest->user_id !== (int) $user->id
+            && ($user->supervises('WELL_TESTING') || $user->hasRole(['admin', 'job_officer', 'surveillance_supervisor']))
+            && $this->view($user, $tvTest);
+    }
+
     public function update(User $user, TestVesselTest $tvTest): bool
     {
         if ($tvTest->requestWell?->supervisor_id && ! app(OperationsAccess::class)->execute($user, $tvTest->requestWell, 'prepare_report')) {

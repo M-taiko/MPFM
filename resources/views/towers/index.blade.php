@@ -20,13 +20,13 @@
 </div>
 <div>
 <label for="oil_field_id">Oil field</label>
-<select id="oil_field_id" name="oil_field_id">
-<option value="">All fields</option>@foreach($oilFields as $field)<option value="{{ $field->id }}" @selected(request('oil_field_id') == $field->id)>{{ $field->name }}</option>@endforeach</select>
+<select id="oil_field_id" name="oil_field_id[]" multiple data-multi-filter="1">
+<option value="" @selected(\App\Support\MultiFilters::selected(request('oil_field_id',null),""))>All fields</option>@foreach($oilFields as $field)<option value="{{ $field->id }}"  @selected(\App\Support\MultiFilters::selected(request('oil_field_id',null),$field->id))>{{ $field->name }}</option>@endforeach</select>
 </div>
 <div>
 <label for="status">Status</label>
-<select id="status" name="status">
-<option value="">All statuses</option>@foreach(['active','maintenance','inactive'] as $status)<option value="{{ $status }}" @selected(request('status') === $status)>{{ ucfirst($status) }}</option>@endforeach</select>
+<select id="status" name="status[]" multiple data-multi-filter="1">
+<option value="" @selected(\App\Support\MultiFilters::selected(request('status',null),""))>All statuses</option>@foreach(['active','maintenance','inactive'] as $status)<option value="{{ $status }}"  @selected(\App\Support\MultiFilters::selected(request('status',null),$status))>{{ ucfirst($status) }}</option>@endforeach</select>
 </div>
 <div class="asset-actions">
 <button class="abtn primary">Filter</button>

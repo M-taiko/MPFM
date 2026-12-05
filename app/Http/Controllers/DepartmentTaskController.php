@@ -10,6 +10,7 @@ use App\Models\PlanTask;
 use App\Models\User;
 use App\Services\DepartmentConfig;
 use App\Services\WorkAssignmentService;
+use App\Support\MultiFilters;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
@@ -288,7 +289,7 @@ class DepartmentTaskController extends Controller
             ->with(['createdBy', 'tower', 'oilString', 'assignedTo']);
 
         if ($request->filled('priority')) {
-            $newTasksQuery->where('priority', $request->priority);
+            $newTasksQuery->whereIn('priority', MultiFilters::values($request->priority));
         }
         if ($request->filled('search')) {
             $s = $request->search;
@@ -328,10 +329,10 @@ class DepartmentTaskController extends Controller
             ->with(['assignedOperator', 'towerModel', 'oilString']);
 
         if ($request->filled('status')) {
-            $legacyQuery->where('completion_status', $request->status);
+            $legacyQuery->whereIn('completion_status', MultiFilters::values($request->status));
         }
         if ($request->filled('priority')) {
-            $legacyQuery->where('priority', $request->priority);
+            $legacyQuery->whereIn('priority', MultiFilters::values($request->priority));
         }
         if ($request->filled('search')) {
             $s = $request->search;
@@ -357,6 +358,10 @@ class DepartmentTaskController extends Controller
 
         // Merge and paginate manually
         $allTasks = $newTasks->concat($legacyTasks)->sortByDesc('updated_at');
+        if ($request->filled('status')) {
+            $statuses = MultiFilters::values($request->status);
+            $allTasks = $allTasks->filter(fn ($task) => in_array($task->completion_status, $statuses, true));
+        }
 
         // Simple pagination
         $page = $request->get('page', 1);

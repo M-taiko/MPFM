@@ -23,6 +23,7 @@ class WellTestReview
                 $well = TVTestRequestWell::whereKey($well->id)->lockForUpdate()->firstOrFail();
             }
             $locked = TestVesselTest::whereKey($test->id)->lockForUpdate()->firstOrFail();
+            abort_unless($actor->can('view', $locked), 403);
             abort_if($locked->user_id === $actor->id, 403, 'An independent reviewer must review this report.');
             abort_unless($locked->status === 'submitted', 422, 'Only submitted reports can be reviewed.');
             $locked->update(['status' => $decision, 'reviewed_by_user_id' => $actor->id, 'reviewed_at' => now(), 'review_notes' => $notes]);

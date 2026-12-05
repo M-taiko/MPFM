@@ -9,6 +9,7 @@ use App\Models\WorkAssignment;
 use App\Services\CoordinationAccess;
 use App\Services\MyWork;
 use App\Services\WorkAssignmentService;
+use App\Support\MultiFilters;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +36,7 @@ class CoordinationController extends Controller
             foreach ($records as $i => $t) {
                 $slot = $start->copy()->addMinutes($i * $d['duration_minutes']);
                 try {
-                    $service->available($member->user_id, $t['source'], $t['id'], $slot, $slot->copy()->addMinutes($d['duration_minutes']));
+                    $service->available($member->user_id, $t['source'], $t['id'], $slot, $slot->copy()->addMinutes((int) $d['duration_minutes']), $records);
                 } catch (ValidationException $e) {
                     $available = false;
                 }
@@ -50,13 +51,13 @@ class CoordinationController extends Controller
     public function index(Request $r, CoordinationAccess $access, MyWork $work)
     {
         abort_unless($access->enter($r->user()), 403);
-        $filters = $r->validate(['tab' => 'nullable|in:tasks,teams,people,history', 'department' => 'nullable|string|max:60', 'status' => 'nullable|in:active,unassigned,today,overdue,closed,all', 'q' => 'nullable|string|max:100']);
+        $filters = $r->validate(['tab' => 'nullable|in:tasks,teams,people,history', 'department' => ['nullable', MultiFilters::rule(null, 60)], 'status' => ['nullable', MultiFilters::rule(['active', 'unassigned', 'today', 'overdue', 'closed', 'all'])], 'q' => 'nullable|string|max:100']);
         $tab = $filters['tab'] ?? 'tasks';
         $status = $filters['status'] ?? 'active';
         $actor = $r->user();
         $ids = $access->departmentIds($actor);
         $departments = Department::active()->whereIn('id', $ids)->orderBy('name')->get();
-        $selectedIds = $r->filled('department') ? $departments->where('code', $r->department)->pluck('id')->all() : $ids;
+        $selectedIds = $r->filled('department') ? $departments->whereIn('code', MultiFilters::values($r->department))->pluck('id')->all() : $ids;
         $base = $work->filtered($actor, $filters + ['scope' => 'coordination'])->whereIn('kind', ['task', 'legacy', 'well_test']);
         $stats = (clone $base)->selectRaw('COALESCE(SUM(CASE WHEN finished=0 THEN 1 ELSE 0 END),0) as open_count,COALESCE(SUM(CASE WHEN finished=0 AND due_at < ? THEN 1 ELSE 0 END),0) as overdue_count', [now(config('well_testing.timezone'))->toDateString()])->first();
         $teamQuery = OperationTeam::whereIn('department_id', $selectedIds)->whereNull('archived_at');
@@ -69,10 +70,19 @@ class CoordinationController extends Controller
             $base->leftJoin('work_assignments as wa', function ($j) {
                 $j->on('wa.source', 'work.kind')->on('wa.source_id', 'work.record_id')->whereNull('wa.ended_at');
             })->leftJoin('operation_teams as at', 'wa.team_id', '=', 'at.id');
-            if ($status === 'unassigned') {
-                $base->where('finished', 0)->whereNull('wa.id');
-            } else {
-                $work->status($base, $status);
+            $states = MultiFilters::values($status) ?: ['active'];
+            if (! in_array('all', $states, true)) {
+                $base->where(function ($group) use ($states, $work) {
+                    foreach ($states as $state) {
+                        $group->orWhere(function ($part) use ($state, $work) {
+                            if ($state === 'unassigned') {
+                                $part->where('finished', 0)->whereNull('wa.id');
+                            } else {
+                                $work->status($part, $state);
+                            }
+                        });
+                    }
+                });
             }
             $tasks = $base->select('work.*', 'wa.team_id', 'at.name as team_name')->orderBy('finished')->orderBy('due_at')->orderBy('kind')->orderBy('record_id')->paginate(20, ['*'], 'tasks_page')->withQueryString();
         }
@@ -99,7 +109,7 @@ class CoordinationController extends Controller
     public function assignment(Request $r, WorkAssignmentService $service, CoordinationAccess $access, ?string $source = null, ?int $id = null)
     {
         abort_unless($access->enter($r->user()), 403);
-        $items = $source ? [$source.':'.$id] : $r->validate(['items' => 'required|array|min:1|max:20', 'items.*' => 'required|distinct|regex:/^(task|legacy|well_test):[0-9]+$/'])['items'];
+        $items = $source ? [$source.':'.$id] : $r->validate(['items' => 'required|array|min:1|max:20', 'items.*' => ['required', 'distinct', 'regex:/^(task|legacy|well_test):[0-9]+$/']])['items'];
         $targets = collect($items)->map(function ($key) use ($service, $r) {
             [$source,$id] = explode(':', $key);
             $record = $service->record($source, (int) $id);
@@ -122,12 +132,16 @@ class CoordinationController extends Controller
         abort_unless($keys->unique()->count() === $keys->count(), 422, 'Select each task only once.');
         $start = Carbon::parse($d['starts_at'], config('well_testing.timezone', 'Asia/Dubai'))->utc();
         DB::transaction(function () use ($d, $start, $r, $service) {
+            foreach (collect($d['targets'])->sortBy(fn ($t) => $t['source'].':'.str_pad($t['id'], 20, '0', STR_PAD_LEFT)) as $target) {
+                $record = $service->record($target['source'], (int) $target['id'], true);
+                $service->authorize($r->user(), $record);
+            }
             foreach ($d['targets'] as $index => $target) {
                 $slot = $start->copy()->addMinutes($index * $d['duration_minutes']);
-                $service->assign($r->user(), $target['source'], (int) $target['id'], array_replace($d,['expected_version' => $target['version'], 'starts_at' => $slot->toIso8601String(), 'ends_at' => $slot->copy()->addMinutes($d['duration_minutes'])->toIso8601String(), 'request_key' => Uuid::uuid5(Uuid::NAMESPACE_URL,$d['request_key'].'/'.$target['source'].'/'.$target['id'])->toString()]));
+                $service->assign($r->user(), $target['source'], (int) $target['id'], array_replace($d, ['batch_targets' => $d['targets'], 'expected_version' => $target['version'], 'starts_at' => $slot->toIso8601String(), 'ends_at' => $slot->copy()->addMinutes((int) $d['duration_minutes'])->toIso8601String(), 'request_key' => Uuid::uuid5(Uuid::NAMESPACE_URL, $d['request_key'].'/'.$target['source'].'/'.$target['id'])->toString()]));
             }
         }, 3);
 
-        return redirect()->route('coordination.index')->with('success',count($d['targets']).' assignment(s) saved. My work is updated for the selected crew.');
+        return redirect()->route('coordination.index')->with('success', count($d['targets']).' assignment(s) saved. My work is updated for the selected crew.');
     }
 }

@@ -2,11 +2,12 @@
 
 namespace App\Services;
 
-use App\Models\PlanTask;
-use App\Models\User;
-use App\Models\TaskStateHistory;
 use App\Enums\TaskState;
 use App\Events\TaskStateChanged;
+use App\Models\PlanTask;
+use App\Models\TaskStateHistory;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -15,12 +16,6 @@ class TaskStateService
     /**
      * Transition a task to a new state with authorization and validation.
      *
-     * @param PlanTask $task
-     * @param TaskState $newState
-     * @param User $user
-     * @param string|null $notes
-     * @param array $metadata
-     * @return PlanTask
      * @throws \Exception
      */
     public function transition(
@@ -31,14 +26,14 @@ class TaskStateService
         array $metadata = []
     ): PlanTask {
         // Authorization check
-        if (!$this->canUserTransition($task, $newState, $user)) {
+        if (! $this->canUserTransition($task, $newState, $user)) {
             throw new \Exception(
                 "You are not authorized to transition this task to {$newState->label()}."
             );
         }
 
         // Validation check
-        if (!$task->canTransitionTo($newState)) {
+        if (! $task->canTransitionTo($newState)) {
             $currentLabel = $task->getCurrentState()->label();
             $newLabel = $newState->label();
             throw new \Exception(
@@ -64,7 +59,7 @@ class TaskStateService
             event(new TaskStateChanged($task, $oldState, $newState, $user));
 
             // Log the transition
-            Log::info("Task state transition", [
+            Log::info('Task state transition', [
                 'task_id' => $task->id,
                 'from_state' => $oldState->value,
                 'to_state' => $newState->value,
@@ -78,11 +73,6 @@ class TaskStateService
 
     /**
      * Check if user can transition task to new state.
-     *
-     * @param PlanTask $task
-     * @param TaskState $newState
-     * @param User $user
-     * @return bool
      */
     public function canUserTransition(PlanTask $task, TaskState $newState, User $user): bool
     {
@@ -91,44 +81,40 @@ class TaskStateService
             return true;
         }
 
-        return match($newState) {
+        if ($newState === TaskState::IN_PROGRESS && $task->isAssignedTo($user->id) && $task->department && $user->departmentCan($task->department->code, 'record')) {
+            return true;
+        }
+
+        return match ($newState) {
             // Job Officer submits tasks to surveillance
-            TaskState::SUBMITTED_TO_SURVEILLANCE =>
-                $user->hasRole('job_officer'),
+            TaskState::SUBMITTED_TO_SURVEILLANCE => $user->hasRole('job_officer'),
 
             // Surveillance Supervisor assigns to department (generic)
             // Also supports legacy ASSIGNED_TO_MPFM for backward compatibility
-            TaskState::ASSIGNED_TO_DEPARTMENT, TaskState::ASSIGNED_TO_MPFM =>
-                $user->hasRole('surveillance_supervisor'),
+            TaskState::ASSIGNED_TO_DEPARTMENT, TaskState::ASSIGNED_TO_MPFM => $user->hasRole('surveillance_supervisor'),
 
             // Surveillance can send back to draft for corrections
-            TaskState::DRAFT =>
-                $user->hasRole('surveillance_supervisor') &&
+            TaskState::DRAFT => $user->hasRole('surveillance_supervisor') &&
                 $task->isInState(TaskState::SUBMITTED_TO_SURVEILLANCE),
 
             // Operator starts assigned tasks (check department match)
-            TaskState::IN_PROGRESS =>
-                ($user->hasRole('mpfm_operator') || $user->hasRole('operator')) &&
+            TaskState::IN_PROGRESS => ($user->hasRole('mpfm_operator') || $user->hasRole('operator')) &&
                 $task->isAssignedTo($user->id) &&
                 ($task->department_id === null || $task->department_id === $user->department_id),
 
             // Department Manager reviews operator submissions
             // Also supports legacy MPFM_REVIEWED for backward compatibility
-            TaskState::DEPARTMENT_REVIEWED, TaskState::MPFM_REVIEWED =>
-                ($user->hasRole('department_manager') || $user->hasRole('mpfm_supervisor')) &&
+            TaskState::DEPARTMENT_REVIEWED, TaskState::MPFM_REVIEWED => ($user->hasRole('department_manager') || $user->hasRole('mpfm_supervisor')) &&
                 ($task->department_id === null || $task->department_id === $user->department_id),
 
             // Surveillance Supervisor pre-final review
-            TaskState::SURVEILLANCE_REVIEWED =>
-                $user->hasRole('surveillance_supervisor'),
+            TaskState::SURVEILLANCE_REVIEWED => $user->hasRole('surveillance_supervisor'),
 
             // Job Officer gives final approval
-            TaskState::JOB_OFFICER_APPROVED =>
-                $user->hasRole('job_officer'),
+            TaskState::JOB_OFFICER_APPROVED => $user->hasRole('job_officer'),
 
             // Job Officer marks as completed after approval
-            TaskState::COMPLETED =>
-                $user->hasRole('job_officer'),
+            TaskState::COMPLETED => $user->hasRole('job_officer'),
 
             default => false
         };
@@ -136,37 +122,32 @@ class TaskStateService
 
     /**
      * Update related fields when state changes.
-     *
-     * @param PlanTask $task
-     * @param TaskState $newState
-     * @param User $user
-     * @return void
      */
     protected function updateRelatedFields(PlanTask $task, TaskState $newState, User $user): void
     {
-        match($newState) {
+        match ($newState) {
             // When assigned to department (or legacy ASSIGNED_TO_MPFM), record surveillance supervisor
-            TaskState::ASSIGNED_TO_DEPARTMENT, TaskState::ASSIGNED_TO_MPFM => function() use ($task, $user) {
+            TaskState::ASSIGNED_TO_DEPARTMENT, TaskState::ASSIGNED_TO_MPFM => function () use ($task, $user) {
                 $task->surveillance_supervisor_id = $user->id;
                 $task->surveillance_assigned_at = now();
             },
 
             // When operator starts, update completion_status
-            TaskState::IN_PROGRESS => function() use ($task) {
+            TaskState::IN_PROGRESS => function () use ($task) {
                 $task->completion_status = 'in_progress';
             },
 
             // When completed, mark all statuses as completed
-            TaskState::COMPLETED => function() use ($task) {
+            TaskState::COMPLETED => function () use ($task) {
                 $task->completion_status = 'completed';
-                if (!$task->completed_at) {
+                if (! $task->completed_at) {
                     $task->completed_at = now();
                 }
                 $task->final_status = 'approved';
             },
 
             // For DEPARTMENT_REVIEWED or legacy MPFM_REVIEWED going back to IN_PROGRESS (rejection)
-            TaskState::IN_PROGRESS => function() use ($task) {
+            TaskState::IN_PROGRESS => function () use ($task) {
                 $oldState = $task->getCurrentState();
                 if ($oldState === TaskState::DEPARTMENT_REVIEWED || $oldState === TaskState::MPFM_REVIEWED) {
                     // Operator needs to redo
@@ -180,14 +161,6 @@ class TaskStateService
 
     /**
      * Record state transition in history table.
-     *
-     * @param PlanTask $task
-     * @param TaskState $oldState
-     * @param TaskState $newState
-     * @param User $user
-     * @param string|null $notes
-     * @param array $metadata
-     * @return TaskStateHistory
      */
     protected function recordHistory(
         PlanTask $task,
@@ -212,9 +185,7 @@ class TaskStateService
     /**
      * Get tasks by state for a specific role/user.
      *
-     * @param TaskState $state
-     * @param User $user
-     * @return \Illuminate\Database\Eloquent\Collection
+     * @return Collection
      */
     public function getTasksByStateForRole(TaskState $state, User $user)
     {
@@ -224,10 +195,10 @@ class TaskStateService
         // Filter based on role
         if ($user->hasRole('mpfm_operator') || $user->hasRole('operator')) {
             // Operators see only their assigned tasks
-            $query->whereHas('operators', fn($q) => $q->where('user_id', $user->id));
+            $query->whereHas('operators', fn ($q) => $q->where('user_id', $user->id));
         } elseif ($user->hasRole('job_officer')) {
             // Job Officers see tasks from their plans
-            $query->whereHas('monthlyPlan', fn($q) => $q->where('created_by', $user->id));
+            $query->whereHas('monthlyPlan', fn ($q) => $q->where('created_by', $user->id));
         }
         // Supervisors see all tasks in their review states
 
@@ -236,9 +207,6 @@ class TaskStateService
 
     /**
      * Get workflow statistics.
-     *
-     * @param User|null $forUser
-     * @return array
      */
     public function getWorkflowStatistics(?User $forUser = null): array
     {
@@ -247,9 +215,9 @@ class TaskStateService
         // Filter by user role if specified
         if ($forUser) {
             if ($forUser->hasRole('mpfm_operator') || $forUser->hasRole('operator')) {
-                $query->whereHas('operators', fn($q) => $q->where('user_id', $forUser->id));
+                $query->whereHas('operators', fn ($q) => $q->where('user_id', $forUser->id));
             } elseif ($forUser->hasRole('job_officer')) {
-                $query->whereHas('monthlyPlan', fn($q) => $q->where('created_by', $forUser->id));
+                $query->whereHas('monthlyPlan', fn ($q) => $q->where('created_by', $forUser->id));
             }
         }
 
@@ -268,12 +236,6 @@ class TaskStateService
 
     /**
      * Bulk transition multiple tasks to the same state.
-     *
-     * @param array $taskIds
-     * @param TaskState $newState
-     * @param User $user
-     * @param string|null $notes
-     * @return array
      */
     public function bulkTransition(
         array $taskIds,
@@ -304,10 +266,6 @@ class TaskStateService
 
     /**
      * Get allowed transitions for a task based on user role.
-     *
-     * @param PlanTask $task
-     * @param User $user
-     * @return array
      */
     public function getAllowedTransitionsForUser(PlanTask $task, User $user): array
     {
@@ -326,10 +284,6 @@ class TaskStateService
 
     /**
      * Check if a task can be started by an operator.
-     *
-     * @param PlanTask $task
-     * @param User $operator
-     * @return bool
      */
     public function canOperatorStartTask(PlanTask $task, User $operator): bool
     {
@@ -341,19 +295,18 @@ class TaskStateService
     /**
      * Get tasks pending review for a supervisor role.
      *
-     * @param string $role
-     * @return \Illuminate\Database\Eloquent\Collection
+     * @return Collection
      */
     public function getTasksPendingReview(string $role)
     {
-        $state = match($role) {
+        $state = match ($role) {
             'mpfm_supervisor' => TaskState::IN_PROGRESS,
             'surveillance_supervisor' => TaskState::MPFM_REVIEWED,
             'job_officer' => TaskState::SURVEILLANCE_REVIEWED,
             default => null
         };
 
-        if (!$state) {
+        if (! $state) {
             return collect();
         }
 

@@ -9,7 +9,7 @@ class WorkAssignment extends Model
 {
     protected $guarded = ['id'];
 
-    protected $casts = ['members_snapshot' => 'array', 'starts_at' => 'datetime', 'ends_at' => 'datetime', 'ended_at' => 'datetime'];
+    protected $casts = ['context_snapshot' => 'array', 'members_snapshot' => 'array', 'starts_at' => 'datetime', 'ends_at' => 'datetime', 'ended_at' => 'datetime'];
 
     public function team()
     {

@@ -43,3 +43,7 @@
 });
 </script>
 @stack('datatable')
+
+<script src="{{ asset('assets/js/workspace-live.js') }}?v={{ filemtime(public_path('assets/js/workspace-live.js')) }}" defer></script>
+
+<script src="{{ asset('assets/js/smart-selects.js') }}?v={{ filemtime(public_path('assets/js/smart-selects.js')) }}" defer></script>

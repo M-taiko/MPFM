@@ -1,0 +1,11 @@
+Searchable choices and inline creation — 4 December 2026
+
+All native selects in the authenticated layout receive a searchable, keyboard-accessible dark control. Native values, required validation, disabled states and business change handlers remain authoritative. Dynamically inserted fields are enhanced and detached controls are cleaned up.
+
+Members and categorical list filters support multiple choices. Individual record relationships (responsible supervisor, a test's well, department of a team), units, reference navigation and date-period selectors retain their original single value. Existing scalar filter URLs remain valid. Server filters accept at most 30 short, distinct scalar choices and preserve authorization scopes.
+
+Add new opens an inline modal for known references: oil fields, sites/towers, wells/strings, equipment, departments, supervisors, teams, accounts, roles and permissions. Fixed enums such as status and units are not creatable reference records. Capability buttons reflect server policies; every create and lookup endpoint independently checks permission and department/team context. Existing resource FormRequests and controllers still validate asset creation. Creating an account or empty role never implicitly grants global roles. Appointments remain administrator-only; team membership uses the existing department-scoped capability whitelist and availability checks.
+
+Save selects the new option without navigating or clearing the original draft. Nested creation restores the original form DOM and parent Bootstrap modal. Validation errors preserve inputs. A bounded request timeout releases disabled controls; after an unconfirmed save the UI asks users to search before retrying. Lookups page at 30 results and support search. Bulk supervisor appointment and team/member operations are atomic, including JSON requests, with rollback if any member is unavailable.
+
+Validation: 177 PHP tests / 1,183 assertions, 45 JavaScript cases passed. Bootstrap UI check and production build passed. All 331 compiled templates parsed. Browser review verified dark modals, department prefill, parent draft retention, multi-department filter submission and 390px responsive layout. Access-changing browser submissions were not performed; isolated tests cover these operations.

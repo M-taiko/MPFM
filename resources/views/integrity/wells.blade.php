@@ -25,8 +25,8 @@
         <div class="flt">
             <div class="f"><label class="lb">Search</label><input class="fc" type="text" name="q" value="{{ request('q') }}" placeholder="Well name or code"></div>
             <div class="f"><label class="lb">Status</label>
-                <select class="fc" name="status"><option value="">All</option>
-                    @foreach(['red'=>'Red','amber'=>'Amber','green'=>'Green','none'=>'Not assessed'] as $k => $l)<option value="{{ $k }}" @selected(request('status') === $k)>{{ $l }}</option>@endforeach
+                <select class="fc" name="status[]" multiple data-multi-filter="1"><option value="" @selected(\App\Support\MultiFilters::selected(request('status',null),""))>All</option>
+                    @foreach(['red'=>'Red','amber'=>'Amber','green'=>'Green','none'=>'Not assessed'] as $k => $l)<option value="{{ $k }}"  @selected(\App\Support\MultiFilters::selected(request('status',null),$k))>{{ $l }}</option>@endforeach
                 </select></div>
             <button class="btn2 p" type="submit"><i class="fe fe-filter"></i> Filter</button>
             <a class="btn2" href="{{ route('integrity.wells') }}">Reset</a>

@@ -80,6 +80,7 @@ class WorkAssignmentService
         if ($team) {
             abort_unless((int) $team->department_id === $dept && $access->team($actor, $team), 403);
             abort_if($team->archived_at, 422, 'The selected team is archived.');
+            abort_unless($team->supervisor->supervises($team->department->code), 422, 'The team supervisor is no longer appointed to this department.');
         }
         if ($record instanceof TVTestRequestWell && ! $actor->isStrictAdmin() && ! $access->coordinates($actor, $dept)) {
             abort_unless((int) $record->supervisor_id === $actor->id, 403);
@@ -142,11 +143,12 @@ class WorkAssignmentService
                 throw ValidationException::withMessages(['member_ids' => 'Well Testing supports one operator and one optional assistant.']);
             }
             foreach ($ids as $userId) {
-                $this->available($userId, $source, $id, $start, $end);
+                $this->available($userId, $source, $id, $start, $end, $data['batch_targets'] ?? []);
             }
+            $previousPeople = app(AssignmentAlerts::class)->previousPeople($record, $source);
             $snapshot = $members->map(fn ($m) => ['user_id' => $m->user_id, 'name' => $m->user->name, 'job' => $m->job, 'primary' => $m->user_id === $primary])->values()->all();
             WorkAssignment::where('source', $source)->where('source_id', $id)->whereNull('ended_at')->update(['ended_at' => now()]);
-            $assignment = WorkAssignment::create(['source' => $source, 'source_id' => $id, 'department_id' => $team->department_id, 'team_id' => $team->id, 'supervisor_id' => $team->supervisor_id, 'primary_operator_id' => $primary, 'assigned_by' => $actor->id, 'request_key' => $data['request_key'], 'fingerprint' => $fingerprint, 'title' => $record->title ?? $record->well_full_name ?? $record->oilString?->name ?? 'Well test #'.$id, 'members_snapshot' => $snapshot, 'reason' => $data['reason'], 'starts_at' => $start, 'ends_at' => $end]);
+            $assignment = WorkAssignment::create(['source' => $source, 'source_id' => $id, 'department_id' => $team->department_id, 'team_id' => $team->id, 'supervisor_id' => $team->supervisor_id, 'primary_operator_id' => $primary, 'assigned_by' => $actor->id, 'request_key' => $data['request_key'], 'fingerprint' => $fingerprint, 'title' => $record->title ?? $record->well_full_name ?? $record->oilString?->name ?? 'Well test #'.$id, 'context_snapshot' => ['team_name' => $team->name, 'supervisor_name' => $team->supervisor->name, 'department_name' => $team->department->name], 'members_snapshot' => $snapshot, 'reason' => $data['reason'], 'starts_at' => $start, 'ends_at' => $end]);
             foreach ($members as $m) {
                 $assignment->members()->create(['user_id' => $m->user_id, 'job' => $m->job]);
             }
@@ -157,10 +159,13 @@ class WorkAssignmentService
                 if ($record->state?->value === 'submitted_to_surveillance') {
                     $old = $record->state->value;
                     $record->update(['state' => 'assigned_to_department']);
-                    $record->stateHistories()->create(['from_state' => $old, 'to_state' => 'assigned_to_department', 'changed_by' => $actor->id, 'changed_by_role' => 'coordinator', 'notes' => $data['reason'], 'created_at' => now()]);
+                    $history = $record->stateHistories()->make(['from_state' => $old, 'to_state' => 'assigned_to_department', 'changed_by' => $actor->id, 'changed_by_role' => 'coordinator', 'notes' => $data['reason']]);
+                    $history->forceFill(['created_at' => now()])->save();
                 }
             }
             app(OperationsAccess::class)->audit($actor, 'work.assigned', 'work_assignment', $assignment->id, ['department_id' => $team->department_id, 'source' => $source, 'source_id' => $id, 'team_id' => $team->id, 'members' => $snapshot]);
+
+            app(AssignmentAlerts::class)->deliver($assignment, $actor, $previousPeople);
 
             return $assignment;
         }, 3);
@@ -176,7 +181,7 @@ class WorkAssignmentService
         $record->update([$record instanceof Task ? 'assigned_to_user_id' : 'assigned_operator_id' => $primary]);
     }
 
-    public function available(int $userId, string $source, int $sourceId, Carbon $start, Carbon $end): void
+    public function available(int $userId, string $source, int $sourceId, Carbon $start, Carbon $end, array $ignore = []): void
     {
         // Work already in progress without a schedule remains occupied until a coordinator schedules or hands it over.
         foreach (['task' => Task::class, 'legacy' => PlanTask::class] as $kind => $class) {
@@ -188,6 +193,11 @@ class WorkAssignmentService
             if ($source === $kind) {
                 $q->where('id', '!=', $sourceId);
             }
+            foreach ($ignore as $target) {
+                if ($target['source'] === $kind) {
+                    $q->where('id', '!=', $target['id']);
+                }
+            }
             $q->whereNotExists(fn ($a) => $a->selectRaw('1')->from('work_assignments as live')->whereColumn('live.source_id', $kind === 'task' ? 'tasks.id' : 'plan_tasks.id')->where('live.source', $kind)->whereNull('live.ended_at'));
             if ($q->exists()) {
                 throw ValidationException::withMessages(['member_ids' => 'A selected person has unscheduled work in progress. Schedule or hand over that work first.']);
@@ -197,12 +207,21 @@ class WorkAssignmentService
         if ($source === 'well_test') {
             $wellBusy->where('id', '!=', $sourceId);
         }
+        foreach ($ignore as $target) {
+            if ($target['source'] === 'well_test') {
+                $wellBusy->where('id', '!=', $target['id']);
+            }
+        }
         if ($wellBusy->exists()) {
             throw ValidationException::withMessages(['member_ids' => 'A selected person has another unscheduled well test. Schedule or hand over that test first.']);
         }
         $busy = WorkAssignment::whereNull('ended_at')->where('starts_at', '<', $end)->where('ends_at', '>', $start)
             ->where(fn ($q) => $q->where('source', '!=', $source)->orWhere('source_id', '!=', $sourceId))
-            ->whereHas('members', fn ($q) => $q->where('user_id', $userId))->lockForUpdate()->get();
+            ->whereHas('members', fn ($q) => $q->where('user_id', $userId))->when($ignore, function ($q) use ($ignore) {
+                foreach ($ignore as $target) {
+                    $q->where(fn ($q) => $q->where('source', '!=', $target['source'])->orWhere('source_id', '!=', $target['id']));
+                }
+            })->lockForUpdate()->get();
         foreach ($busy as $assignment) {
             if ($this->open($assignment->source, $assignment->source_id)) {
                 throw ValidationException::withMessages(['member_ids' => 'A selected member is already assigned during this interval.']);
@@ -259,8 +278,8 @@ class WorkAssignmentService
             }
         }
         $task = Task::where('department_id', $departmentId)->whereNull('deleted_at')->where('state', '!=', 'completed')->where(fn ($q) => $q->where('assigned_to_user_id', $userId)->orWhereHas('operators', fn ($m) => $m->where('users.id', $userId)))->exists();
-        $legacy = PlanTask::where('department_id', $departmentId)->where('state', '!=', 'completed')->where(fn ($q) => $q->whereNull('completion_status')->orWhere('completion_status','!=','completed'))->where(fn ($q) => $q->where('assigned_operator_id',$userId)->orWhereHas('operators',fn ($m) => $m->where('users.id',$userId)))->exists();
-        if (TVTestRequestWell::where(fn ($q) => $q->where('operator_id',$userId)->orWhere('assistant_id',$userId))->whereIn('status',['pending', 'in_progress', 'rejected', 'submitted'])->whereHas('request',fn ($q) => $q->whereIn('status',['open', 'in_progress']))->exists()) {
+        $legacy = PlanTask::where('department_id', $departmentId)->where('state', '!=', 'completed')->where(fn ($q) => $q->whereNull('completion_status')->orWhere('completion_status', '!=', 'completed'))->where(fn ($q) => $q->where('assigned_operator_id', $userId)->orWhereHas('operators', fn ($m) => $m->where('users.id', $userId)))->exists();
+        if (TVTestRequestWell::where(fn ($q) => $q->where('operator_id', $userId)->orWhere('assistant_id', $userId))->whereIn('status', ['pending', 'in_progress', 'rejected', 'submitted'])->whereHas('request', fn ($q) => $q->whereIn('status', ['open', 'in_progress']))->exists()) {
             throw ValidationException::withMessages(['release' => 'Reassign active well tests before releasing this member.']);
         }
         if ($task || $legacy) {

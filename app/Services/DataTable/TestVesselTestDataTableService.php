@@ -3,6 +3,7 @@
 namespace App\Services\DataTable;
 
 use App\Models\TestVesselTest;
+use App\Support\MultiFilters;
 use Illuminate\Http\Request;
 use Yajra\DataTables\DataTables;
 
@@ -13,26 +14,26 @@ class TestVesselTestDataTableService
      */
     public function getDataTable(Request $request)
     {
-        $query = TestVesselTest::query();
+        $query = TestVesselTest::visibleTo($request->user());
 
         // Filter by oil field
         if ($request->filled('oil_field_id')) {
-            $query->where('oil_field_id', $request->get('oil_field_id'));
+            $query->whereIn('oil_field_id', MultiFilters::values($request->get('oil_field_id')));
         }
 
         // Filter by test vessel
         if ($request->filled('test_vessel_id')) {
-            $query->where('test_vessel_id', $request->get('test_vessel_id'));
+            $query->whereIn('test_vessel_id', MultiFilters::values($request->get('test_vessel_id')));
         }
 
         // Filter by oil string
         if ($request->filled('oil_string_id')) {
-            $query->where('oil_string_id', $request->get('oil_string_id'));
+            $query->whereIn('oil_string_id', MultiFilters::values($request->get('oil_string_id')));
         }
 
         // Filter by status
         if ($request->filled('status')) {
-            $query->where('status', $request->get('status'));
+            $query->whereIn('status', MultiFilters::values($request->get('status')));
         }
 
         // Filter by date range

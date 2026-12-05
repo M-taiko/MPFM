@@ -5,20 +5,23 @@ namespace App\Http\Controllers;
 use App\Models\PlanTask;
 use App\Services\CoordinationAccess;
 use App\Services\MyWork;
+use App\Services\WorkspaceFeed;
+use App\Support\MultiFilters;
 use Illuminate\Http\Request;
 
 class MyWorkController extends Controller
 {
     public function index(Request $request, MyWork $work)
     {
-        $filters = $request->validate(['scope' => 'nullable|in:mine,team', 'status' => 'nullable|in:active,today,overdue,review,closed,all', 'department' => 'nullable|string|max:60', 'q' => 'nullable|string|max:100', 'well_id' => 'nullable|integer|min:1', 'view' => 'nullable|in:tasks,wells']);
+        $workVersion = app(WorkspaceFeed::class)->workVersion($request->user());
+        $filters = $request->validate(['scope' => 'nullable|in:mine,team', 'status' => ['nullable', MultiFilters::rule(['active', 'today', 'overdue', 'review', 'closed', 'all'])], 'department' => ['nullable', MultiFilters::rule(null, 60)], 'q' => 'nullable|string|max:100', 'well_id' => 'nullable|integer|min:1', 'view' => 'nullable|in:tasks,wells']);
         $scope = $filters['scope'] ?? 'mine';
         $user = $request->user();
         $supervised = $work->supervisedDepartments($user);
         abort_if($scope === 'team' && ! $supervised, 403);
         $base = $work->filtered($user, $filters);
         $today = now(config('well_testing.timezone', 'Asia/Dubai'))->toDateString();
-        $counts = array_map('intval', (array) (clone $base)->selectRaw('SUM(CASE WHEN finished=0 THEN 1 ELSE 0 END) as active, SUM(CASE WHEN finished=0 AND DATE(scheduled_at)=? THEN 1 ELSE 0 END) as today, SUM(CASE WHEN finished=0 AND DATE(due_at)<? THEN 1 ELSE 0 END) as overdue, SUM(CASE WHEN finished=0 AND awaiting_review=1 THEN 1 ELSE 0 END) as review, COUNT(DISTINCT CASE WHEN finished=0 THEN well_id ELSE NULL END) as wells', [$today, $today])->first());
+        $counts = array_map('intval', (array) (clone $base)->selectRaw('SUM(CASE WHEN finished=0 THEN 1 ELSE 0 END) as active, SUM(CASE WHEN finished=0 AND ((coordinated_start_at IS NOT NULL AND coordinated_start_at>=? AND coordinated_start_at<?) OR (coordinated_start_at IS NULL AND DATE(scheduled_at)=?)) THEN 1 ELSE 0 END) as today, SUM(CASE WHEN finished=0 AND DATE(due_at)<? THEN 1 ELSE 0 END) as overdue, SUM(CASE WHEN finished=0 AND awaiting_review=1 THEN 1 ELSE 0 END) as review, COUNT(DISTINCT CASE WHEN finished=0 THEN well_id ELSE NULL END) as wells', [now(config('well_testing.timezone', 'Asia/Dubai'))->startOfDay()->utc()->format('Y-m-d H:i:s'), now(config('well_testing.timezone', 'Asia/Dubai'))->startOfDay()->addDay()->utc()->format('Y-m-d H:i:s'), $today, $today])->first());
         $status = $filters['status'] ?? 'active';
         $items = $work->status(clone $base, $status)->orderBy('finished')->orderByRaw('CASE WHEN due_at IS NULL THEN 1 ELSE 0 END')->orderBy('due_at')->orderBy('kind')->orderBy('record_id')->orderBy('well_id')->paginate(25, ['*'], 'work_page')->withQueryString();
         $items->through(function ($row) use ($work) {
@@ -29,7 +32,14 @@ class MyWorkController extends Controller
         $wells = $work->status(clone $base, $status)->whereNotNull('well_id')->select('well_id', 'well', 'field', 'site')->selectRaw('COUNT(*) as assignments')->groupBy('well_id', 'well', 'field', 'site')->orderBy('well')->paginate(12, ['*'], 'wells_page')->withQueryString();
         $departments = $work->query($user, $scope)->select('department_code', 'department')->distinct()->orderBy('department')->get();
 
-        return view('my-work.index', compact('items', 'wells', 'counts', 'departments', 'scope', 'supervised', 'status'));
+        $data = compact('items', 'wells', 'counts', 'departments', 'scope', 'supervised', 'status', 'workVersion');
+        $workHtml = view('my-work.content', $data)->render();
+        $workFingerprint = hash('sha256', $workHtml);
+        if ($request->header('X-My-Work-Refresh') === '1') {
+            return response()->json(['viewer_id' => (int) $user->id, 'html' => $workHtml, 'fingerprint' => $workFingerprint, 'work_version' => $workVersion])->header('Cache-Control', 'private, no-store');
+        }
+
+        return response()->view('my-work.index', $data + compact('workHtml', 'workFingerprint'))->header('Cache-Control', 'private, no-store');
     }
 
     public function legacy(Request $request, PlanTask $task, MyWork $work)

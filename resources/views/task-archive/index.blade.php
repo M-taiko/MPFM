@@ -150,10 +150,10 @@
         <form method="GET" action="{{ route('task-archive.index') }}" class="row g-3">
             <div class="col-md-3">
                 <label class="form-label">Tower</label>
-                <select name="tower_id" class="form-select">
-                    <option value="">All Towers</option>
+                <select name="tower_id[]" multiple data-multi-filter="1" class="form-select">
+                    <option value="" @selected(\App\Support\MultiFilters::selected(request('tower_id',null),""))>All Towers</option>
                     @foreach($towers as $tower)
-                    <option value="{{ $tower->id }}" {{ request('tower_id') == $tower->id ? 'selected' : '' }}>
+                    <option value="{{ $tower->id }}"  @selected(\App\Support\MultiFilters::selected(request('tower_id',null),$tower->id))>
                         {{ $tower->name }}
                     </option>
                     @endforeach
@@ -162,10 +162,10 @@
 
             <div class="col-md-3">
                 <label class="form-label">Status</label>
-                <select name="status" class="form-select">
-                    <option value="">All Status</option>
-                    <option value="completed" {{ request('status') === 'completed' ? 'selected' : '' }}>Completed</option>
-                    <option value="failed" {{ request('status') === 'failed' ? 'selected' : '' }}>Failed</option>
+                <select name="status[]" multiple data-multi-filter="1" class="form-select">
+                    <option value="" @selected(\App\Support\MultiFilters::selected(request('status',null),""))>All Status</option>
+                    <option value="completed"  @selected(\App\Support\MultiFilters::selected(request('status',null),"completed"))>Completed</option>
+                    <option value="failed"  @selected(\App\Support\MultiFilters::selected(request('status',null),"failed"))>Failed</option>
                 </select>
             </div>
 

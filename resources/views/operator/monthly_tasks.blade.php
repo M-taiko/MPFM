@@ -109,11 +109,11 @@
                     <!-- Status Filter -->
                     <div class="col-md-3">
                         <label class="form-label fw-bold small">Status</label>
-                        <select name="status" class="form-select" id="statusSelect">
-                            <option value="">-- All Status --</option>
-                            <option value="pending" {{ $status == 'pending' ? 'selected' : '' }}>Pending</option>
-                            <option value="in_progress" {{ $status == 'in_progress' ? 'selected' : '' }}>In Progress</option>
-                            <option value="completed" {{ $status == 'completed' ? 'selected' : '' }}>Completed</option>
+                        <select name="status[]" multiple data-multi-filter="1" class="form-select" id="statusSelect">
+                            <option value="" @selected(\App\Support\MultiFilters::selected(request('status',null),""))>-- All Status --</option>
+                            <option value="pending"  @selected(\App\Support\MultiFilters::selected(request('status',null),"pending"))>Pending</option>
+                            <option value="in_progress"  @selected(\App\Support\MultiFilters::selected(request('status',null),"in_progress"))>In Progress</option>
+                            <option value="completed"  @selected(\App\Support\MultiFilters::selected(request('status',null),"completed"))>Completed</option>
                         </select>
                     </div>
 

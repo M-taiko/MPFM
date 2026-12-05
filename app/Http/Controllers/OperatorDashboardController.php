@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\TaskState;
 use App\Models\PlanTask;
 use App\Services\TaskStateService;
+use App\Support\MultiFilters;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -136,7 +137,7 @@ class OperatorDashboardController extends Controller
 
         // Filter by status
         if ($request->filled('status')) {
-            $query->where('completion_status', $request->status);
+            $query->whereIn('completion_status', MultiFilters::values($request->status));
         }
 
         // Filter by date range
@@ -150,7 +151,7 @@ class OperatorDashboardController extends Controller
 
         // Filter by priority
         if ($request->filled('priority')) {
-            $query->where('priority', $request->priority);
+            $query->whereIn('priority', MultiFilters::values($request->priority));
         }
 
         // Filter by tower
@@ -376,8 +377,8 @@ class OperatorDashboardController extends Controller
             ->with(['monthlyPlan', 'towerModel', 'oilString', 'operators']);
 
         // Filter by status
-        if ($status && $status !== 'all') {
-            $query->where('completion_status', $status);
+        if ($status && ! MultiFilters::selected($status, 'all')) {
+            $query->whereIn('completion_status', MultiFilters::values($status));
         }
 
         $tasks = $query->orderBy('scheduled_date', 'asc')

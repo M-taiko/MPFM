@@ -8,6 +8,7 @@ use App\Models\WirelineOperation;
 use App\Services\Wireline\GaugeLogParser;
 use App\Services\Wireline\GaugeRunAnalyzer;
 use App\Services\Wireline\WirelineOverview;
+use App\Support\MultiFilters;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -55,13 +56,13 @@ class WirelineController extends Controller
             ->orderByDesc('operation_date')->orderByDesc('id');
 
         if ($request->filled('well')) {
-            $q->where('oil_string_id', $request->integer('well'));
+            $q->whereIn('oil_string_id', MultiFilters::values($request->input('well')));
         }
         if ($request->filled('type')) {
-            $q->where('operation_type', $request->input('type'));
+            $q->whereIn('operation_type', MultiFilters::values($request->input('type')));
         }
         if ($request->filled('status')) {
-            $q->where('status', $request->input('status'));
+            $q->whereIn('status', MultiFilters::values($request->input('status')));
         }
         if ($request->filled('from')) {
             $q->whereDate('operation_date', '>=', $request->input('from'));

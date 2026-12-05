@@ -12,6 +12,8 @@ use App\Models\PlanTask;
 use App\Models\Tower;
 use App\Services\AssetHistory;
 use App\Services\DataTable\OilStringDataTableService;
+use App\Services\QuickOptions;
+use App\Support\MultiFilters;
 use Illuminate\Http\Request;
 
 class OilStringController extends Controller
@@ -37,8 +39,8 @@ class OilStringController extends Controller
         $oilFields = OilField::orderBy('name')->get();
         $assets = OilString::with('tower.oilField')->whereHas('tower.oilField')->withCount('mpfmTests')
             ->when($request->filled('q'), fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', '%'.$request->input('q').'%')->orWhere('code', 'like', '%'.$request->input('q').'%')))
-            ->when($request->filled('oil_field_id'), fn ($q) => $q->forOilField($request->input('oil_field_id')))
-            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))
+            ->when($request->filled('oil_field_id'), fn ($q) => $q->whereHas('tower', fn ($t) => $t->whereIn('oil_field_id', MultiFilters::values($request->input('oil_field_id')))))
+            ->when($request->filled('status'), fn ($q) => $q->whereIn('status', MultiFilters::values($request->input('status'))))
             ->orderBy('name')->paginate(20)->withQueryString();
 
         return view('oil_strings.index', compact('towers', 'oilFields', 'assets'));
@@ -60,6 +62,10 @@ class OilStringController extends Controller
     public function store(StoreOilStringRequest $request)
     {
         $oilString = OilString::create($request->validated());
+
+        if ($request->header('X-Quick-Option') === 'well') {
+            return response()->json(['option' => app(QuickOptions::class)->result($oilString, 'well')], 201);
+        }
 
         return redirect()->route('towers.show', $oilString->tower_id)
             ->with('success', 'Oil String created successfully.');

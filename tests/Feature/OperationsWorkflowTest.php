@@ -172,6 +172,12 @@ class OperationsWorkflowTest extends TestCase
         $this->assertEquals(11, $report->bsw);
         $this->assertSame($ids, $report->reading_selection['ids']);
         $this->postJson(route('tv_tests.approve', $report))->assertForbidden();
+        $foreign = $this->supervisor();
+        $this->actingAs($foreign)->postJson(route('tv_tests.approve', $report))->assertForbidden();
+        $this->postJson(route('tv_tests.reject', $report), ['review_notes' => 'Not this supervisor test'])->assertForbidden();
+        $this->assertSame('submitted', $report->fresh()->status);
+        $this->actingAs($f['sup'])->get(route('tv_tests.show', $report))->assertOk()->assertSee('An independent authorized reviewer')->assertDontSee('Approve report');
+        $this->actingAs($this->user('job_officer'))->get(route('tv_tests.show', $report))->assertOk()->assertSee('Approve report')->assertSee('Return for revision');
         $this->actingAs($this->user('job_officer'))->post(route('tv_tests.approve', $report))->assertRedirect();
         $this->assertSame('approved', $report->fresh()->status);
         $this->assertSame('completed', $f['request']->fresh()->status);
@@ -225,6 +231,21 @@ class OperationsWorkflowTest extends TestCase
         $this->assertSame('submitted', $report->fresh()->status);
         $this->assertSame($report->id, $f['well']->fresh()->test_vessel_test_id);
         $this->assertDatabaseHas('operation_audits', ['subject_type' => 'well_test', 'subject_id' => $f['well']->id, 'event' => 'report.revised']);
+    }
+
+    public function test_report_directory_and_revision_actions_do_not_cross_supervisor_scope(): void
+    {
+        $f = $this->fixture();
+        $this->actingAs($f['op']);
+        $this->save($f, $this->payload())->assertCreated();
+        $this->post(route('well_testing.report', $f['well']), ['reading_ids' => $f['well']->readings()->pluck('id')->all()])->assertSessionHasNoErrors();
+        $report = $f['well']->fresh()->testVesselTest;
+        $foreign = $this->supervisor();
+        $this->actingAs($foreign)->get(route('tv_tests.index'))->assertOk()->assertViewHas('stats', fn ($stats) => $stats['total'] === 0 && $stats['linked'] === 0 && (float) $stats['avgOil'] === 0.0 && (float) $stats['avgWc'] === 0.0 && $stats['vessels']->every(fn ($v) => $v['count'] === 0));
+        $this->actingAs($foreign)->getJson(route('tv_tests.index', ['draw' => 1, 'start' => 0, 'length' => 10]), ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->assertJsonPath('recordsTotal', 0);
+        $this->actingAs($this->user('job_officer'))->post(route('tv_tests.approve', $report))->assertRedirect();
+        $this->actingAs($foreign)->post(route('reports.revise', ['well_test', $report->id]), ['reason' => 'Trying a foreign report revision'])->assertForbidden();
+        $this->assertSame('approved', $report->fresh()->status);
     }
 
     public function test_invalid_hierarchy_and_supervisor_are_rejected()

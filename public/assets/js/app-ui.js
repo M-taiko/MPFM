@@ -18,6 +18,7 @@
   });
   all('.input-group-append,.input-group-prepend').forEach(el=>el.replaceWith(...el.childNodes));
   if(window.jQuery?.fn.select2) all('select.js-example-basic-single').forEach(el=>{
+   if(window.SmartSelects){window.SmartSelects.enhance(el);return;}
    if(!window.jQuery(el).data('select2')) window.jQuery(el).select2({width:'100%',dropdownParent:window.jQuery(el.closest('.modal')||doc.body)});
   });
   all('.btn-close').forEach(el=>{if(!el.hasAttribute('aria-label'))el.setAttribute('aria-label','Close');});

@@ -14,6 +14,7 @@ use App\Models\WellIntegrityTest;
 use App\Services\Integrity\IntegrityReadModel;
 use App\Services\Integrity\WellIntegrityAssessor;
 use App\Services\Integrity\WellIntegrityOverview;
+use App\Support\MultiFilters;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -47,7 +48,7 @@ class WellIntegrityController extends Controller
     {
         $query = app(IntegrityReadModel::class)->query();
         if ($request->filled('status')) {
-            $query->whereRaw("COALESCE(assessment.status_key,'none') = ?", [$request->input('status')]);
+            $query->whereIn(\Illuminate\Support\Facades\DB::raw("COALESCE(assessment.status_key,'none')"), MultiFilters::values($request->input('status')));
         }
         if ($request->filled('q')) {
             $query->where(fn ($q) => $q->where('oil_strings.name', 'like', '%'.$request->input('q').'%')->orWhere('oil_strings.code', 'like', '%'.$request->input('q').'%'));
@@ -62,15 +63,19 @@ class WellIntegrityController extends Controller
     public function anomalies(Request $request)
     {
         $q = WellIntegrityAnomaly::with('oilString.tower.oilField')->orderByDesc('risk_score')->orderBy('due_date');
-        $request->filled('status') ? $q->where('status', $request->input('status')) : $q->active();
-        if ($request->input('status') === 'all') {
+        if (! $request->filled('status')) {
+            $q->active();
+        } elseif (! MultiFilters::selected($request->input('status'), 'all')) {
+            $q->whereIn('status', MultiFilters::values($request->input('status')));
+        }
+        if (MultiFilters::selected($request->input('status'), 'all')) {
             $q = WellIntegrityAnomaly::with('oilString.tower.oilField')->orderByDesc('risk_score');
         }
         if ($request->filled('category')) {
-            $q->where('category', $request->input('category'));
+            $q->whereIn('category', MultiFilters::values($request->input('category')));
         }
         if ($request->filled('well')) {
-            $q->where('oil_string_id', $request->integer('well'));
+            $q->whereIn('oil_string_id', MultiFilters::values($request->input('well')));
         }
 
         return view('integrity.anomalies', [

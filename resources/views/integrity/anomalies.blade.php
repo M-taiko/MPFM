@@ -27,17 +27,17 @@
     <form method="GET" class="panel" style="margin-top:18px;display:block">
         <div class="flt">
             <div class="f"><label class="lb">Well</label>
-                <select class="fc" name="well"><option value="">All wells</option>
-                    @foreach($wells as $w)<option value="{{ $w->id }}" @selected(request('well') == $w->id)>{{ $w->name }}</option>@endforeach
+                <select class="fc" name="well[]" multiple data-multi-filter="1"><option value="" @selected(\App\Support\MultiFilters::selected(request('well',null),""))>All wells</option>
+                    @foreach($wells as $w)<option value="{{ $w->id }}"  @selected(\App\Support\MultiFilters::selected(request('well',null),$w->id))>{{ $w->name }}</option>@endforeach
                 </select></div>
             <div class="f"><label class="lb">Category</label>
-                <select class="fc" name="category"><option value="">All</option>
-                    @foreach(An::CATEGORIES as $k => $l)<option value="{{ $k }}" @selected(request('category') === $k)>{{ $l }}</option>@endforeach
+                <select class="fc" name="category[]" multiple data-multi-filter="1"><option value="" @selected(\App\Support\MultiFilters::selected(request('category',null),""))>All</option>
+                    @foreach(An::CATEGORIES as $k => $l)<option value="{{ $k }}"  @selected(\App\Support\MultiFilters::selected(request('category',null),$k))>{{ $l }}</option>@endforeach
                 </select></div>
             <div class="f"><label class="lb">Status</label>
-                <select class="fc" name="status"><option value="">Open + mitigated</option>
-                    @foreach(An::STATUSES as $k => $l)<option value="{{ $k }}" @selected(request('status') === $k)>{{ $l }}</option>@endforeach
-                    <option value="all" @selected(request('status') === 'all')>All</option>
+                <select class="fc" name="status[]" multiple data-multi-filter="1"><option value="" @selected(\App\Support\MultiFilters::selected(request('status',null),""))>Open + mitigated</option>
+                    @foreach(An::STATUSES as $k => $l)<option value="{{ $k }}"  @selected(\App\Support\MultiFilters::selected(request('status',null),$k))>{{ $l }}</option>@endforeach
+                    <option value="all"  @selected(\App\Support\MultiFilters::selected(request('status',null),"all"))>All</option>
                 </select></div>
             <button class="btn2 p" type="submit"><i class="fe fe-filter"></i> Filter</button>
             <a class="btn2" href="{{ route('integrity.anomalies') }}">Reset</a>

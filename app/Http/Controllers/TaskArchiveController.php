@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PlanTask;
 use App\Models\Tower;
+use App\Support\MultiFilters;
 use Illuminate\Http\Request;
 
 class TaskArchiveController extends Controller
@@ -14,7 +15,7 @@ class TaskArchiveController extends Controller
     public function index(Request $request)
     {
         // Check authorization - supervisors and admin can access
-        if (!auth()->check() || !auth()->user()->hasAnyRole(['admin', 'surveillance_supervisor', 'mpfm_supervisor', 'production_supervisor'])) {
+        if (! auth()->check() || ! auth()->user()->hasAnyRole(['admin', 'surveillance_supervisor', 'mpfm_supervisor', 'production_supervisor'])) {
             abort(403, 'Unauthorized to access task archive');
         }
 
@@ -23,23 +24,18 @@ class TaskArchiveController extends Controller
             'towerModel',
             'oilString',
             'operator',
-            'mpfmTest'
-        ])->whereIn('completion_status', ['completed', 'failed'])
-          ->orWhere('state', 'completed')
-          ->latest('completed_at');
+            'mpfmTest',
+        ])->where(fn ($q) => $q->whereIn('completion_status', ['completed', 'failed'])->orWhere('state', 'completed'))
+            ->latest('completed_at');
 
         // Filter by tower if provided
         if ($request->has('tower_id') && $request->tower_id) {
-            $query->where('tower_id', $request->tower_id);
+            $query->whereIn('tower_id', MultiFilters::values($request->tower_id));
         }
 
         // Filter by status if provided
         if ($request->has('status') && $request->status) {
-            if ($request->status === 'completed') {
-                $query->where('completion_status', 'completed');
-            } elseif ($request->status === 'failed') {
-                $query->where('completion_status', 'failed');
-            }
+            $query->whereIn('completion_status', MultiFilters::values($request->status));
         }
 
         // Filter by date range
@@ -48,7 +44,7 @@ class TaskArchiveController extends Controller
         }
 
         if ($request->has('date_to') && $request->date_to) {
-            $query->where('completed_at', '<=', $request->date_to . ' 23:59:59');
+            $query->where('completed_at', '<=', $request->date_to.' 23:59:59');
         }
 
         $tasks = $query->paginate(20);
@@ -63,7 +59,7 @@ class TaskArchiveController extends Controller
     public function show(PlanTask $task)
     {
         // Check authorization - supervisors and admin can access
-        if (!auth()->check() || !auth()->user()->hasAnyRole(['admin', 'surveillance_supervisor', 'mpfm_supervisor', 'production_supervisor'])) {
+        if (! auth()->check() || ! auth()->user()->hasAnyRole(['admin', 'surveillance_supervisor', 'mpfm_supervisor', 'production_supervisor'])) {
             abort(403, 'Unauthorized');
         }
 
@@ -73,7 +69,7 @@ class TaskArchiveController extends Controller
             'oilString',
             'operator',
             'mpfmTest',
-            'mpfmTest.wellTest'
+            'mpfmTest.wellTest',
         ]);
 
         return view('task-archive.show', compact('task'));

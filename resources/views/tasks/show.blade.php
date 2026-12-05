@@ -222,7 +222,8 @@
                 @endif
             </div>
 
-            <!-- Assignment Information -->
+            @if(app(\App\Services\CoordinationAccess::class)->department(auth()->user(),(int)$task->department_id))<div class="mb-3"><a class="btn btn-outline-info" href="{{ route('coordination.assignment',['task',$task->id]) }}">Assign or hand over to a team</a></div>@endif
+<!-- Assignment Information -->
             <div class="info-card mb-4">
                 <div class="info-card-header">
                     <h5><i class="fe fe-users"></i> Assignment & Location</h5>
@@ -307,7 +308,7 @@
             @php
                 $isSurveillance    = Auth::user()->hasAnyRole(['surveillance_supervisor', 'admin']);
                 $isDeptSupervisor  = Auth::user()->hasAnyRole(['department_supervisor', 'admin']);
-                $isOperator        = Auth::user()->hasAnyRole(['operator', 'mpfm_operator']);
+                $isOperator        = Auth::user()->hasAnyRole(['operator', 'mpfm_operator']) || ($task->department && Auth::user()->departmentCan($task->department->code,'record'));
                 $canAssign         = ($isSurveillance || $isDeptSupervisor)
                                      && $task->state === \App\Enums\TaskState::SUBMITTED_TO_SURVEILLANCE
                                      && $departmentOperators->isNotEmpty();

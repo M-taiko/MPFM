@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Support\MultiFilters;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -98,32 +99,56 @@ class MyWork
         }
         $bookings->selectRaw("'booking' as kind,b.id as record_id,b.title,COALESCE(d.code,'OTHER') as department_code,COALESCE(d.name,'Other') as department,NULL as well_id,NULL as well,NULL as field,NULL as site,CASE WHEN b.status='cancelled' THEN 'cancelled' WHEN b.ends_at < ? THEN 'ended' ELSE b.status END as status,b.starts_at as scheduled_at,b.ends_at as due_at,CASE WHEN b.status IN ('cancelled','completed') OR b.ends_at < ? THEN 1 ELSE 0 END as finished,0 as awaiting_review", [now()->utc()->format('Y-m-d H:i:s'), now()->utc()->format('Y-m-d H:i:s')]);
 
-        return DB::query()->fromSub($tasks->unionAll($legacy)->unionAll($tests)->unionAll($plans)->unionAll($bookings), 'work');
+        $source = DB::query()->fromSub($tasks->unionAll($legacy)->unionAll($tests)->unionAll($plans)->unionAll($bookings), 'source_work');
+        $columns = ['kind', 'record_id', 'title', 'department_code', 'department', 'well_id', 'well', 'field', 'site', 'status', 'due_at', 'finished', 'awaiting_review'];
+        $source->select(array_map(fn ($column) => 'source_work.'.$column, $columns));
+        if (Schema::hasTable('work_assignments')) {
+            $source->leftJoin('work_assignments as current_assignment', fn ($j) => $j->on('current_assignment.source', 'source_work.kind')->on('current_assignment.source_id', 'source_work.record_id')->whereNull('current_assignment.ended_at'))
+                ->leftJoin('operation_teams as assigned_team', 'assigned_team.id', '=', 'current_assignment.team_id')
+                ->leftJoin('users as assigned_supervisor', 'assigned_supervisor.id', '=', 'current_assignment.supervisor_id')
+                ->selectRaw('COALESCE(current_assignment.starts_at,source_work.scheduled_at) as scheduled_at,current_assignment.starts_at as coordinated_start_at,current_assignment.ends_at as coordinated_end_at,assigned_team.name as coordinated_team,assigned_supervisor.name as coordinated_supervisor');
+        } else {
+            $source->selectRaw('source_work.scheduled_at,NULL as coordinated_start_at,NULL as coordinated_end_at,NULL as coordinated_team,NULL as coordinated_supervisor');
+        }
+
+        return DB::query()->fromSub($source, 'work');
     }
 
     public function filtered(User $user, array $filters): Builder
     {
         $q = $this->query($user, $filters['scope'] ?? 'mine');
         if (! empty($filters['well_id'])) {
-            $q->where('well_id', (int) $filters['well_id']);
+            $q->where('work.well_id', (int) $filters['well_id']);
         }
         if (! empty($filters['department'])) {
-            $q->where('department_code', $filters['department']);
+            $q->whereIn('work.department_code', MultiFilters::values($filters['department']));
         }
         if (! empty($filters['q'])) {
             $term = '%'.$filters['q'].'%';
-            $q->where(fn ($s) => $s->where('title', 'like', $term)->orWhere('well', 'like', $term)->orWhere('field', 'like', $term)->orWhere('site', 'like', $term));
+            $q->where(fn ($s) => $s->where('work.title', 'like', $term)->orWhere('work.well', 'like', $term)->orWhere('work.field', 'like', $term)->orWhere('work.site', 'like', $term));
         }
 
         return $q;
     }
 
-    public function status(Builder $q, string $status): Builder
+    public function status(Builder $q, string|array $status): Builder
     {
+        if (is_array($status)) {
+            $values = MultiFilters::values($status) ?: ['active'];
+            if (in_array('all', $values, true)) {
+                return $q;
+            }
+
+            return $q->where(function ($group) use ($values) {
+                foreach ($values as $value) {
+                    $group->orWhere(fn ($part) => $this->status($part, $value));
+                }
+            });
+        }
         $today = now(config('well_testing.timezone', 'Asia/Dubai'))->toDateString();
 
         return match ($status) {
-            'today' => $q->where('finished', 0)->whereDate('scheduled_at', $today),
+            'today' => $q->where('finished', 0)->where(fn ($q) => $q->where(fn ($q) => $q->whereNotNull('coordinated_start_at')->where('coordinated_start_at', '>=', now(config('well_testing.timezone', 'Asia/Dubai'))->startOfDay()->utc())->where('coordinated_start_at', '<', now(config('well_testing.timezone', 'Asia/Dubai'))->startOfDay()->addDay()->utc()))->orWhere(fn ($q) => $q->whereNull('coordinated_start_at')->whereDate('scheduled_at', $today))),
             'overdue' => $q->where('finished', 0)->whereDate('due_at', '<', $today),
             'review' => $q->where('finished', 0)->where('awaiting_review', 1),
             'closed' => $q->where('finished', 1),

@@ -14,3 +14,5 @@
 @stack('styles')
 <link href="{{ asset('assets/css/app-ux.css') }}?v={{ filemtime(public_path('assets/css/app-ux.css')) }}" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="{{ asset('assets/css/smart-selects.css') }}?v={{ filemtime(public_path('assets/css/smart-selects.css')) }}">

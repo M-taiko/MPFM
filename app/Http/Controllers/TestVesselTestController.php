@@ -40,22 +40,22 @@ class TestVesselTestController extends Controller
 
         $oilFields = OilField::active()->get();
         $testVessels = TestVessel::active()->get();
-        $byStatus = TestVesselTest::selectRaw('status, COUNT(*) c')->groupBy('status')->pluck('c', 'status')->all();
+        $byStatus = TestVesselTest::visibleTo($request->user())->selectRaw('status, COUNT(*) c')->groupBy('status')->pluck('c', 'status')->all();
         $days = collect(range(29, 0))->map(fn ($i) => now()->subDays($i)->toDateString());
-        $daily = TestVesselTest::selectRaw('DATE(test_date) d, COUNT(*) c')
+        $daily = TestVesselTest::visibleTo($request->user())->selectRaw('DATE(test_date) d, COUNT(*) c')
             ->where('test_date', '>=', $days->first())->groupBy('d')->pluck('c', 'd');
         $stats = [
             'total' => array_sum($byStatus),
             'byStatus' => $byStatus,
-            'week' => TestVesselTest::where('test_date', '>=', now()->subDays(7))->count(),
-            'linked' => TestVesselTest::whereNotNull('mpfm_test_id')->count(),
-            'avgOil' => (float) TestVesselTest::avg('oil_rate'),
-            'avgWc' => (float) TestVesselTest::avg('water_cut'),
+            'week' => TestVesselTest::visibleTo($request->user())->where('test_date', '>=', now()->subDays(7))->count(),
+            'linked' => TestVesselTest::visibleTo($request->user())->whereNotNull('mpfm_test_id')->count(),
+            'avgOil' => (float) TestVesselTest::visibleTo($request->user())->avg('oil_rate'),
+            'avgWc' => (float) TestVesselTest::visibleTo($request->user())->avg('water_cut'),
             'activity' => [
                 'labels' => $days->map(fn ($d) => substr($d, 5))->values(),
                 'values' => $days->map(fn ($d) => (int) ($daily[$d] ?? 0))->values(),
             ],
-            'vessels' => TestVessel::withCount('tests')->orderByDesc('tests_count')->limit(6)->get(['id', 'name'])
+            'vessels' => TestVessel::withCount(['tests' => fn ($q) => $q->visibleTo($request->user())])->orderByDesc('tests_count')->limit(6)->get(['id', 'name'])
                 ->map(fn ($v) => ['name' => $v->name, 'count' => $v->tests_count])->values(),
         ];
 
@@ -141,7 +141,7 @@ class TestVesselTestController extends Controller
         $tvTest->load('testVessel', 'user', 'oilField', 'tower', 'oilString', 'mpfmTest', 'reviewedBy');
 
         // last tests on the same oil string (oldest first) for the trend charts
-        $history = TestVesselTest::where('oil_string_id', $tvTest->oil_string_id)
+        $history = TestVesselTest::visibleTo(auth()->user())->where('oil_string_id', $tvTest->oil_string_id)
             ->orderByDesc('test_date')->orderByDesc('id')
             ->limit(12)->get()->reverse()->values()
             ->map(fn ($t) => [

@@ -2,9 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Notifications\DatabaseNotification;
-
 class NotificationController extends Controller
 {
     public function __construct()
@@ -18,7 +15,7 @@ class NotificationController extends Controller
     public function index()
     {
         $notifications = auth()->user()->notifications()->paginate(15);
-        $unreadCount = auth()->user()->unreadNotifications->count();
+        $unreadCount = auth()->user()->unreadNotifications()->count();
 
         return view('notifications.index', compact('notifications', 'unreadCount'));
     }
@@ -39,7 +36,7 @@ class NotificationController extends Controller
                 $data = is_array($notification->data) ? $notification->data : json_decode($notification->data, true);
                 $viewedBy = $data['viewed_by'] ?? [];
 
-                if (!is_array($viewedBy)) {
+                if (! is_array($viewedBy)) {
                     $viewedBy = [];
                 }
 
@@ -51,7 +48,7 @@ class NotificationController extends Controller
                     'user_name' => $currentUser->name,
                     'user_email' => $currentUser->email,
                     'user_role' => $userRoles,
-                    'viewed_at' => now()->toIso8601String()
+                    'viewed_at' => now()->toIso8601String(),
                 ];
 
                 // Check if this user already viewed it
@@ -63,7 +60,7 @@ class NotificationController extends Controller
                     }
                 }
 
-                if (!$alreadyViewed) {
+                if (! $alreadyViewed) {
                     $viewedBy[] = $viewerInfo;
                     $data['viewed_by'] = $viewedBy;
                     $notification->data = $data;
@@ -76,7 +73,7 @@ class NotificationController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => 'Notification marked as read',
-                    'notification_id' => $notification->id
+                    'notification_id' => $notification->id,
                 ], 200);
             }
 
@@ -85,11 +82,11 @@ class NotificationController extends Controller
             if (request()->wantsJson() || request()->expectsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => $e->getMessage()
+                    'message' => $e->getMessage(),
                 ], 500);
             }
 
-            return back()->with('error', 'Failed to mark notification as read: ' . $e->getMessage());
+            return back()->with('error', 'Failed to mark notification as read: '.$e->getMessage());
         }
     }
 

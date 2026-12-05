@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\OperationsAccess;
 use App\Services\ReportHistory;
 use App\Services\WorkAssignmentService;
+use App\Support\MultiFilters;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -33,7 +34,7 @@ class WellTestingController extends Controller
             $q->where(fn ($q) => $q->where('well_name', 'like', $term)->orWhere('field_name', 'like', $term)->orWhere('tower_name', 'like', $term)->orWhere('supervisor', 'like', $term));
         }
         if ($r->filled('status')) {
-            $q->where('status', $r->input('status'));
+            $q->whereIn('status', MultiFilters::values($r->input('status')));
         }
         if ($r->input('tab') === 'mine') {
             $ids = TVTestRequestWell::where(fn ($q) => $q->where('supervisor_id', $r->user()->id)->orWhere('operator_id', $r->user()->id)->orWhere('assistant_id', $r->user()->id))->select('id');

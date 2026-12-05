@@ -196,23 +196,23 @@
         <form method="GET" action="{{ route('dept.tasks', $code) }}">
             <div class="form-group">
                 <label>Status</label>
-                <select name="status">
-                    <option value="">All Statuses</option>
-                    <option value="pending"     {{ request('status') === 'pending'     ? 'selected' : '' }}>Pending</option>
-                    <option value="in_progress" {{ request('status') === 'in_progress' ? 'selected' : '' }}>In Progress</option>
-                    <option value="completed"   {{ request('status') === 'completed'   ? 'selected' : '' }}>Completed</option>
-                    <option value="failed"      {{ request('status') === 'failed'      ? 'selected' : '' }}>Failed</option>
+                <select name="status[]" multiple data-multi-filter="1">
+                    <option value="" @selected(\App\Support\MultiFilters::selected(request('status',null),""))>All Statuses</option>
+                    <option value="pending"      @selected(\App\Support\MultiFilters::selected(request('status',null),"pending"))>Pending</option>
+                    <option value="in_progress"  @selected(\App\Support\MultiFilters::selected(request('status',null),"in_progress"))>In Progress</option>
+                    <option value="completed"    @selected(\App\Support\MultiFilters::selected(request('status',null),"completed"))>Completed</option>
+                    <option value="failed"       @selected(\App\Support\MultiFilters::selected(request('status',null),"failed"))>Failed</option>
                 </select>
             </div>
             <div class="form-group">
                 <label>Priority</label>
-                <select name="priority">
-                    <option value="">All Priorities</option>
-                    <option value="low"      {{ request('priority') === 'low'      ? 'selected' : '' }}>Low</option>
-                    <option value="medium"   {{ request('priority') === 'medium'   ? 'selected' : '' }}>Medium</option>
-                    <option value="normal"   {{ request('priority') === 'normal'   ? 'selected' : '' }}>Normal</option>
-                    <option value="high"     {{ request('priority') === 'high'     ? 'selected' : '' }}>High</option>
-                    <option value="critical" {{ request('priority') === 'critical' ? 'selected' : '' }}>Critical</option>
+                <select name="priority[]" multiple data-multi-filter="1">
+                    <option value="" @selected(\App\Support\MultiFilters::selected(request('priority',null),""))>All Priorities</option>
+                    <option value="low"       @selected(\App\Support\MultiFilters::selected(request('priority',null),"low"))>Low</option>
+                    <option value="medium"    @selected(\App\Support\MultiFilters::selected(request('priority',null),"medium"))>Medium</option>
+                    <option value="normal"    @selected(\App\Support\MultiFilters::selected(request('priority',null),"normal"))>Normal</option>
+                    <option value="high"      @selected(\App\Support\MultiFilters::selected(request('priority',null),"high"))>High</option>
+                    <option value="critical"  @selected(\App\Support\MultiFilters::selected(request('priority',null),"critical"))>Critical</option>
                 </select>
             </div>
             <div class="form-group" style="flex:1; min-width:200px;">

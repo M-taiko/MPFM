@@ -73,6 +73,10 @@ class TaskStateMachine
             return true;
         }
 
+        if ($newState === TaskState::IN_PROGRESS && $task->isAssignedTo($user->id) && $task->department && $user->departmentCan($task->department->code, 'record')) {
+            return true;
+        }
+
         // Role-based transition rules (keyed by string value)
         $transitionRules = [
             TaskState::DRAFT->value => ['job_officer', 'admin'],

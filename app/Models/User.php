@@ -211,6 +211,21 @@ class User extends Authenticatable
         return false;
     }
 
+    /** Display department jobs without granting global roles. */
+    public function positionLabel(): string
+    {
+        if ($this->isStrictAdmin()) {
+            return 'Administrator';
+        }
+        $jobs = $this->appointments()->whereHas('department', fn ($q) => $q->where('is_active', true))->pluck('job')->unique();
+        if ($jobs->isNotEmpty()) {
+            return $jobs->map(fn ($job) => ucfirst(str_replace('_', ' ', $job)))->implode(' / ');
+        }
+        $member = $this->teamMemberships()->whereNull('released_at')->whereHas('team', fn ($q) => $q->whereNull('archived_at')->whereHas('department', fn ($q) => $q->where('is_active', true)))->first();
+
+        return $member ? ucfirst(str_replace('_', ' ', $member->job)) : ucfirst(str_replace('_', ' ', $this->roles->pluck('name')->first() ?? 'User'));
+    }
+
     public function isFullAccess(): bool
     {
         $this->loadMissing('roles');

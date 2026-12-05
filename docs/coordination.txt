@@ -1,0 +1,44 @@
+Coordination & Teams — 3 December 2026
+
+Entry point: /coordination. /teams redirects to the Teams tab. My Work and the sidebar link to the workspace.
+
+Setup and workflow
+- Administrator: Teams > Department appointments. Appoint a Coordinator or Supervisor in each relevant department. A person can hold appointments in several departments; each department has one appointment per person.
+- Coordinator: create a department team and select an appointed supervisor. Supervisors manage their own teams; coordinators manage teams only in their appointed departments.
+- Open a team to add an available person or create an operator/assistant account, choose scoped capabilities, update membership permissions or release people. Account passwords are hashed; capabilities never assign global administration or approval roles.
+- Tasks & tests combines execution Tasks, legacy PlanTasks and requested Well Testing wells. Draft/reviewed/completed work cannot be assigned from this workspace.
+- Assign one task or preview up to 20 tasks in one department. Select a team, participating members, one primary operator, start time, duration per task and handover notes. Well Testing supports one operator plus one optional assistant. Members need Record capability.
+- Bulk intervals are consecutive in selection order, using Asia/Dubai input and UTC storage. Check availability before saving; the server checks again while saving.
+- My Work receives selected operators, assistants and the assigned team supervisor. Coordinators retain department coordination access without acquiring execution or final approval rights.
+
+Integrity and availability
+- A transaction updates the assignment ledger, participant snapshot, primary/direct assignment and operator pivots together. Well Testing updates its supervisor/team/operator/assistant fields in the same transaction.
+- Request UUIDs make retries idempotent. Expected assignment versions reject stale saves with HTTP 409. The full bulk batch rolls back if any item fails.
+- Source, team and user locks protect reassignment and membership operations. Work intervals and resource reservations reject overlapping assignments in both directions. Reordering an existing bulk assignment excludes only that selected batch's prior intervals.
+- Unscheduled work in progress blocks a person until scheduled or handed over. Unscheduled Well Testing assignments also reserve their test date; these records need explicit coordination rather than assuming availability.
+- A person belongs to one active team at a time. Release, removal of Record capability and archiving are blocked while that person has open work. Reservations must be cancelled/reassigned before release or archive.
+- Archive preserves teams, accounts, membership history and audits. Open work must be handed over first. Supervisor changes are blocked until the team's active work is handed over.
+- Every coordinated assignment stores immutable participant names/positions plus team/supervisor context and author/reason. Team activity records creation, permission changes, releases and archive. Historical assignments before this feature are not invented or backfilled.
+
+Compatibility and scalability
+- Existing Task, Department Task, MPFM supervisor and PlanTask assignment entry points use the central people adapter or refuse to overwrite team-managed work. Well Testing's older individual form stays available for unmanaged tests; coordinated tests direct users to the workspace.
+- Task editing cannot change the department or primary operator behind an active coordinated assignment. Existing approval states and their authorization remain separate.
+- Queues are paginated in SQL; only the active tab loads its lists. People schedule previews contain at most 100 upcoming assignments for the current page and explicitly do not claim that team membership implies free time.
+- The workspace coordinates the existing Tasks/PlanTasks/Well Testing records; it does not manufacture tasks from every standalone Wire Line/Integrity operation. Existing compatibility controllers remain in use.
+
+Validation
+- 164 PHP tests / 1,034 assertions; 28 JavaScript tests. npm build and UI compatibility checks passed.
+- 254 Blade sources; all 327 compiled templates parse successfully.
+- 14 dedicated coordinator tests cover scope, role separation, primary consistency, bulk rollback/reordering, idempotency, stale versions, release/archiving, snapshots, legacy tasks and Well Testing assignments.
+- MySQL smoke test assigned a Task and PlanTask, verified supervisor My Work and history, then rolled back all fixtures.
+- Browser review: desktop and 390px mobile; all four tabs, bulk GET preview, dark headings, create/edit team modals, account mode switch and archive confirmation. Temporary QA team was archived; no new access or credentials were granted during browser QA.
+- These checks are functional validation, not a production load test.
+
+Assignment notifications and My Work live refresh — 3 December 2026
+- Coordinator assignments now atomically notify the selected supervisor/operators/assistant and people removed during handover. Database delivery is synchronous and transactional; no mail channel is enabled.
+- Per-user work revisions trigger a scoped partial My Work refresh within the normal 10-second polling interval. Filters, pagination, focused inputs and unapplied typing are preserved. The notification bell refreshes on other authenticated pages too.
+- Task/PlanTask/Well Testing schedule and crew changes are shown in My Work; original deadlines remain separate. Existing approval permissions remain unchanged.
+- Validation now totals 170 PHP tests / 1,134 assertions and 37 JavaScript cases; browser appearance/removal and bell-count updates were verified without reload. See docs/my-work.txt for timing, backoff, transaction and identity safeguards.
+
+Searchable choices and inline creation — 4 December 2026
+- Added contextual, permission-checked Add new modals with nested form restoration and bulk membership. Members and categorical filters support multiple selections; individual relationships stay single. See docs/quick-options.txt for behavior, scope and validation.

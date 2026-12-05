@@ -12,11 +12,13 @@ use App\Models\User;
 use App\Models\WorkAssignment;
 use App\Services\CoordinationAccess;
 use App\Services\OperationsAccess;
+use App\Services\QuickOptions;
 use App\Services\WorkAssignmentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\InputBag;
 
 class TeamsController extends Controller
 {
@@ -66,11 +68,17 @@ class TeamsController extends Controller
         $supervisor = $coordination->coordinates($actor, $dept->id) ? User::findOrFail($d['supervisor_id'] ?? $actor->id) : $actor;
         abort_unless($supervisor->supervises($dept->code), 422, 'Select a supervisor appointed to this department.');
         $team = DB::transaction(function () use ($d, $supervisor, $dept, $access, $actor) {
+            $supervisor = User::whereKey($supervisor->id)->lockForUpdate()->firstOrFail();
+            abort_unless($supervisor->supervises($dept->code), 422, 'Select an appointed supervisor.');
             $team = OperationTeam::create(['name' => $d['name'], 'department_id' => $dept->id, 'supervisor_id' => $supervisor->id]);
             $access->audit($actor, 'team.created', 'team', $team->id, ['department_id' => $dept->id]);
 
             return $team;
         });
+
+        if ($r->header('X-Quick-Option') === 'team') {
+            return response()->json(['option' => app(QuickOptions::class)->result($team, 'team')], 201);
+        }
 
         return redirect()->route('teams.show', $team)->with('success', 'Team created. Add your crew below.');
     }
@@ -78,6 +86,18 @@ class TeamsController extends Controller
     public function member(Request $r, OperationTeam $team, OperationsAccess $access)
     {
         $this->manage($team);
+        if ($r->has('user_ids')) {
+            $bulk = $r->validate(['user_ids' => 'required|array|min:1|max:20', 'user_ids.*' => 'integer|distinct|exists:users,id', 'job' => 'required|in:operator,assistant_operator', 'capabilities' => 'required|array|min:1', 'capabilities.*' => Rule::in(array_keys(config('operations.capabilities')))]);
+            DB::transaction(function () use ($r, $team, $access, $bulk) {
+                foreach ($bulk['user_ids'] as $id) {
+                    $copy = $r->duplicate(null, ['user_id' => $id, 'job' => $bulk['job'], 'capabilities' => $bulk['capabilities']]);
+                    $copy->setJson(new InputBag(['user_id' => $id, 'job' => $bulk['job'], 'capabilities' => $bulk['capabilities']]));
+                    $this->member($copy, $team, $access);
+                }
+            }, 3);
+
+            return back()->with('success', count($bulk['user_ids']).' members added.');
+        }
         $d = $r->validate(['user_id' => 'nullable|required_without:name|exists:users,id', 'name' => 'nullable|required_without:user_id|string|max:255', 'email' => 'nullable|required_without:user_id|email|max:255|unique:users,email', 'password' => 'nullable|required_without:user_id|string|min:12|confirmed', 'job' => 'required|in:operator,assistant_operator', 'capabilities' => 'required|array|min:1', 'capabilities.*' => ['required', Rule::in(array_keys(config('operations.capabilities')))]]);
         DB::transaction(function () use ($d, $team, $r, $access) {
             $team = OperationTeam::whereKey($team->id)->lockForUpdate()->firstOrFail();
@@ -150,7 +170,9 @@ class TeamsController extends Controller
         $history = $team->members()->whereNotNull('released_at')->with('user')->latest('released_at')->paginate(10, ['*'], 'history_page');
         $assignments = WorkAssignment::with('actor')->where('team_id', $team->id)->latest()->paginate(10, ['*'], 'work_page');
 
-        return view('teams.show', compact('team', 'available', 'supervisors', 'history', 'assignments'));
+        $audits = DB::table('operation_audits as a')->leftJoin('users as u', 'u.id', '=', 'a.actor_id')->where('a.subject_type', 'team')->where('a.subject_id', $team->id)->select('a.event', 'a.created_at', 'u.name as actor')->orderByDesc('a.id')->limit(30)->get();
+
+        return view('teams.show', compact('team', 'available', 'supervisors', 'history', 'assignments', 'audits'));
     }
 
     public function update(Request $r, OperationTeam $team, OperationsAccess $audit)
@@ -200,9 +222,9 @@ class TeamsController extends Controller
             }
             $team->activeMembers()->update(['released_at' => now()]);
             $team->update(['archived_at' => now()]);
-            $audit->audit($r->user(),'team.archived','team',$team->id,['department_id' => $team->department_id]);
+            $audit->audit($r->user(), 'team.archived', 'team', $team->id, ['department_id' => $team->department_id]);
         });
 
-        return redirect()->route('coordination.index',['tab' => 'teams'])->with('success','Team archived. Accounts and work history are preserved.');
+        return redirect()->route('coordination.index', ['tab' => 'teams'])->with('success', 'Team archived. Accounts and work history are preserved.');
     }
 }

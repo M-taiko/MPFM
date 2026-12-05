@@ -28,16 +28,16 @@
     <form method="GET" class="panel" style="margin-top:18px;display:block">
         <div class="flt">
             <div class="f"><label class="lb">Well</label>
-                <select class="fc" name="well"><option value="">All wells</option>
-                    @foreach($wells as $w)<option value="{{ $w->id }}" @selected(request('well') == $w->id)>{{ $w->name }}</option>@endforeach
+                <select class="fc" name="well[]" multiple data-multi-filter="1"><option value="" @selected(\App\Support\MultiFilters::selected(request('well',null),""))>All wells</option>
+                    @foreach($wells as $w)<option value="{{ $w->id }}"  @selected(\App\Support\MultiFilters::selected(request('well',null),$w->id))>{{ $w->name }}</option>@endforeach
                 </select></div>
             <div class="f"><label class="lb">Type</label>
-                <select class="fc" name="type"><option value="">All types</option>
-                    @foreach(Op::TYPES as $k => $t)<option value="{{ $k }}" @selected(request('type') === $k)>{{ $t[0] }}</option>@endforeach
+                <select class="fc" name="type[]" multiple data-multi-filter="1"><option value="" @selected(\App\Support\MultiFilters::selected(request('type',null),""))>All types</option>
+                    @foreach(Op::TYPES as $k => $t)<option value="{{ $k }}"  @selected(\App\Support\MultiFilters::selected(request('type',null),$k))>{{ $t[0] }}</option>@endforeach
                 </select></div>
             <div class="f"><label class="lb">Status</label>
-                <select class="fc" name="status"><option value="">Any</option>
-                    @foreach(Op::STATUSES as $k => $l)<option value="{{ $k }}" @selected(request('status') === $k)>{{ $l }}</option>@endforeach
+                <select class="fc" name="status[]" multiple data-multi-filter="1"><option value="" @selected(\App\Support\MultiFilters::selected(request('status',null),""))>Any</option>
+                    @foreach(Op::STATUSES as $k => $l)<option value="{{ $k }}"  @selected(\App\Support\MultiFilters::selected(request('status',null),$k))>{{ $l }}</option>@endforeach
                 </select></div>
             <div class="f"><label class="lb">From</label><input class="fc" type="date" name="from" value="{{ request('from') }}"></div>
             <div class="f"><label class="lb">To</label><input class="fc" type="date" name="to" value="{{ request('to') }}"></div>

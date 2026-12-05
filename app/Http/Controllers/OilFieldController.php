@@ -5,7 +5,12 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreOilFieldRequest;
 use App\Http\Requests\UpdateOilFieldRequest;
 use App\Models\OilField;
+use App\Models\TestVessel;
+use App\Services\AssetHistory;
+use App\Services\AssetOverview;
 use App\Services\DataTable\OilFieldDataTableService;
+use App\Services\QuickOptions;
+use App\Support\MultiFilters;
 use Illuminate\Http\Request;
 
 class OilFieldController extends Controller
@@ -29,11 +34,11 @@ class OilFieldController extends Controller
 
         $fields = OilField::withCount(['towers', 'oilStrings', 'testVessels'])
             ->when($request->filled('q'), fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', '%'.$request->input('q').'%')->orWhere('code', 'like', '%'.$request->input('q').'%')))
-            ->when($request->filled('environment'), fn ($q) => $request->input('environment') === 'unclassified' ? $q->whereNull('environment') : $q->where('environment', $request->input('environment')))
-            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))
+            ->when($request->filled('environment'), fn ($q) => MultiFilters::nullable($q, 'environment', $request->input('environment'), 'unclassified'))
+            ->when($request->filled('status'), fn ($q) => $q->whereIn('status', MultiFilters::values($request->input('status'))))
             ->orderBy('name')->paginate(12)->withQueryString();
 
-        return view('oil_fields.index', ['fields' => $fields, 'overview' => app(\App\Services\AssetOverview::class)->build()]);
+        return view('oil_fields.index', ['fields' => $fields, 'overview' => app(AssetOverview::class)->build()]);
     }
 
     /**
@@ -51,6 +56,10 @@ class OilFieldController extends Controller
     {
         $oilField = OilField::create($request->validated());
 
+        if ($request->header('X-Quick-Option') === 'field') {
+            return response()->json(['option' => app(QuickOptions::class)->result($oilField, 'field')], 201);
+        }
+
         return redirect()->route('oil_fields.show', $oilField)
             ->with('success', 'Oil Field created successfully.');
     }
@@ -61,7 +70,7 @@ class OilFieldController extends Controller
     public function show(OilField $oilField)
     {
         $oilField->load(['towers' => fn ($q) => $q->withCount('oilStrings')->orderBy('name'), 'testVessels'])->loadCount(['oilStrings', 'mpfmTests', 'mpfmOperationalPlans']);
-        $freeVessels = \App\Models\TestVessel::whereNull('oil_field_id')->orderBy('name')->get();
+        $freeVessels = TestVessel::whereNull('oil_field_id')->orderBy('name')->get();
 
         return view('oil_fields.show', compact('oilField', 'freeVessels'));
     }
@@ -70,14 +79,14 @@ class OilFieldController extends Controller
     {
         $this->authorize('update', $oilField);
         $data = $request->validate(['test_vessel_id' => 'required|integer']);
-        $vessel = \App\Models\TestVessel::whereNull('oil_field_id')->findOrFail($data['test_vessel_id']);
+        $vessel = TestVessel::whereNull('oil_field_id')->findOrFail($data['test_vessel_id']);
         $this->authorize('update', $vessel);
         $vessel->update(['oil_field_id' => $oilField->id, 'location_id' => null]);
 
         return back()->with('success', 'Testing unit assigned to this field.');
     }
 
-    public function releaseVessel(OilField $oilField, \App\Models\TestVessel $testVessel)
+    public function releaseVessel(OilField $oilField, TestVessel $testVessel)
     {
         $this->authorize('update', $oilField);
         $this->authorize('update', $testVessel);
@@ -111,7 +120,7 @@ class OilFieldController extends Controller
      */
     public function destroy(OilField $oilField)
     {
-        if ($oilField->towers()->exists() || $oilField->testVessels()->exists() || app(\App\Services\AssetHistory::class)->hasHistory('oil_field_id', $oilField->id)) {
+        if ($oilField->towers()->exists() || $oilField->testVessels()->exists() || app(AssetHistory::class)->hasHistory('oil_field_id', $oilField->id)) {
             return back()->withErrors(['delete' => 'This field contains sites, testing units or operational history. Move its assets first, or mark it inactive.']);
         }
         $oilField->delete();

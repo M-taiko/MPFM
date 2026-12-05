@@ -26,14 +26,14 @@
 </div>
 <div>
 <label for="environment">Environment</label>
-<select id="environment" name="environment">
-<option value="">All environments</option>@foreach(\App\Models\OilField::ENVIRONMENTS as $key=>$meta)<option value="{{ $key }}" @selected(request('environment') === $key)>{{ $meta[0] }} ({{ $overview['types'][$key] ?? 0 }})</option>@endforeach<option value="unclassified" @selected(request('environment') === 'unclassified')>Unclassified</option>
+<select id="environment" name="environment[]" multiple data-multi-filter="1">
+<option value="" @selected(\App\Support\MultiFilters::selected(request('environment',null),""))>All environments</option>@foreach(\App\Models\OilField::ENVIRONMENTS as $key=>$meta)<option value="{{ $key }}"  @selected(\App\Support\MultiFilters::selected(request('environment',null),$key))>{{ $meta[0] }} ({{ $overview['types'][$key] ?? 0 }})</option>@endforeach<option value="unclassified"  @selected(\App\Support\MultiFilters::selected(request('environment',null),"unclassified"))>Unclassified</option>
 </select>
 </div>
 <div>
 <label for="status">Status</label>
-<select id="status" name="status">
-<option value="">All statuses</option>@foreach(['active','maintenance','inactive'] as $status)<option @selected(request('status') === $status)>{{ $status }}</option>@endforeach</select>
+<select id="status" name="status[]" multiple data-multi-filter="1">
+<option value="" @selected(\App\Support\MultiFilters::selected(request('status',null),""))>All statuses</option>@foreach(['active','maintenance','inactive'] as $status)<option @selected(request('status') === $status)>{{ $status }}</option>@endforeach</select>
 </div>
 <div class="asset-actions">
 <button class="abtn primary">Filter</button>

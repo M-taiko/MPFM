@@ -288,11 +288,11 @@
             <div class="ph"><h3><i class="fe fe-list"></i> All MPFM tests</h3><span class="sub">Filter, sort and open any test</span></div>
             <div class="filters">
                 <div><label>Oil field</label>
-                    <select id="oilFieldFilter" class="form-control"><option value="">All fields</option>@foreach($oilFields as $field)<option value="{{ $field->id }}">{{ $field->name }}</option>@endforeach</select></div>
+                    <select multiple data-multi-filter="1" id="oilFieldFilter" class="form-control"><option value="">All fields</option>@foreach($oilFields as $field)<option value="{{ $field->id }}">{{ $field->name }}</option>@endforeach</select></div>
                 <div><label>Tower</label>
-                    <select id="towerFilter" class="form-control"><option value="">All towers</option>@foreach($towers as $tower)<option value="{{ $tower->id }}">{{ $tower->name }}</option>@endforeach</select></div>
+                    <select multiple data-multi-filter="1" id="towerFilter" class="form-control"><option value="">All towers</option>@foreach($towers as $tower)<option value="{{ $tower->id }}">{{ $tower->name }}</option>@endforeach</select></div>
                 <div><label>Operator</label>
-                    <select id="userFilter" class="form-control"><option value="">All operators</option>@foreach($users as $user)<option value="{{ $user->id }}">{{ $user->name }}</option>@endforeach</select></div>
+                    <select multiple data-multi-filter="1" id="userFilter" class="form-control"><option value="">All operators</option>@foreach($users as $user)<option value="{{ $user->id }}">{{ $user->name }}</option>@endforeach</select></div>
                 <div><label>From</label><input type="date" id="dateFromFilter" class="form-control"></div>
                 <div><label>To</label><input type="date" id="dateToFilter" class="form-control"></div>
                 <button type="button" class="btn-r" id="resetFilters"><i class="fe fe-refresh-cw"></i> Reset</button>
@@ -348,6 +348,7 @@ $(document).ready(function () {
     $('#oilFieldFilter, #towerFilter, #userFilter, #dateFromFilter, #dateToFilter').on('change', function () { table.ajax.reload(); });
     $('#resetFilters').on('click', function () {
         $('#oilFieldFilter, #towerFilter, #userFilter, #dateFromFilter, #dateToFilter').val('');
+        window.SmartSelects?.refresh();
         table.ajax.reload();
     });
 });

@@ -79,6 +79,12 @@ Route::post('/register', [RegisterController::class, 'register']);
 | Dashboard
 |--------------------------------------------------------------------------
 */
+Route::middleware('auth')->prefix('quick-options')->name('quick_options.')->group(function(){
+    Route::get('/{kind}/create',[\App\Http\Controllers\QuickOptionsController::class,'create'])->name('create');
+    Route::get('/{kind}/options',[\App\Http\Controllers\QuickOptionsController::class,'options'])->name('options');
+    Route::post('/{kind}',[\App\Http\Controllers\QuickOptionsController::class,'store'])->name('store');
+});
+Route::get('/workspace/updates', \App\Http\Controllers\WorkspaceFeedController::class)->middleware('auth')->name('workspace.updates');
 Route::get('/my-work', [\App\Http\Controllers\MyWorkController::class, 'index'])->middleware('auth')->name('my_work.index');
 Route::get('/my-work/plan-tasks/{task}', [\App\Http\Controllers\MyWorkController::class, 'legacy'])->middleware('auth')->name('my_work.legacy');
 Route::get('/dashboard', [DashboardController::class, 'index'])
@@ -307,6 +313,8 @@ Route::middleware('auth')->group(function () {
     Route::get('well-testing/create', [WellTestingController::class, 'create'])->name('well_testing.create');
     Route::post('well-testing', [WellTestingController::class, 'store'])->name('well_testing.store');
     Route::match(['GET', 'POST'], 'well-testing/wells/{well}/compare', [WellTestComparisonController::class, 'show'])->name('well_testing.compare');
+    Route::get('well-testing/wells/{well}/results', [\App\Http\Controllers\WellTestResultsController::class, 'show'])->name('well_testing.results');
+    Route::get('tv-tests/{tvTest}/results', [\App\Http\Controllers\WellTestResultsController::class, 'report'])->name('tv_tests.results');
     Route::get('well-testing/wells/{well}', [WellTestingController::class, 'show'])->name('well_testing.show');
     Route::post('well-testing/wells/{well}/assign', [WellTestingController::class, 'assign'])->name('well_testing.assign');
     Route::post('well-testing/wells/{well}/report', [WellTestingController::class, 'report'])->name('well_testing.report');

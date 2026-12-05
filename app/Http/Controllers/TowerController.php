@@ -6,7 +6,10 @@ use App\Http\Requests\StoreTowerRequest;
 use App\Http\Requests\UpdateTowerRequest;
 use App\Models\OilField;
 use App\Models\Tower;
+use App\Services\AssetHistory;
 use App\Services\DataTable\TowerDataTableService;
+use App\Services\QuickOptions;
+use App\Support\MultiFilters;
 use Illuminate\Http\Request;
 
 class TowerController extends Controller
@@ -31,8 +34,8 @@ class TowerController extends Controller
         $oilFields = OilField::orderBy('name')->get();
         $assets = Tower::with('oilField')->whereHas('oilField')->withCount('oilStrings')
             ->when($request->filled('q'), fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', '%'.$request->input('q').'%')->orWhere('code', 'like', '%'.$request->input('q').'%')))
-            ->when($request->filled('oil_field_id'), fn ($q) => $q->where('oil_field_id', $request->input('oil_field_id')))
-            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))
+            ->when($request->filled('oil_field_id'), fn ($q) => $q->whereIn('oil_field_id', MultiFilters::values($request->input('oil_field_id'))))
+            ->when($request->filled('status'), fn ($q) => $q->whereIn('status', MultiFilters::values($request->input('status'))))
             ->orderBy('name')->paginate(20)->withQueryString();
 
         return view('towers.index', compact('oilFields', 'assets'));
@@ -54,6 +57,10 @@ class TowerController extends Controller
     public function store(StoreTowerRequest $request)
     {
         $tower = Tower::create($request->validated());
+
+        if ($request->header('X-Quick-Option') === 'tower') {
+            return response()->json(['option' => app(QuickOptions::class)->result($tower, 'tower')], 201);
+        }
 
         return redirect()->route('towers.show', $tower)
             ->with('success', 'Tower created successfully.');
@@ -95,7 +102,7 @@ class TowerController extends Controller
      */
     public function destroy(Tower $tower)
     {
-        if ($tower->oilStrings()->exists() || app(\App\Services\AssetHistory::class)->hasHistory('tower_id', $tower->id)) {
+        if ($tower->oilStrings()->exists() || app(AssetHistory::class)->hasHistory('tower_id', $tower->id)) {
             return back()->withErrors(['delete' => 'This site contains wells or operational history. Move its wells first, or mark it inactive.']);
         }
         $tower->delete();

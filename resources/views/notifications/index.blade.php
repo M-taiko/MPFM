@@ -4,6 +4,7 @@
 
 @section('css')
 <style>
+    html[data-bs-theme="dark"] .main-container .card-title { color: #e5effb; }
     .notification-card {
         transition: all 0.3s ease;
         border-left: 4px solid #667eea;
@@ -12,7 +13,7 @@
     }
 
     .notification-card.unread {
-        background: linear-gradient(135deg, #f0f4ff 0%, #ffffff 100%);
+        background: linear-gradient(135deg, #162b43 0%, #172236 100%);
         border-left-color: #667eea;
     }
 
@@ -105,10 +106,10 @@
                 // - TaskStatusNotification: has 'title', 'message', 'type', 'task_id', 'task_title', 'department', 'url'
                 // - Legacy (test_uploaded): has 'type' = 'test_uploaded', 'message', 'task_identifier', 'well_name', 'operator_name'
                 $isTaskNotification = isset($data['task_id']);
-                $notifTitle   = $data['title']   ?? ($data['type'] === 'test_uploaded' ? 'Test Uploaded' : 'Notification');
+                $notifTitle   = $data['title']   ?? (($data['type'] ?? '') === 'test_uploaded' ? 'Test Uploaded' : 'Notification');
                 $notifMessage = $data['message'] ?? 'No message';
                 $notifType    = $data['type']    ?? 'info';
-                $notifUrl     = $data['url']     ?? null;
+                $notifUrl = ($data['event'] ?? null) === 'work_assignment_changed' ? route('my_work.index') : ($data['url'] ?? null);
                 $iconMap = ['success' => 'fe-check-circle', 'warning' => 'fe-alert-triangle', 'danger' => 'fe-x-circle', 'info' => 'fe-info'];
                 $colorMap = ['success' => '#10b981', 'warning' => '#f59e0b', 'danger' => '#ef4444', 'info' => '#667eea'];
                 $icon  = $iconMap[$notifType]  ?? 'fe-bell';
@@ -137,17 +138,17 @@
                         </div>
 
                         <!-- Message -->
-                        <p style="margin: 0 0 0.75rem 0; color: #64748b; line-height: 1.6;">{{ $notifMessage }}</p>
+                        <p style="margin: 0 0 0.75rem 0; color: var(--bs-secondary-color); line-height: 1.6;">{{ $notifMessage }}</p>
 
                         <!-- Task details (TaskStatusNotification) -->
                         @if($isTaskNotification)
                         <div style="background: var(--bs-tertiary-bg); padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 0.75rem;">
                             <div class="row">
                                 <div class="col-md-6">
-                                    <small style="color: #64748b;"><strong>Task:</strong> {{ $data['task_title'] ?? 'N/A' }}</small>
+                                    <small style="color: var(--bs-secondary-color);"><strong>Task:</strong> {{ $data['task_title'] ?? 'N/A' }}</small>
                                 </div>
                                 <div class="col-md-6">
-                                    <small style="color: #64748b;"><strong>Department:</strong> {{ $data['department'] ?? '—' }}</small>
+                                    <small style="color: var(--bs-secondary-color);"><strong>Department:</strong> {{ $data['department'] ?? '—' }}</small>
                                 </div>
                             </div>
                         </div>
@@ -156,13 +157,13 @@
                         <div style="background: var(--bs-tertiary-bg); padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 0.75rem;">
                             <div class="row">
                                 <div class="col-md-6">
-                                    <small style="color: #64748b;"><strong>Task:</strong> {{ $data['task_identifier'] ?? 'N/A' }}</small>
+                                    <small style="color: var(--bs-secondary-color);"><strong>Task:</strong> {{ $data['task_identifier'] ?? 'N/A' }}</small>
                                 </div>
                                 <div class="col-md-6">
-                                    <small style="color: #64748b;"><strong>Well:</strong> {{ $data['well_name'] ?? 'N/A' }}</small>
+                                    <small style="color: var(--bs-secondary-color);"><strong>Well:</strong> {{ $data['well_name'] ?? 'N/A' }}</small>
                                 </div>
                                 <div class="col-md-6 mt-1">
-                                    <small style="color: #64748b;"><strong>Operator:</strong> {{ $data['operator_name'] ?? 'N/A' }}</small>
+                                    <small style="color: var(--bs-secondary-color);"><strong>Operator:</strong> {{ $data['operator_name'] ?? 'N/A' }}</small>
                                 </div>
                             </div>
                         </div>
@@ -248,7 +249,7 @@
                     <div class="viewer-item" style="padding: 1rem; border-bottom: 1px solid #e3e6f0; display: flex; justify-content: space-between; align-items: center;">
                         <div>
                             <h6 style="margin: 0 0 0.25rem 0; font-weight: 600; color: var(--bs-body-color);">${viewer.user_name}</h6>
-                            <small style="color: #64748b;">
+                            <small style="color: var(--bs-secondary-color);">
                                 <i class="fe fe-tag" style="font-size: 0.7rem;"></i>
                                 ${viewer.user_role}
                             </small>

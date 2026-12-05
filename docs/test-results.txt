@@ -1,0 +1,20 @@
+Unified Well Test Results and MPFM Comparison - 05 December 2026
+
+Entry points: Execution workspace > Results & MPFM, or report > Unified results & MPFM.
+Routes: well-testing/wells/{well}/results and tv-tests/{tvTest}/results.
+The existing well_testing.compare route remains compatible and accepts GET/POST.
+
+Measured data: per-choke SQL averages use included readings only. Exclusions remain in paginated history. No overall production-rate mean is calculated across different openings. Each metric uses its own non-null count.
+Simulations: stored scenario estimates and source points are preserved, separately labelled SIMULATED. Later measurements do not recompute old scenarios.
+Reports: persisted values, status and selected reading IDs remain authoritative; no recalculation of approved reports. Historical reports without a reading session show explicit unavailable states.
+
+MPFM: scoped to the same oil string. Up to 200 latest candidates (approved first), plus an explicitly selected older reference. Users must confirm original field, metric or metric_k units. Field uses B/D, MMscf/d, psia, Fahrenheit, scf/STB. Metric uses m3/d oil, m3/d gas (or 1000 m3/d for metric_k), bara, Celsius, m3/m3 GOR. Pressure must be absolute. Dates, recorded choke, stored quality score and missing-data percentage are disclosed. API/SG not present on the imported MPFM record remain unavailable; BS&W is never substituted with water cut.
+Signed delta = selected result - normalized MPFM. Relative percent = 100 * delta / abs(MPFM); missing or zero references yield unavailable percentages. Water cut/BS&W use percentage points; temperature/API/SG use absolute differences. Oil/gas/pressure/GOR support relative percentages. Configurable <=5% / <=10% bands are screening only, never scientific acceptance or approval.
+
+Quality: included/excluded counts; missing/out-of-range required entry values; sample count per opening; open-step flag; population oil-rate CV per opening with 5% screening threshold; oil range; unlinked readings; calibration date coverage; optional fluid-property availability. No CV across openings and no invented overall quality score. Minimum sample count defaults to 3 and does not prove physical stability.
+Snapshots: comparison access and parent-record authorization required server-side; units and operating-condition confirmation mandatory. Version 2 snapshots preserve source/reference values, normalized metrics, quality, configured bands and assumptions, protected by HMAC. Integrity failure withholds saved values. Existing reports/snapshots are retained.
+
+Scalability: grouped aggregates in SQL; 12 steps, 8 scenarios, 25 readings, 8 saved comparisons per page. Inspect retains reference/units and selects older records across pagination. Reading-step filter is multi-select; relational source/reference remain single-select.
+Authorization: viewing requires request/report policy. MPFM query and save also require department compare capability or configured office role. Record-only operator may view assigned results without MPFM access. Foreign-well steps/scenarios/references are rejected. Presentation uses existing dark theme, keyboard controls, responsive metric/source cards and section links; no new client chart dependency.
+
+Validation: 185 PHP tests / 1272 assertions, 45 JavaScript tests; Bootstrap UI checks/build and compiled Blade syntax verification. Five new feature tests cover per-step exclusions, missing/zero reference, explicit units, permissions/foreign records, simulation snapshots/tampering and historical/empty states. Browser QA uses synthetic QA Training Well 01 (WT-205), report584, scenario7 and a clearly marked synthetic MPFM reference. Calibration remains Not recorded; no certificate was fabricated.

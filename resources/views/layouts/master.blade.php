@@ -20,6 +20,7 @@
  </div>
  @include('layouts.workspace-help')
  @include('layouts.confirm-dialog')
+ @include('layouts.quick-options')
  @include('layouts.footer-scripts')
  @yield('scripts')
  @stack('scripts')

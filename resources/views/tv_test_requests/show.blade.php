@@ -38,7 +38,7 @@
         <main>
             <section class="asset-panel">
                 <div class="asset-panel-head"><div><div class="eyebrow mb-2">Testing workflow</div><h2>Wells &amp; reports</h2></div><span class="live-count" id="well-count">{{ $total }} wells</span></div>
-                <div class="rq-filters"><label for="well-search" class="visually-hidden">Search wells or operators</label><input id="well-search" type="search" placeholder="Search wells or operators…"><label for="well-status" class="visually-hidden">Filter well status</label><select id="well-status"><option value="">All statuses</option>@foreach(['pending','in_progress','submitted','approved','rejected'] as $status)<option value="{{ $status }}">{{ $labels[$status] }}</option>@endforeach</select></div>
+                <div class="rq-filters"><label for="well-search" class="visually-hidden">Search wells or operators</label><input id="well-search" type="search" placeholder="Search wells or operators…"><label for="well-status" class="visually-hidden">Filter well status</label><select multiple data-multi-filter="1" id="well-status"><option value="">All statuses</option>@foreach(['pending','in_progress','submitted','approved','rejected'] as $status)<option value="{{ $status }}">{{ $labels[$status] }}</option>@endforeach</select></div>
                 <div class="asset-table-wrap">
                     <table class="asset-table" id="request-wells"><thead><tr><th>Well / string</th><th>Status</th><th>Operator</th><th>Readings</th><th>Actions</th></tr></thead><tbody>
                     @foreach($wells as $well)
@@ -90,7 +90,7 @@
 <script>
 (function(){
     const search=document.getElementById('well-search'), status=document.getElementById('well-status'), rows=Array.from(document.querySelectorAll('[data-well-row]'));
-    function filter(){const term=search.value.trim().toLocaleLowerCase();let visible=0;rows.forEach(row=>{const match=(!status.value||row.dataset.status===status.value)&&(!term||row.dataset.search.includes(term));row.hidden=!match;if(match)visible++;});document.getElementById('no-wells').hidden=visible>0;document.getElementById('well-count').textContent=visible+' of '+rows.length+' wells';}
+    function filter(){const term=search.value.trim().toLocaleLowerCase();const selected=[...status.selectedOptions].map(o=>o.value).filter(Boolean);let visible=0;rows.forEach(row=>{const match=(!selected.length||selected.includes(row.dataset.status))&&(!term||row.dataset.search.includes(term));row.hidden=!match;if(match)visible++;});document.getElementById('no-wells').hidden=visible>0;document.getElementById('well-count').textContent=visible+' of '+rows.length+' wells';}
     search.addEventListener('input',filter);status.addEventListener('change',filter);
 })();
 </script>

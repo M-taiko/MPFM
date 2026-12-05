@@ -6,6 +6,7 @@ use App\Models\Department;
 use App\Models\PlanTask;
 use App\Models\User;
 use App\Services\WorkAssignmentService;
+use App\Support\MultiFilters;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -101,7 +102,7 @@ class DepartmentController extends Controller
 
         // Filter by status
         if ($request->has('status') && $request->status !== '') {
-            $query->where('completion_status', $request->status);
+            $query->whereIn('completion_status', MultiFilters::values($request->status));
         }
 
         // Filter by state
@@ -111,7 +112,7 @@ class DepartmentController extends Controller
 
         // Filter by priority
         if ($request->has('priority') && $request->priority !== '') {
-            $query->where('priority', $request->priority);
+            $query->whereIn('priority', MultiFilters::values($request->priority));
         }
 
         // Search

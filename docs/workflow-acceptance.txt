@@ -1,0 +1,44 @@
+Operational workflow acceptance review - 5 December 2026
+
+Scope
+Real browser review on the local MySQL demo application at 127.0.0.1:8002. Independent accounts exercised administrator, coordinator, supervisor, operator, assistant, replacement operator, Job Officer reviewer, HQ Office, Head Office, DSL and an unassigned user. The browser cycle covered Well Testing from request through independent approval. A separate MPFM task verified cross-department My Work visibility; this review does not claim every department operation was manually executed, a production load test or an independent penetration test.
+
+Scenario and evidence
+- Administrator department appointments and team capabilities inspected. QA coordinator and supervisor appointed in two departments; team operator/assistant capabilities are department-scoped, not global roles.
+- Supervisor created request 175 / well test WT-205 / QA Training Well 01 through the UI.
+- Coordinator searched for the well, previewed its team, chose operator/assistant and primary, checked availability, and saved the assignment through the UI.
+- Operator login landed on My Work with the Well Testing assignment and an MPFM task. Supervisor and assistant also saw their own assignment; notification bell showed the assignment notification.
+- Operator created actual choke step 16/64 from 08:00 to 08:20, and saved one manual reading including optional API, BS&W and SG.
+- Assistant created actual choke step 32/64 from 08:30 to 08:50 and pasted two TSV rows in the Excel paste area, previewed and saved them without uploading a file.
+- Assistant attached simulation 7 for 24/64. At creation time its measured step averages were 100 and 202 B/D, producing 151 B/D. The scenario remains a snapshot, separate from later readings and the final report.
+- HQ, Head Office and DSL each opened the live feed read-only. While HQ remained open, the official WellTestReadingService saved a fourth QA reading as the assigned supervisor; it appeared automatically without reload. This concurrent producer used the application service, not direct database insertion.
+- WorkAssignmentService handed the QA test to the replacement operator while the original operator's My Work page remained open. The test disappeared automatically and a handover notification arrived. Replacement login showed the assignment. The service restored the original operator to complete the scenario.
+- Unassigned user was denied the direct well test URL with a dark 403 page.
+- Supervisor prepared report 584 using only readings 1747 and 1748 at 32/64. Mean oil 202 B/D, gas 2.02 MMscf/d, WC 12%, pressure 210 psia, temperature 102 F. Author approval was unavailable; server tests reject it.
+- Job Officer returned the report with a required reason. The author corrected notes and resubmitted. The independent reviewer approved it. Four immutable history versions verified integrity: submitted, rejected, submitted, approved. Request completed; test remained accessible under Completed / closed in My Work.
+- Desktop and 390px My Work layout reviewed. Browser console had no JavaScript errors in final checks. Screenshots in the Arabic PDF are actual captures; some crop to the relevant area.
+
+Fixes
+1. Qualified work search and hierarchy filter columns so coordinator assignment joins cannot make title ambiguous on MySQL. Added a regression request that reproduces the joined search.
+2. Cast validated browser duration strings before Carbon minute arithmetic in both crew availability and assignment save. Added a form-string integration test covering availability, notifications and each participant's My Work.
+3. Added User.positionLabel for actual active department jobs/team positions. Header/sidebar show Coordinator/Supervisor/Operator/Assistant rather than generic User without assigning global roles.
+4. Added permission-based review forms to the report and version history, independent-author guidance, required return reason and confirmation UI. WellTestReview now also checks the locked report's visibility, preventing another team's supervisor reviewing by guessed ID.
+5. Report directory, totals, averages, equipment test counts and per-well trends now use the existing visibleTo scope. Opening a new revision also requires report view authorization. Added foreign-supervisor directory/statistics/review/revision regressions.
+6. Returned report workspace shows the reason prominently and retains saved reading selections and report notes. Submitted/approved selections remain visibly checked and disabled for traceability.
+7. Assignment notification links resolve from the current request route in both the dropdown and notification directory, including old notifications created under a different APP_URL.
+8. Choke scenario and report history times use Asia/Dubai consistently.
+9. My Work renders full labeled cards under 640px, keeping schedule, status and the Open work action visible without horizontal table scrolling. Verified on a separate temporary QA task assigned to the administrator; that task was soft deleted after capture.
+
+Validation
+- 180 PHP tests, 1,226 assertions passed using isolated in-memory SQLite.
+- 45 JavaScript tests passed.
+- npm run check:ui: Bootstrap 5.3.9, 259 Blade sources and LTR/RTL assets passed.
+- npm run build passed. All 332 compiled templates parsed with zero failures.
+- Targeted fixes were also re-exercised in the browser on MySQL.
+- Automated tests cover availability conflicts, stale/idempotent assignments, role scopes, notification transactions, reading validation, report revisions and independent review; browser evidence does not replace those assertions.
+
+Demo fixture closure
+Request 175 remains completed; report 584 remains approved with four readings and four revisions as administrator-visible evidence. QA MPFM task was soft deleted, the training team archived, memberships released, QA department appointments and global roles removed, passwords rotated to unrevealed random values and QA sessions revoked. No existing real user permissions were changed. The browser was restored to the original administrator session. No fake calibration certificate was added; the demo warning was retained. Real operations should verify equipment calibration before execution and approval.
+
+Deliverable
+Arabic illustrated guide: MPFM-Workflow-Guide-AR.pdf, 25 landscape A4 pages, saved to the Windows Desktop. It contains no passwords. Browser screenshots and the generation source were retained in the task artifact workspace, not in the public web directory.

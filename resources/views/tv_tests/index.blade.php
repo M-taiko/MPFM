@@ -283,11 +283,11 @@
             <div class="ph"><h3><i class="fe fe-list"></i> All tests</h3><span class="sub">Filter, sort and open any test</span></div>
             <div class="filters">
                 <div><label>Oil field</label>
-                    <select id="oilFieldFilter" class="form-control"><option value="">All fields</option>@foreach($oilFields as $field)<option value="{{ $field->id }}">{{ $field->name }}</option>@endforeach</select></div>
+                    <select multiple data-multi-filter="1" id="oilFieldFilter" class="form-control"><option value="">All fields</option>@foreach($oilFields as $field)<option value="{{ $field->id }}">{{ $field->name }}</option>@endforeach</select></div>
                 <div><label>Well testing</label>
-                    <select id="testVesselFilter" class="form-control"><option value="">All vessels</option>@foreach($testVessels as $vessel)<option value="{{ $vessel->id }}">{{ $vessel->name }}</option>@endforeach</select></div>
+                    <select multiple data-multi-filter="1" id="testVesselFilter" class="form-control"><option value="">All vessels</option>@foreach($testVessels as $vessel)<option value="{{ $vessel->id }}">{{ $vessel->name }}</option>@endforeach</select></div>
                 <div><label>Status</label>
-                    <select id="statusFilter" class="form-control"><option value="">All status</option><option value="draft">Draft</option><option value="submitted">Submitted</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>
+                    <select multiple data-multi-filter="1" id="statusFilter" class="form-control"><option value="">All status</option><option value="draft">Draft</option><option value="submitted">Submitted</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>
                 <div><label>From</label><input type="date" id="dateFromFilter" class="form-control"></div>
                 <div><label>To</label><input type="date" id="dateToFilter" class="form-control"></div>
                 <button type="button" class="btn-r" id="resetFilters"><i class="fe fe-refresh-cw"></i> Reset</button>
@@ -343,6 +343,7 @@ $(document).ready(function () {
     $('#oilFieldFilter, #testVesselFilter, #statusFilter, #dateFromFilter, #dateToFilter').on('change', function () { table.draw(); });
     $('#resetFilters').on('click', function () {
         $('#oilFieldFilter, #testVesselFilter, #statusFilter, #dateFromFilter, #dateToFilter').val('');
+        window.SmartSelects?.refresh();
         table.draw();
     });
 });

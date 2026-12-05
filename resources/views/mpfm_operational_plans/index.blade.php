@@ -25,7 +25,7 @@
                 <div class="row mb-3">
                     <div class="col-md-3">
                         <label>Filter by Oil Field:</label>
-                        <select class="form-control" id="oilFieldFilter">
+                        <select multiple data-multi-filter="1" class="form-control" id="oilFieldFilter">
                             <option value="">All Oil Fields</option>
                             @foreach($oilFields as $field)
                             <option value="{{ $field->id }}">{{ $field->name }}</option>
@@ -34,7 +34,7 @@
                     </div>
                     <div class="col-md-3">
                         <label>Filter by Tower:</label>
-                        <select class="form-control" id="towerFilter">
+                        <select multiple data-multi-filter="1" class="form-control" id="towerFilter">
                             <option value="">All Towers</option>
                             @foreach($towers as $tower)
                             <option value="{{ $tower->id }}">{{ $tower->name }}</option>
@@ -43,7 +43,7 @@
                     </div>
                     <div class="col-md-3">
                         <label>Filter by Status:</label>
-                        <select class="form-control" id="statusFilter">
+                        <select multiple data-multi-filter="1" class="form-control" id="statusFilter">
                             <option value="">All Statuses</option>
                             <option value="draft">Draft</option>
                             <option value="active">Active</option>

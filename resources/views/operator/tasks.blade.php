@@ -39,12 +39,12 @@
                             <div class="col-md-3">
                                 <div class="form-group">
                                     <label>Status</label>
-                                    <select name="status" class="form-control">
-                                        <option value="">All Status</option>
-                                        <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
-                                        <option value="in_progress" {{ request('status') == 'in_progress' ? 'selected' : '' }}>In Progress</option>
-                                        <option value="completed" {{ request('status') == 'completed' ? 'selected' : '' }}>Completed</option>
-                                        <option value="failed" {{ request('status') == 'failed' ? 'selected' : '' }}>Failed</option>
+                                    <select name="status[]" multiple data-multi-filter="1" class="form-control">
+                                        <option value="" @selected(\App\Support\MultiFilters::selected(request('status',null),""))>All Status</option>
+                                        <option value="pending"  @selected(\App\Support\MultiFilters::selected(request('status',null),"pending"))>Pending</option>
+                                        <option value="in_progress"  @selected(\App\Support\MultiFilters::selected(request('status',null),"in_progress"))>In Progress</option>
+                                        <option value="completed"  @selected(\App\Support\MultiFilters::selected(request('status',null),"completed"))>Completed</option>
+                                        <option value="failed"  @selected(\App\Support\MultiFilters::selected(request('status',null),"failed"))>Failed</option>
                                     </select>
                                 </div>
                             </div>

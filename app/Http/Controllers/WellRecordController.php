@@ -73,6 +73,7 @@ class WellRecordController extends Controller
     {
         $data = $r->validate(['reason' => 'required|string|min:10|max:2000']);
         $report = $this->report($kind, $id);
+        $this->authorize('view', $report);
         $code = $kind === 'mpfm' ? 'MPFM' : 'WELL_TESTING';
         abort_unless($r->user()->isStrictAdmin() || $r->user()->supervises($code), 403);
         DB::transaction(function () use ($report, $r, $data, $kind) {

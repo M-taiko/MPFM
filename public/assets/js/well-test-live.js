@@ -37,8 +37,8 @@
         function untouched(tr) {return Array.from(tr.querySelectorAll('input')).filter(el=>el.dataset.key!=='recorded_at').every(el=>el.value==='');}
         function trimRecords(keepEarlier=false){if(records.size<=2000)return;const ids=Array.from(records.keys()).sort((a,b)=>a-b);(keepEarlier?ids.reverse():ids).slice(0,records.size-2000).forEach(id=>records.delete(id));hasEarlier=true;}
         function renderRecords(highlight) {
-            const selected=$('filter-well').value,body=$('saved-rows');body.replaceChildren();
-            const rows=Array.from(records.values()).filter(r=>!selected || String(r.well_id)===selected).sort((a,b)=>b.id-a.id);
+            const selected=[...$('filter-well').selectedOptions].map(o=>o.value).filter(Boolean),body=$('saved-rows');body.replaceChildren();
+            const rows=Array.from(records.values()).filter(r=>!selected.length || selected.includes(String(r.well_id))).sort((a,b)=>b.id-a.id);
             const fragment=document.createDocumentFragment();
             rows.forEach(r=>{
                 const tr=node('tr');tr.dataset.id=r.id;if(highlight && highlight.has(r.id))tr.classList.add('reading-new');

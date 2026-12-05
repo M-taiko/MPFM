@@ -26,7 +26,7 @@
                                placeholder="Filter by title..." />
                     </div>
                     <div class="col-md-3">
-                        <select id="stateFilter" class="form-select form-select-sm">
+                        <select multiple data-multi-filter="1" id="stateFilter" class="form-select form-select-sm">
                             <option value="">All States</option>
                             @foreach (App\Enums\TaskState::cases() as $state)
                                 <option value="{{ $state->value }}">{{ $state->label() }}</option>
@@ -34,7 +34,7 @@
                         </select>
                     </div>
                     <div class="col-md-3">
-                        <select id="departmentFilter" class="form-select form-select-sm">
+                        <select multiple data-multi-filter="1" id="departmentFilter" class="form-select form-select-sm">
                             <option value="">All Departments</option>
                             @foreach ($departments as $dept)
                                 <option value="{{ $dept->id }}">{{ $dept->name }}</option>
@@ -160,8 +160,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function filterTasks() {
         const titleValue = taskFilter.value.toLowerCase();
-        const stateValue = stateFilter.value;
-        const deptValue = departmentFilter.value;
+        const stateValue = [...stateFilter.selectedOptions].map(o=>o.value).filter(Boolean);
+        const deptValue = [...departmentFilter.selectedOptions].map(o=>o.value).filter(Boolean);
 
         document.querySelectorAll('.task-row').forEach(row => {
             const title = row.dataset.title;
@@ -169,8 +169,8 @@ document.addEventListener('DOMContentLoaded', function () {
             const dept = row.dataset.department;
 
             const titleMatch = title.includes(titleValue);
-            const stateMatch = !stateValue || state === stateValue;
-            const deptMatch = !deptValue || dept === deptValue;
+            const stateMatch = !stateValue.length || stateValue.includes(state);
+            const deptMatch = !deptValue.length || deptValue.includes(dept);
 
             row.style.display = titleMatch && stateMatch && deptMatch ? '' : 'none';
         });
@@ -180,6 +180,7 @@ document.addEventListener('DOMContentLoaded', function () {
         taskFilter.value = '';
         stateFilter.value = '';
         departmentFilter.value = '';
+        window.SmartSelects?.refresh();
         filterTasks();
     };
 
