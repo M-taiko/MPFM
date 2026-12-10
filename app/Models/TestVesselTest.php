@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domains\Packages\Models\EquipmentPackage;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,7 +15,7 @@ class TestVesselTest extends Model
     protected $table = 'test_vessel_tests';
 
     protected $fillable = [
-        'test_vessel_id',
+        'test_vessel_id', 'equipment_package_id', 'scheduled_at', 'package_snapshot',
         'user_id',
         'oil_field_id',
         'tower_id',
@@ -36,7 +37,18 @@ class TestVesselTest extends Model
         'reviewed_at',
     ];
 
+    public function equipmentPackage()
+    {
+        return $this->belongsTo(EquipmentPackage::class)->withTrashed();
+    }
+
+    public function getTestingUnitNameAttribute(): string
+    {
+        return $this->package_snapshot['name'] ?? $this->equipmentPackage?->name ?? $this->testVessel?->name ?? 'Unspecified unit';
+    }
+
     protected $casts = [
+        'scheduled_at' => 'datetime', 'package_snapshot' => 'array',
         'test_date' => 'date', 'reading_selection' => 'array',
         'shift' => 'string',
         'oil_rate' => 'decimal:2',
@@ -123,7 +135,7 @@ class TestVesselTest extends Model
      */
     public function scopeVisibleTo($query, User $user)
     {
-        if ($user->hasAnyRole(config('well_testing.viewer_roles')) || $user->can('view_live_well_tests')) {
+        if ($user->appointments()->where('job','department_admin')->whereHas('department',fn($d)=>$d->where('code','WELL_TESTING')->where('is_active',true))->exists() || $user->hasAnyRole(config('well_testing.viewer_roles')) || $user->can('view_live_well_tests')) {
             return $query;
         }
 

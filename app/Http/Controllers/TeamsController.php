@@ -24,6 +24,7 @@ class TeamsController extends Controller
 {
     private function manage(OperationTeam $team): void
     {
+        abort_if(config('packages.enabled') && $team->equipment_package_id, 422, 'Manage this crew through its equipment package and crew change approvals.');
         abort_unless(app(CoordinationAccess::class)->team(auth()->user(), $team), 403);
         abort_if($team->archived_at, 422, 'This team is archived.');
     }
@@ -163,6 +164,9 @@ class TeamsController extends Controller
     public function show(Request $r, OperationTeam $team)
     {
         abort_unless(app(CoordinationAccess::class)->team($r->user(), $team), 403);
+        if (config('packages.enabled') && $team->equipment_package_id) {
+            return redirect()->route('packages.show', [$team->equipment_package_id, 'tab' => 'crew']);
+        }
         $r->validate(['q' => 'nullable|string|max:100']);
         $team->load(['department', 'supervisor', 'activeMembers.user']);
         $available = User::whereDoesntHave('teamMemberships', fn ($q) => $q->whereNull('released_at'))->whereDoesntHave('appointments', fn ($q) => $q->whereIn('job', ['supervisor', 'coordinator']))->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', array_merge(config('operations.office_roles'), ['full_access', 'mpfm_supervisor', 'department_supervisor', 'department_manager', 'supervisor'])))->when($r->filled('q'), fn ($q) => $q->where(fn ($s) => $s->where('name', 'like', '%'.$r->q.'%')->orWhere('email', 'like', '%'.$r->q.'%')))->orderBy('name')->paginate(12)->withQueryString();

@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Models\Department;
 use App\Models\TestVessel;
 use App\Models\User;
 
@@ -20,6 +21,15 @@ class TestVesselPolicy
      */
     public function view(User $user, TestVessel $testVessel): bool
     {
+        if (config('packages.enabled') && $testVessel->department_id) {
+            if ($user->isStrictAdmin()) {
+                return true;
+            }
+            $code = Department::find($testVessel->department_id)?->code;
+
+            return $code && $user->departmentCan($code);
+        }
+
         return ($user->departmentCan('WELL_TESTING') || $user->departmentCan('MPFM') || $user->departmentCan('WIRELINE') || $user->departmentCan('WELL_INTEGRITY')) || $user->hasAnyRole(['admin', 'job_officer', 'surveillance_supervisor', 'mpfm_operator', 'department_manager']);
     }
 
@@ -36,6 +46,15 @@ class TestVesselPolicy
      */
     public function update(User $user, TestVessel $testVessel): bool
     {
+        if (config('packages.enabled') && $testVessel->department_id) {
+            if ($user->isStrictAdmin()) {
+                return true;
+            }
+            $code = Department::find($testVessel->department_id)?->code;
+
+            return $code && $user->supervises($code);
+        }
+
         return ($user->supervises('WELL_TESTING') || $user->supervises('MPFM') || $user->supervises('WIRELINE') || $user->supervises('WELL_INTEGRITY')) || $user->hasAnyRole(['admin', 'job_officer', 'surveillance_supervisor']);
     }
 

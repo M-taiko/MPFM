@@ -228,7 +228,7 @@
     $yi = 324 - $waterH;
     $oilTop = 220;
 
-    $vesselName = $tvTest->testVessel->name ?? 'Testing Unit';
+    $vesselName = $tvTest->testing_unit_name;
     $stringName = $tvTest->oilString->name ?? '—';
     $status = $tvTest->status;
     $mpfm = $tvTest->mpfmTest;
@@ -553,7 +553,7 @@
         <div class="panel rv">
             <div class="ph"><h3><i class="fe fe-info"></i> Test information</h3></div>
             <div class="infog">
-                <div class="info"><div class="l"><i class="fe fe-anchor"></i> Well testing</div><div class="v">@if($tvTest->testVessel)<a href="{{ route('test_vessels.show', $tvTest->testVessel->id) }}">{{ $tvTest->testVessel->name }}</a>@else — @endif</div></div>
+                <div class="info"><div class="l"><i class="fe fe-anchor"></i> Well testing</div><div class="v">@if($tvTest->equipment_package_id){{ $tvTest->testing_unit_name }}@elseif($tvTest->testVessel)<a href="{{ route('test_vessels.show', $tvTest->testVessel->id) }}">{{ $tvTest->testing_unit_name }}</a>@else — @endif</div></div>
                 <div class="info"><div class="l"><i class="fe fe-layers"></i> Oil field</div><div class="v">@if($tvTest->oilField)<a href="{{ route('oil_fields.show', $tvTest->oilField->id) }}">{{ $tvTest->oilField->name }}</a>@else — @endif</div></div>
                 <div class="info"><div class="l"><i class="fe fe-corner-down-right"></i> Tower</div><div class="v">@if($tvTest->tower)<a href="{{ route('towers.show', $tvTest->tower->id) }}">{{ $tvTest->tower->name }}</a>@else — @endif</div></div>
                 <div class="info"><div class="l"><i class="fe fe-trending-up"></i> Oil string</div><div class="v">{{ $stringName }}</div></div>

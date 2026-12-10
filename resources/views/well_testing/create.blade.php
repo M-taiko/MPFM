@@ -1,10 +1,32 @@
 @extends('layouts.master')
 @section('title','New Well Test')
 @section('css') @include('assets._style') @endsection
-@section('content')<div class="assets"><div class="asset-hero"><div><div class="eyebrow">Well Testing</div><h1>Request a new test</h1><p>Select one well and assign the supervisor responsible for its execution.</p></div><a class="abtn" href="{{ route('well_testing.index') }}">All tests</a></div>@include('assets._messages')
-@if($supervisors->isEmpty())<div class="asset-panel"><p>No Well Testing supervisors have been appointed yet.</p>@if(auth()->user()->isStrictAdmin())<a class="abtn primary" href="{{ route('teams.index') }}">Appoint a Well Testing supervisor in Teams &amp; Jobs</a>@endif</div>@endif
-<form method="POST" action="{{ route('well_testing.store') }}" class="asset-panel">@csrf<div class="asset-form-grid"><div><label for="field">Oil field</label><select id="field" name="oil_field_id" required><option value="">Select field</option>@foreach($fields as $f)<option value="{{ $f->id }}" @selected(old('oil_field_id')==$f->id)>{{ $f->name }}</option>@endforeach</select></div><div><label for="tower">Tower / site</label><select id="tower" name="tower_id" required></select></div><div><label for="well">Well / string</label><select id="well" name="oil_string_id" required></select></div><div><label>Testing unit</label><select name="test_vessel_id" required><option value="">Select testing unit</option>@foreach($vessels as $v)<option value="{{ $v->id }}" @selected(old('test_vessel_id')==$v->id)>{{ $v->name }} · {{ $v->typeLabel() }}</option>@endforeach</select></div><div><label>Well Testing supervisor</label><select name="supervisor_id" required><option value="">Select supervisor</option>@foreach($supervisors as $u)<option value="{{ $u->id }}" @selected(old('supervisor_id')==$u->id)>{{ $u->name }}</option>@endforeach</select><small>Department jobs are managed in Teams &amp; Jobs.</small></div><div><label>Scheduled date</label><input name="test_date" type="date" required value="{{ old('test_date',now()->toDateString()) }}"></div><div><label>Shift</label><select name="shift">@foreach(['morning','afternoon','night'] as $shift)<option @selected(old('shift')===$shift)>{{ $shift }}</option>@endforeach</select></div><div class="full"><label>Instructions</label><textarea name="notes" maxlength="3000">{{ old('notes') }}</textarea></div></div><button class="abtn primary mt-4" @disabled($supervisors->isEmpty())>Create &amp; assign test</button></form></div>@endsection
-@section('js')<script>
+@section('content')
+<div class="assets">
+ <div class="asset-hero"><div><div class="eyebrow">Well Testing</div><h1>Request a new test</h1><p>Your testing package and its assigned supervisor, with the well you choose.</p></div><a class="abtn" href="{{ route('well_testing.index') }}">All tests</a></div>
+ @include('assets._messages')
+ <form method="POST" action="{{ route('well_testing.store') }}" id="package-test-form" data-context-url="{{ route('well_testing.package_context') }}">@csrf
+ <section class="asset-panel mb-4"><h2>1. Schedule &amp; testing package</h2><p class="mb-4">The testing unit is the complete equipment package. Its supervisor is selected automatically from the assignment at the scheduled time.</p>
+ <div class="asset-form-grid">
+ <div><label for="test-date">Scheduled date</label><input id="test-date" name="test_date" type="date" required value="{{ old('test_date',now(config('well_testing.timezone'))->toDateString()) }}"></div>
+ <div><label for="test-time">Scheduled time · {{ config('well_testing.timezone') }}</label><input id="test-time" name="test_time" type="time" required value="{{ old('test_time',now(config('well_testing.timezone'))->format('H:i')) }}"></div>
+ <div><label for="shift">Shift</label><select id="shift" name="shift" data-no-quick-add="1">@foreach(['morning','afternoon','night'] as $shift)<option @selected(old('shift')===$shift)>{{ $shift }}</option>@endforeach</select></div>
+ <div><label for="testing-package">Testing package</label><select id="testing-package" name="equipment_package_id" required disabled data-no-quick-add="1" data-previous="{{ old('equipment_package_id') }}"><option value="">Loading assigned packages…</option></select></div>
+ <div><label for="assigned-supervisor">Well Testing supervisor · automatic</label><input id="assigned-supervisor" readonly value="" placeholder="Determined by the package assignment" aria-describedby="package-status"></div>
+ <div><label for="package-department">Department</label><input id="package-department" readonly value="Well Testing"></div>
+ <div class="full"><p id="package-status" role="status" aria-live="polite">Checking assignments…</p><button type="button" id="retry-packages" class="abtn" hidden>Retry loading packages</button><details id="package-equipment" hidden><summary>Equipment in this package</summary><ul id="equipment-list" class="mt-3"></ul></details></div>
+ </div></section>
+ <section class="asset-panel mb-4"><h2>2. Choose the well</h2><p class="mb-4">Choose the test location manually. This does not move the package or change its deployment history.</p><div class="asset-form-grid">
+ <div><label for="field">Oil field</label><select id="field" name="oil_field_id" required data-no-quick-add="1"><option value="">Select field</option>@foreach($fields as $f)<option value="{{ $f->id }}" @selected(old('oil_field_id')==$f->id)>{{ $f->name }}</option>@endforeach</select></div>
+ <div><label for="tower">Tower / site</label><select id="tower" name="tower_id" required data-no-quick-add="1" data-previous="{{ old('tower_id') }}"></select></div>
+ <div><label for="well">Well / string</label><select id="well" name="oil_string_id" required data-no-quick-add="1" data-previous="{{ old('oil_string_id') }}"></select></div>
+ <div class="full"><label for="test-notes">Instructions <small>(optional)</small></label><textarea id="test-notes" name="notes" maxlength="3000">{{ old('notes') }}</textarea></div>
+ </div></section>
+ <div class="asset-actions"><button class="abtn primary" id="create-test" disabled>Create &amp; assign test</button><a class="abtn" href="{{ route('well_testing.index') }}">Cancel</a></div>
+ <noscript><p>Enable JavaScript to load package assignments and choose a well.</p></noscript>
+ </form>
+</div>
 @php $fieldOptions=$fields->map(fn($f)=>['id'=>$f->id,'towers'=>$f->towers->map(fn($t)=>['id'=>$t->id,'name'=>$t->name,'wells'=>$t->oilStrings->map(fn($w)=>['id'=>$w->id,'name'=>$w->name])])]); @endphp
-(function(){const fields=@json($fieldOptions) ,f=document.getElementById('field'),t=document.getElementById('tower'),w=document.getElementById('well');const oldTower=@json(old('tower_id')),oldWell=@json(old('oil_string_id'));function opts(el,rows,selected){el.replaceChildren(new Option('Select…',''));rows.forEach(r=>el.add(new Option(r.name,r.id,false,String(r.id)===String(selected))));}function wells(selected){const field=fields.find(r=>r.id==f.value),tower=field?.towers.find(r=>r.id==t.value);opts(w,tower?.wells||[],selected);}function towers(selected){const field=fields.find(r=>r.id==f.value);opts(t,field?.towers||[],selected);wells(oldWell);}f.addEventListener('change',()=>towers(null));t.addEventListener('change',()=>wells(null));towers(oldTower);})();
-</script>@endsection
+<script type="application/json" id="test-field-options">@json($fieldOptions)</script>
+@endsection
+@section('js')<script src="{{ asset('assets/js/package-test-create.js') }}?v=1"></script>@endsection

@@ -366,7 +366,7 @@
         <div style="margin-top: 1.5rem;">
             <div class="test-info-row">
                 <span class="test-info-label">Vessel</span>
-                <span class="test-info-value">{{ $tvTest->testVessel->name }}</span>
+                <span class="test-info-value">{{ $tvTest->testing_unit_name }}</span>
             </div>
             <div class="test-info-row">
                 <span class="test-info-label">Date</span>

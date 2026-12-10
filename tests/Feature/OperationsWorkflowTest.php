@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domains\Packages\Models\EquipmentPackage;
 use App\Models\Department;
 use App\Models\DepartmentAppointment;
 use App\Models\MPFMTest;
@@ -190,9 +191,11 @@ class OperationsWorkflowTest extends TestCase
         foreach (['well_testing.index', 'well_testing.create', 'coordination.index'] as $route) {
             $this->get(route($route))->assertOk();
         }
-        $this->get(route('well_testing.show', $f['well']))->assertOk()->assertSee('Choke simulation calculator');
+        $this->get(route('well_testing.show', ['well' => $f['well']->id, 'overview' => 1]))->assertOk()->assertSee('Choke simulation calculator');
         $this->get(route('tv_test_requests.live', $f['request']))->assertOk()->assertSee('api_gravity');
-        $this->post(route('well_testing.store'), ['oil_field_id' => $f['field']->id, 'tower_id' => $f['tower']->id, 'oil_string_id' => $f['string']->id, 'test_vessel_id' => $f['vessel']->id, 'supervisor_id' => $f['sup']->id, 'test_date' => '2026-12-02', 'shift' => 'morning'])->assertSessionHasNoErrors()->assertRedirect();
+        $package = EquipmentPackage::create(['department_id' => $f['team']->department_id, 'code' => 'CREATE-PKG', 'name' => 'Test package']);
+        $package->assignments()->create(['user_id' => $f['sup']->id, 'job' => 'supervisor', 'starts_at' => '2026-12-01', 'approved_by' => $f['sup']->id, 'reason' => 'Test assignment']);
+        $this->post(route('well_testing.store'), ['oil_field_id' => $f['field']->id, 'tower_id' => $f['tower']->id, 'oil_string_id' => $f['string']->id, 'equipment_package_id' => $package->id, 'test_time' => '10:00', 'test_date' => '2026-12-02', 'shift' => 'morning'])->assertSessionHasNoErrors()->assertRedirect();
     }
 
     public function test_comparison_normalization_missing_values_and_same_well_restriction()
@@ -253,7 +256,9 @@ class OperationsWorkflowTest extends TestCase
         $f = $this->fixture();
         $other = $this->fixture();
         $this->actingAs($f['sup']);
-        $base = ['oil_field_id' => $f['field']->id, 'tower_id' => $other['tower']->id, 'oil_string_id' => $f['string']->id, 'test_vessel_id' => $f['vessel']->id, 'supervisor_id' => $f['sup']->id, 'test_date' => '2026-12-02', 'shift' => 'morning'];
+        $package = EquipmentPackage::create(['department_id' => $f['team']->department_id, 'code' => 'INVALID-PKG', 'name' => 'Test package']);
+        $package->assignments()->create(['user_id' => $f['sup']->id, 'job' => 'supervisor', 'starts_at' => '2026-12-01', 'approved_by' => $f['sup']->id, 'reason' => 'Test assignment']);
+        $base = ['oil_field_id' => $f['field']->id, 'tower_id' => $other['tower']->id, 'oil_string_id' => $f['string']->id, 'equipment_package_id' => $package->id, 'test_time' => '10:00', 'test_date' => '2026-12-02', 'shift' => 'morning'];
         $this->postJson(route('well_testing.store'), $base)->assertNotFound();
         $base['tower_id'] = $f['tower']->id;
         $base['supervisor_id'] = $f['op']->id;

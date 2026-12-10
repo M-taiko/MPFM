@@ -1,0 +1,20 @@
+Department and package operations - 10 December 2026
+
+ACTIVE IMPLEMENTATION
+Package operations are enabled by default; both 2026_12_10 migrations were applied to the local MPFM demo database. The running review build is http://127.0.0.1:8004/packages. Ports 8002 and 8003 were serving the separate New i-page project and were not stopped or modified.
+
+Architecture: modular Laravel monolith. Department HTTP and analysis implementations now live under App/Domains/WellTesting, MPFM, Wireline and Integrity. Cohesive routes live under routes/modules. Old public controller/service names remain thin compatibility adapters. Shared Eloquent identities, field assets, task coordination, auditing and notifications are retained; this is not a claim that every legacy model/query has been independently deployed or renamed.
+
+Packages: scoped package administration, dated equipment allocations and onshore/offshore deployments, non-overlapping person assignments across departments, one supervisor per package interval, crew change requests with independent approvals, atomic same-department transfers, package crew capability editing, effective-dated workday policies, attendance and immutable approved calculations. User/assignment locks protect overlap and day-total checks. Approved days across package assignments cannot exceed one per person per date.
+
+Identity: super_admin is the global administrator (the existing admin role was migrated). Department administration uses department_appointments.job=department_admin, supports multiple departments, creates department-scoped users, and cannot appoint another admin. Coordinator appointments and scoped, expiring grants are independent from operational jobs. Legacy global admin/full_access compatibility remains for existing integrations; new department jobs must use the scoped People & delegation workspace.
+
+Integration: each package projects its current supervisor and crew into its existing OperationTeam. Task coordination validates full interval coverage for every participant. Notifications and My work today include package assignments, crew decisions and pending approvals. A minute scheduler synchronizes future/expired crews; expired assignment authorization ends immediately even before projection refresh. Legacy team adoption is available through packages:adopt-teams with dry-run default and --apply --actor=<super-admin-id>. The reviewed operational database had no active legacy teams to migrate.
+
+UI: dark Bootstrap 5 package index and seven workspace tabs; People & delegation modals; scoped equipment creation; assignment/request/history/workday controls; department links; My Work package cards. Histories are paginated, pending request totals use a separate count, and deployment options identify field plus site. Generic unscoped quick-add actions were removed from scoped package person/equipment selects. Dropdown lookup lists currently load up to 300 people/equipment/sites; server-side remote search is an additional scalability improvement for larger directories.
+
+Acceptance: full PHPUnit regression, JavaScript tests, Bootstrap UI check, Vite build and compiled Blade syntax checks were run. Browser acceptance covered package and equipment creation, all workspace tabs, dark user-creation modal, attendance save/approval, My Work integration, and 390px responsive layout with no horizontal overflow. See the current test output and English PDF guide for the verified operating flow.
+
+Local demo fixtures: four clearly named department packages, one Well Testing crew, one equipment allocation, one pending release request and one approved operator workday. No existing demo records were erased. Demo crew passwords are random and not published; use the administrator's normal account-management workflow for sign-in access.
+
+Operations: scripts/start-application.ps1 -Port 8004; scripts/start-operations.ps1. Restart queue/scheduler after deployment. No external messages or file uploads were performed. Source backups from each applied batch remain under storage/app/private/coordinator-*.

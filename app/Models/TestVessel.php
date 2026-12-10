@@ -12,6 +12,16 @@ class TestVessel extends Model
 {
     use HasFactory, SoftDeletes;
 
+    public function scopeAccessibleTo($query, User $user)
+    {
+        if (! config('packages.enabled') || $user->isStrictAdmin() || $user->hasAnyRole(config('operations.office_roles'))) {
+            return $query;
+        }
+        $ids = Department::active()->get()->filter(fn ($d) => $user->departmentCan($d->code))->pluck('id');
+
+        return $query->where(fn ($q) => $q->whereNull('department_id')->orWhereIn('department_id', $ids));
+    }
+
     public const TYPES = [
         'general' => ['General testing unit', 'fe-box', '#55d7da'],
         'separator' => ['Test separator', 'fe-filter', '#fbbf24'],
@@ -22,13 +32,28 @@ class TestVessel extends Model
         'other' => ['Other equipment', 'fe-tool', '#94a3b8'],
     ];
 
-    public function typeLabel():string {return self::TYPES[$this->equipment_type][0] ?? 'General testing unit';}
-    public function typeIcon():string {return self::TYPES[$this->equipment_type][1] ?? 'fe-box';}
-    public function typeColor():string {return self::TYPES[$this->equipment_type][2] ?? '#55d7da';}
-    public function requests():HasMany {return $this->hasMany(TVTestRequest::class,'test_vessel_id');}
+    public function typeLabel(): string
+    {
+        return self::TYPES[$this->equipment_type][0] ?? 'General testing unit';
+    }
+
+    public function typeIcon(): string
+    {
+        return self::TYPES[$this->equipment_type][1] ?? 'fe-box';
+    }
+
+    public function typeColor(): string
+    {
+        return self::TYPES[$this->equipment_type][2] ?? '#55d7da';
+    }
+
+    public function requests(): HasMany
+    {
+        return $this->hasMany(TVTestRequest::class, 'test_vessel_id');
+    }
 
     protected $fillable = [
-        'name',
+        'department_id', 'name',
         'code',
         'description',
         'oil_field_id',
@@ -72,9 +97,8 @@ class TestVessel extends Model
         return $query->where('oil_field_id', $oilFieldId);
     }
 
-    public function location(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function location(): BelongsTo
     {
         return $this->belongsTo(Location::class);
     }
-
 }

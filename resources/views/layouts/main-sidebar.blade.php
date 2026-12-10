@@ -61,6 +61,7 @@
         @endphp
 
         <ul class="side-menu">
+        @if(config('packages.enabled'))<li class="slide"><a class="side-menu__item {{request()->is('packages*')?'active':''}}" href="{{route('packages.index')}}"><i class="side-menu__icon fe fe-package"></i><span class="side-menu__label">Packages & People</span></a></li>@endif
 <li class="slide"><a class="side-menu__item {{ request()->routeIs('my_work.*') ? 'active' : '' }}" href="{{ route('my_work.index') }}"><i class="side-menu__icon fe fe-check-square"></i><span class="side-menu__label">My work today</span></a></li>
 <li class="slide"><a class="side-menu__item {{ request()->is('operations-centre*') ? 'active' : '' }}" href="{{route('operations.centre')}}"><i class="side-menu__icon fe fe-calendar"></i><span class="side-menu__label">Operations centre</span></a></li>
         @if(app(\App\Services\CoordinationAccess::class)->enter(auth()->user()))

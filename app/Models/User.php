@@ -196,6 +196,9 @@ class User extends Authenticatable
         if (in_array('mpfm_operator', $requested, true) && $this->departmentCan('MPFM', 'record')) {
             return true;
         }
+        if (in_array('admin', $requested, true) && $this->spatieHasRole('super_admin', $guard)) {
+            return true;
+        }
         if ($this->spatieHasRole($roles, $guard)) {
             return true;
         }
@@ -215,7 +218,7 @@ class User extends Authenticatable
     public function positionLabel(): string
     {
         if ($this->isStrictAdmin()) {
-            return 'Administrator';
+            return 'Super Admin';
         }
         $jobs = $this->appointments()->whereHas('department', fn ($q) => $q->where('is_active', true))->pluck('job')->unique();
         if ($jobs->isNotEmpty()) {
@@ -238,7 +241,7 @@ class User extends Authenticatable
     {
         $this->loadMissing('roles');
 
-        return $this->roles->contains('name', 'admin');
+        return $this->roles->contains('name', 'super_admin') || $this->roles->contains('name', 'admin');
     }
 
     /**

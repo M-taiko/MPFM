@@ -62,7 +62,7 @@ class CoordinationController extends Controller
         $stats = (clone $base)->selectRaw('COALESCE(SUM(CASE WHEN finished=0 THEN 1 ELSE 0 END),0) as open_count,COALESCE(SUM(CASE WHEN finished=0 AND due_at < ? THEN 1 ELSE 0 END),0) as overdue_count', [now(config('well_testing.timezone'))->toDateString()])->first();
         $teamQuery = OperationTeam::whereIn('department_id', $selectedIds)->whereNull('archived_at');
         if (! $actor->isStrictAdmin()) {
-            $teamQuery->where(fn ($q) => $q->where('supervisor_id', $actor->id)->orWhereIn('department_id', $actor->appointments()->where('job', 'coordinator')->select('department_id')));
+            $teamQuery->where(fn ($q) => $q->where('supervisor_id', $actor->id)->orWhereIn('department_id', $departments->filter(fn ($d) => $access->coordinates($actor, $d->id))->pluck('id')));
         }
         $counts = ['open' => (int) $stats->open_count, 'overdue' => (int) $stats->overdue_count, 'teams' => (clone $teamQuery)->count()];
         $tasks = $teams = $people = $history = $schedule = $appointmentUsers = collect();

@@ -4,7 +4,7 @@
         const $=id=>document.getElementById(id), parser=root.WellTestPaste;
         const records=new Map(), wells=new Map(config.wells.map(w=>[Number(w.id),w]));
         let cursor=null, timer=null, polling=false, pending=null, saving=false, source='manual', hasEarlier=false, stopped=false, idlePolls=0;
-        let restoring=true,refreshSteps=()=>{},draftStorage=null;try{draftStorage=root.localStorage;}catch(_){}
+        let restoring=true,stepTouched=false,refreshSteps=()=>{},draftStorage=null;try{draftStorage=root.localStorage;}catch(_){}
         function persistDraft(){
             if(restoring||!config.canRecord||!config.userId||!root.WellTestDrafts)return;
             const rows=Array.from($('draft-rows').children).filter(tr=>!untouched(tr)).map(rawRow);
@@ -23,7 +23,7 @@
             if($('draft-rows').children.length>=500) {message('Save at most 500 readings per batch.',true);return;}
             const tr=node('tr');
             parser.columns.forEach(key=>{
-                const td=node('td'),input=node('input');input.dataset.key=key;input.setAttribute('aria-label',key.replace(/_/g,' '));
+                const td=node('td'),input=node('input');td.dataset.label=({recorded_at:'Measured at',oil_rate:'Oil rate · B/D',gas_rate:'Gas rate · MMscf/d',water_cut:'Water cut · %',pressure:'Pressure · psia',temperature:'Temperature · °F',gor:'GOR · scf/STB',notes:'Notes',api_gravity:'API gravity',bsw:'BS&W · %',gas_sg:'Gas SG',water_sg:'Water SG'})[key];td.dataset.optional=String(['api_gravity','bsw','gas_sg','water_sg'].includes(key));input.dataset.key=key;input.setAttribute('aria-label',key.replace(/_/g,' '));
                 input.type=key==='recorded_at'?'datetime-local':key==='notes'?'text':'number';
                 input.value=values && values[key]!=null?String(values[key]).replace(key==='recorded_at'?' ':'\0','T'):key==='recorded_at'?nowInput():'';
                 if(key==='recorded_at')input.step='1';
@@ -31,7 +31,7 @@
                 else {input.step=['api_gravity','bsw','gas_sg','water_sg'].includes(key)?'0.0001':'0.01';input.min=parser.limits[key]?.[0]??0;input.max=parser.limits[key]?.[1]??({api_gravity:100,bsw:100,gas_sg:10,water_sg:5}[key]);}
                 input.required=!['gor','notes','api_gravity','bsw','gas_sg','water_sg'].includes(key);td.append(input);tr.append(td);
             });
-            const td=node('td'),remove=node('button','Remove','abtn');remove.type='button';remove.addEventListener('click',()=>{tr.remove();countDraft();});td.append(remove);tr.append(td);$('draft-rows').append(tr);countDraft();
+            const td=node('td'),remove=node('button','Remove','abtn');remove.type='button';remove.addEventListener('click',()=>{tr.remove();countDraft();});td.append(remove);tr.append(td);$('draft-rows').append(tr);if(values&&['api_gravity','bsw','gas_sg','water_sg'].some(k=>values[k]!==null&&values[k]!==undefined&&values[k]!=='')){$('show-fluid-properties').checked=true;document.querySelector('.live-editor').classList.add('show-fluid');}countDraft();
         }
         function rawRow(tr) {const row={};tr.querySelectorAll('input').forEach(el=>row[el.dataset.key]=el.value);return row;}
         function untouched(tr) {return Array.from(tr.querySelectorAll('input')).filter(el=>el.dataset.key!=='recorded_at').every(el=>el.value==='');}
@@ -47,7 +47,7 @@
                 const operator=node('td',r.operator);operator.append(node('small',new Intl.DateTimeFormat('en-GB',{timeZone:config.timezone,dateStyle:'short',timeStyle:'medium'}).format(new Date(r.saved_at))));tr.append(operator,node('td',r.notes || '—'));fragment.append(tr);
             });
             if(!rows.length){const tr=node('tr'),td=node('td','No saved readings for this selection yet.','asset-empty');td.colSpan=14;tr.append(td);fragment.append(tr);}
-            body.append(fragment);$('load-earlier').hidden=!hasEarlier;
+            body.append(fragment);$('load-earlier').hidden=!hasEarlier;const analysisEarlier=$('analysis-load-earlier');if(analysisEarlier)analysisEarlier.hidden=!hasEarlier;
             $('history-description').textContent=rows.length+' loaded reading(s) shown · newest saves first · measurement time: '+config.timezone;
         }
         async function json(url,options) {
@@ -59,20 +59,23 @@
                 return body;
             } finally {clearTimeout(timeout);}
         }
+        function feedUrl(extra={}) {const url=new URL(config.feedUrl,location.href);url.searchParams.set('well',$('entry-well')?.value||config.selectedWell);Object.entries(extra).forEach(([key,value])=>url.searchParams.set(key,value));return url;}
         function updateSummary(data) {
+            if(data.workspace){config.steps=data.workspace.steps;refreshSteps();}
+            document.dispatchEvent(new CustomEvent('well-test:feed',{detail:{workspace:data.workspace,readings:Array.from(records.values())}}));
             $('total-readings').textContent=data.total;$('request-status').textContent=data.status.replace(/_/g,' ');$('last-sync').textContent=displayTime(data.server_time);
             const statuses=$('well-statuses');statuses.replaceChildren();
-            data.wells.forEach(w=>{const original=wells.get(Number(w.id));if(original)original.status=w.status;statuses.append(node('span',(original?original.name:'Well')+' · '+w.status.replace(/_/g,' ')+' · '+w.count+' readings'));});
+            data.wells.forEach(w=>{const original=wells.get(Number(w.id));if(original){original.status=w.status;if(w.can_record!==undefined)original.can_record=w.can_record;}statuses.append(node('span',(original?original.name:'Well')+' · '+w.status.replace(/_/g,' ')+' · '+w.count+' readings'));});
             if(config.canRecord && !pending){
                 const current=wells.get(Number($('entry-well').value));
                 const editable=['open','in_progress'].includes(data.status) && current && current.can_record!==false && ['pending','in_progress','rejected'].includes(current.status);
-                $('save-readings').disabled=!editable;$('save-help').textContent=editable?'Saved readings appear automatically to authorized viewers.':'This well is closed or under review. Select an open well to add readings.';
+                $('save-readings').disabled=!editable;if(!saving)$('entry-fields').disabled=!editable;$('save-help').textContent=editable?'Saved readings appear automatically to authorized viewers.':'This well is closed or under review. Select an open well to add readings.';
             }
         }
         async function poll() {
             clearTimeout(timer);if(polling || stopped || document.hidden)return;polling=true;let delay=3000;
             try {
-                const first=cursor===null,data=await json(config.feedUrl+(first?'':'?after='+cursor));
+                const first=cursor===null,data=await json(feedUrl(first?{}:{after:cursor}));
                 if(first)hasEarlier=data.has_more;
                 const added=new Set();data.readings.forEach(r=>{if(!records.has(r.id))added.add(r.id);records.set(r.id,r);});
                 trimRecords();idlePolls=added.size?0:idlePolls+1;delay=Math.min(5000,3000+idlePolls*1000);cursor=Math.max(cursor || 0,data.cursor);updateSummary(data);
@@ -87,18 +90,20 @@
             } finally {polling=false;if(!stopped)timer=setTimeout(poll,delay);}
         }
         $('refresh-feed').addEventListener('click',()=>{if(!stopped){cursor=null;records.clear();poll();}});
+        document.addEventListener('well-test:refresh',()=>poll());
         $('filter-well').addEventListener('change',()=>renderRecords());
         document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(timer);else poll();});
         $('load-earlier').addEventListener('click',async()=>{
             const button=$('load-earlier');button.disabled=true;
-            try{const before=Math.min(...records.keys()),data=await json(config.feedUrl+'?before='+before);data.readings.forEach(r=>records.set(r.id,r));hasEarlier=data.has_more;trimRecords(true);renderRecords();}
+            try{const before=Math.min(...records.keys()),data=await json(feedUrl({before}));data.readings.forEach(r=>records.set(r.id,r));hasEarlier=data.has_more;trimRecords(true);renderRecords();updateSummary(data);}
             catch(error){$('feed-error').hidden=false;$('feed-error').textContent='Could not load earlier readings. Please retry.';}
             finally{button.disabled=false;}
         });
         if(config.canRecord){
             addRow();
+            $('show-fluid-properties')?.addEventListener('change',e=>document.querySelector('.live-editor').classList.toggle('show-fluid',e.target.checked));
             $('add-row').addEventListener('click',()=>addRow());
-            function updateSteps(){const select=$('entry-step');if(!select)return;select.replaceChildren(new Option('No choke step',''));(config.steps||[]).filter(s=>String(s.well_id)===$('entry-well').value).forEach(s=>select.add(new Option(s.label+' · '+s.choke_64ths+'/64'+(s.ended_at?' (finished)':''),s.id)));}refreshSteps=updateSteps;updateSteps();$('entry-well').addEventListener('change',()=>{updateSteps();poll();});
+            function updateSteps(){const select=$('entry-step');if(!select)return;const previous=select.value;select.replaceChildren(new Option('No choke step',''));(config.steps||[]).filter(s=>String(s.well_id)===$('entry-well').value).forEach(s=>select.add(new Option(s.label+' · '+s.choke_64ths+'/64'+(s.ended_at?' (finished)':''),s.id)));if((previous||stepTouched)&&[...select.options].some(o=>o.value===previous))select.value=previous;else select.value=String((config.steps||[]).find(s=>String(s.well_id)===$('entry-well').value&&!s.ended_at)?.id||'');}refreshSteps=updateSteps;updateSteps();$('entry-step').addEventListener('change',()=>{stepTouched=true;});$('entry-well').addEventListener('change',()=>{stepTouched=false;updateSteps();document.dispatchEvent(new CustomEvent('well-test:well-change'));poll();});
             $('clear-rows').addEventListener('click',()=>{if(confirm('Clear unsaved readings? Saved readings will remain.')){$('draft-rows').replaceChildren();source='manual';addRow();}});
             $('copy-headers').addEventListener('click',async()=>{
                 try{await navigator.clipboard.writeText(parser.columns.join('\t'));message('Column headers copied. Paste them into Excel as your header row.',false);}
@@ -125,7 +130,7 @@
                 saving=true;$('entry-fields').disabled=true;$('save-readings').disabled=true;$('save-readings').textContent='Saving…';
                 try {
                     const result=await json(pending.url,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-TOKEN':config.csrf},body:JSON.stringify(pending.body)});
-                    pending=null;$('draft-rows').replaceChildren();source='manual';addRow();message(result.saved+' reading(s) saved. Available to office viewers now.',false);poll();
+                    pending=null;$('draft-rows').replaceChildren();source='manual';addRow();document.dispatchEvent(new CustomEvent('well-test:saved'));message(result.saved+' reading(s) saved. Available to office viewers now.',false);poll();
                 } catch(error) {
                     if([422,409,403,401,419].includes(error.status)){
                         pending=null;const details=error.body && error.body.errors?Object.values(error.body.errors).flat().join(' '):error.message;

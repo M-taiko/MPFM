@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domains\Packages\Models\EquipmentPackage;
 use Illuminate\Database\Eloquent\Model;
 
 class OperationTeam extends Model
@@ -11,6 +12,11 @@ class OperationTeam extends Model
     protected $guarded = ['id'];
 
     protected $casts = ['archived_at' => 'datetime'];
+
+    public function package()
+    {
+        return $this->belongsTo(EquipmentPackage::class, 'equipment_package_id');
+    }
 
     public function department()
     {

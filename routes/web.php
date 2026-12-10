@@ -3,54 +3,45 @@
 use App\Http\Controllers\Api\OilFieldApiController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
-use App\Http\Controllers\ChokeController;
+use App\Http\Controllers\CoordinationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\DepartmentTaskController;
 use App\Http\Controllers\DepartmentUserController;
 use App\Http\Controllers\LogImportController;
-use App\Http\Controllers\MPFMOperationalPlanController;
+use App\Http\Controllers\MonthlyPlanController;
 use App\Http\Controllers\MPFMPlanController;
 use App\Http\Controllers\MPFMSupervisorController;
-use App\Http\Controllers\MPFMTestController;
-use App\Http\Controllers\MonthlyPlanController;
+use App\Http\Controllers\MyWorkController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OilFieldController;
 use App\Http\Controllers\OilStringController;
 use App\Http\Controllers\OperationsCentreController;
 use App\Http\Controllers\OperationsHealthController;
 use App\Http\Controllers\OperatorDashboardController;
-use App\Http\Controllers\ReadingQualityController;
+use App\Http\Controllers\QuickOptionsController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RolePermissionController;
 use App\Http\Controllers\SupervisorDashboardController;
 use App\Http\Controllers\SurveillanceSupervisorController;
-use App\Http\Controllers\TVTestReadingController;
-use App\Http\Controllers\TVTestRequestController;
 use App\Http\Controllers\TaskArchiveController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TaskCreationController;
 use App\Http\Controllers\TaskImportController;
 use App\Http\Controllers\TaskStateController;
 use App\Http\Controllers\TeamsController;
-use App\Http\Controllers\TestVesselController;
-use App\Http\Controllers\TestVesselTestController;
 use App\Http\Controllers\TowerController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\ValidationRuleController;
 use App\Http\Controllers\VxLogController;
-use App\Http\Controllers\WellIntegrityController;
 use App\Http\Controllers\WellRecordController;
-use App\Http\Controllers\WellTestComparisonController;
 use App\Http\Controllers\WellTestController;
-use App\Http\Controllers\WellTestingController;
-use App\Http\Controllers\WirelineController;
+use App\Http\Controllers\WorkspaceFeedController;
 use App\Models\Location;
 use App\Models\OilField;
 use App\Models\Tower;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
-
 
 /*
 |--------------------------------------------------------------------------
@@ -79,14 +70,14 @@ Route::post('/register', [RegisterController::class, 'register']);
 | Dashboard
 |--------------------------------------------------------------------------
 */
-Route::middleware('auth')->prefix('quick-options')->name('quick_options.')->group(function(){
-    Route::get('/{kind}/create',[\App\Http\Controllers\QuickOptionsController::class,'create'])->name('create');
-    Route::get('/{kind}/options',[\App\Http\Controllers\QuickOptionsController::class,'options'])->name('options');
-    Route::post('/{kind}',[\App\Http\Controllers\QuickOptionsController::class,'store'])->name('store');
+Route::middleware('auth')->prefix('quick-options')->name('quick_options.')->group(function () {
+    Route::get('/{kind}/create', [QuickOptionsController::class, 'create'])->name('create');
+    Route::get('/{kind}/options', [QuickOptionsController::class, 'options'])->name('options');
+    Route::post('/{kind}', [QuickOptionsController::class, 'store'])->name('store');
 });
-Route::get('/workspace/updates', \App\Http\Controllers\WorkspaceFeedController::class)->middleware('auth')->name('workspace.updates');
-Route::get('/my-work', [\App\Http\Controllers\MyWorkController::class, 'index'])->middleware('auth')->name('my_work.index');
-Route::get('/my-work/plan-tasks/{task}', [\App\Http\Controllers\MyWorkController::class, 'legacy'])->middleware('auth')->name('my_work.legacy');
+Route::get('/workspace/updates', WorkspaceFeedController::class)->middleware('auth')->name('workspace.updates');
+Route::get('/my-work', [MyWorkController::class, 'index'])->middleware('auth')->name('my_work.index');
+Route::get('/my-work/plan-tasks/{task}', [MyWorkController::class, 'legacy'])->middleware('auth')->name('my_work.legacy');
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware('auth')
     ->name('dashboard');
@@ -110,14 +101,14 @@ Route::middleware('auth')->prefix('notifications')->name('notifications.')->grou
 |--------------------------------------------------------------------------
 */
 Route::middleware('auth')->group(function () {
-    Route::get('coordination', [\App\Http\Controllers\CoordinationController::class,'index'])->name('coordination.index');
-    Route::get('coordination/availability', [\App\Http\Controllers\CoordinationController::class,'availability'])->name('coordination.availability');
-    Route::get('coordination/bulk', [\App\Http\Controllers\CoordinationController::class,'assignment'])->name('coordination.bulk');
-    Route::get('coordination/assign/{source}/{id}', [\App\Http\Controllers\CoordinationController::class,'assignment'])->whereIn('source',['task','legacy','well_test'])->whereNumber('id')->name('coordination.assignment');
-    Route::post('coordination/assign', [\App\Http\Controllers\CoordinationController::class,'assign'])->name('coordination.assign');
-    Route::get('teams/{team}', [TeamsController::class,'show'])->name('teams.show');
-    Route::put('teams/{team}', [TeamsController::class,'update'])->name('teams.update');
-    Route::post('teams/{team}/archive', [TeamsController::class,'archive'])->name('teams.archive');
+    Route::get('coordination', [CoordinationController::class, 'index'])->name('coordination.index');
+    Route::get('coordination/availability', [CoordinationController::class, 'availability'])->name('coordination.availability');
+    Route::get('coordination/bulk', [CoordinationController::class, 'assignment'])->name('coordination.bulk');
+    Route::get('coordination/assign/{source}/{id}', [CoordinationController::class, 'assignment'])->whereIn('source', ['task', 'legacy', 'well_test'])->whereNumber('id')->name('coordination.assignment');
+    Route::post('coordination/assign', [CoordinationController::class, 'assign'])->name('coordination.assign');
+    Route::get('teams/{team}', [TeamsController::class, 'show'])->name('teams.show');
+    Route::put('teams/{team}', [TeamsController::class, 'update'])->name('teams.update');
+    Route::post('teams/{team}/archive', [TeamsController::class, 'archive'])->name('teams.archive');
     Route::get('teams', [TeamsController::class, 'index'])->name('teams.index');
     Route::post('teams', [TeamsController::class, 'store'])->name('teams.store');
     Route::post('teams/appointments', [TeamsController::class, 'appointment'])->name('teams.appointment');
@@ -225,8 +216,6 @@ Route::get('well-tests/{id}/print', [WellTestController::class, 'print'])
     ->whereNumber('id')
     ->name('well_tests.print');
 /** Compare */
-
-
 Route::post('/well-tests/compare', [WellTestController::class, 'compare'])
     ->name('well_tests.compare.submit');
 
@@ -256,119 +245,21 @@ Route::resource('oil-strings', OilStringController::class)->middleware('auth')->
 | MPFM Operations
 |--------------------------------------------------------------------------
 */
-Route::resource('mpfm-operational-plans', MPFMOperationalPlanController::class)->names('mpfm_operational_plans');
-
-// MPFM Test History and Analysis - More specific routes BEFORE resource
-Route::middleware('auth')->group(function () {
-    Route::get('/mpfm-tests/trending-dashboard', [MPFMTestController::class, 'trendingDashboard'])
-        ->name('mpfm_tests.trending_dashboard');
-    Route::get('/mpfm-tests/string-analysis/{oilString}', [MPFMTestController::class, 'stringAnalysis'])
-        ->name('mpfm_tests.string_analysis');
-    Route::get('/mpfm-tests/{mpfmTest}/history', [MPFMTestController::class, 'showWithHistory'])
-        ->name('mpfm_tests.show_history');
-    Route::post('/mpfm-tests/{mpfmTest}/revalidate', [MPFMTestController::class, 'revalidate'])
-        ->name('mpfm_tests.revalidate');
-    Route::get('/mpfm-tests/{mpfmTest}/download-log', [MPFMTestController::class, 'downloadLog'])
-        ->name('mpfm_tests.download_log');
-});
-
-Route::resource('mpfm-tests', MPFMTestController::class)->names('mpfm_tests');
-
-// MPFM Test Supervisor Review Actions - Role-based approval workflow
-Route::middleware('auth')->group(function () {
-    Route::post('/mpfm-tests/{mpfmTest}/approve-by-department', [MPFMTestController::class, 'approveByDepartment'])
-        ->name('mpfm_tests.approve_by_department')
-        ->middleware('auth');
-
-    Route::post('/mpfm-tests/{mpfmTest}/approve-by-surveillance', [MPFMTestController::class, 'approveBySurveillance'])
-        ->name('mpfm_tests.approve_by_surveillance')
-        ->middleware('auth');
-
-    Route::post('/mpfm-tests/{mpfmTest}/reject', [MPFMTestController::class, 'rejectTest'])
-        ->name('mpfm_tests.reject')
-        ->middleware('auth');
-
-    Route::post('/mpfm-tests/{mpfmTest}/request-retest', [MPFMTestController::class, 'requestRetest'])
-        ->name('mpfm_tests.request_retest');
-});
-
-// AJAX routes for dynamic dropdowns
-Route::get('/ajax/operational-plans/towers/{oilFieldId}', [MPFMOperationalPlanController::class, 'getTowers'])->name('ajax.operational_plans.towers');
-Route::get('/ajax/operational-plans/oil-strings/{towerId}', [MPFMOperationalPlanController::class, 'getOilStrings'])->name('ajax.operational_plans.oil_strings');
+require __DIR__.'/modules/mpfm.php';
 
 /*
 |--------------------------------------------------------------------------
 | Test Vessel Operations
 |--------------------------------------------------------------------------
 */
-Route::middleware('auth')->group(function () {
-    Route::get('test-vessels/{testVessel}/tests', [TestVesselController::class, 'getTests'])
-        ->name('test_vessels.get_tests');
-    Route::get('/ajax/test-vessels/{testVessel}/info', [TestVesselController::class, 'getInfo'])
-        ->name('ajax.test_vessels.info');
-    Route::resource('test-vessels', TestVesselController::class)->names('test_vessels');
-
-    Route::post('well-testing/wells/{well}/readings/{reading}/quality', [ReadingQualityController::class, 'update'])->name('well_testing.reading.quality');
-    Route::get('well-testing', [WellTestingController::class, 'index'])->name('well_testing.index');
-    Route::get('well-testing/create', [WellTestingController::class, 'create'])->name('well_testing.create');
-    Route::post('well-testing', [WellTestingController::class, 'store'])->name('well_testing.store');
-    Route::match(['GET', 'POST'], 'well-testing/wells/{well}/compare', [WellTestComparisonController::class, 'show'])->name('well_testing.compare');
-    Route::get('well-testing/wells/{well}/results', [\App\Http\Controllers\WellTestResultsController::class, 'show'])->name('well_testing.results');
-    Route::get('tv-tests/{tvTest}/results', [\App\Http\Controllers\WellTestResultsController::class, 'report'])->name('tv_tests.results');
-    Route::get('well-testing/wells/{well}', [WellTestingController::class, 'show'])->name('well_testing.show');
-    Route::post('well-testing/wells/{well}/assign', [WellTestingController::class, 'assign'])->name('well_testing.assign');
-    Route::post('well-testing/wells/{well}/report', [WellTestingController::class, 'report'])->name('well_testing.report');
-    Route::post('well-testing/wells/{well}/steps', [ChokeController::class, 'store'])->name('well_testing.steps.store');
-    Route::post('well-testing/wells/{well}/steps/{step}/finish', [ChokeController::class, 'finish'])->name('well_testing.steps.finish');
-    Route::post('well-testing/wells/{well}/simulate', [ChokeController::class, 'simulate'])->name('well_testing.simulate');
-    // TV Test Requests
-    Route::get('tv-test-requests/{tvTestRequest}/live', [TVTestReadingController::class, 'show'])->name('tv_test_requests.live');
-    Route::get('tv-test-requests/{tvTestRequest}/readings', [TVTestReadingController::class, 'feed'])->name('tv_test_requests.readings');
-    Route::post('tv-test-requests/{tvTestRequest}/wells/{well}/readings', [TVTestReadingController::class, 'store'])->middleware('throttle:60,1')->name('tv_test_requests.readings.store');
-    Route::get('tv-test-requests/{tvTestRequest}/start/{well}', [TVTestRequestController::class, 'startTest'])
-        ->name('tv_test_requests.start_test');
-    Route::resource('tv-test-requests', TVTestRequestController::class)
-        ->only(['index', 'create', 'store', 'show'])
-        ->names('tv_test_requests')
-        ->parameters(['tv-test-requests' => 'tvTestRequest']);
-
-    // TV Tests - approval/rejection
-    Route::post('tv-tests/{tvTest}/approve', [TVTestRequestController::class, 'approveTest'])
-        ->name('tv_tests.approve');
-    Route::post('tv-tests/{tvTest}/reject', [TVTestRequestController::class, 'rejectTest'])
-        ->name('tv_tests.reject');
-    Route::post('tv-tests/{tvTest}/submit', [TestVesselTestController::class, 'submit'])
-        ->name('tv_tests.submit');
-
-    Route::get('tv-tests/compare', [TestVesselTestController::class, 'compare'])
-        ->name('tv_tests.compare');
-    Route::get('tv-tests/compare-result', [TestVesselTestController::class, 'compareResult'])
-        ->name('tv_tests.compare_result');
-    Route::resource('tv-tests', TestVesselTestController::class)
-        ->names('tv_tests')
-        ->parameters(['tv-tests' => 'tvTest']);
-});
+require __DIR__.'/modules/well-testing.php';
 
 /*
 |--------------------------------------------------------------------------
 | Wire Line (memory gauge surveys & interventions)
 |--------------------------------------------------------------------------
 */
-Route::middleware('auth')->prefix('wireline')->name('wireline.')->group(function () {
-    $c = WirelineController::class;
-    Route::get('/', [$c, 'dashboard'])->name('dashboard');
-    Route::get('operations', [$c, 'index'])->name('operations');
-    Route::get('operations/create', [$c, 'create'])->name('create');
-    Route::post('operations', [$c, 'store'])->name('store');
-    Route::get('operations/{operation}', [$c, 'show'])->name('show');
-    Route::get('operations/{operation}/edit', [$c, 'edit'])->name('edit');
-    Route::put('operations/{operation}', [$c, 'update'])->name('update');
-    Route::delete('operations/{operation}', [$c, 'destroy'])->name('destroy');
-    Route::post('operations/{operation}/runs', [$c, 'uploadRun'])->name('runs.upload');
-    Route::delete('runs/{run}', [$c, 'destroyRun'])->name('runs.destroy');
-    Route::post('runs/{run}/reanalyse', [$c, 'reanalyseRun'])->name('runs.reanalyse');
-    Route::post('runs/{run}/stops', [$c, 'saveStops'])->name('runs.stops');
-});
+require __DIR__.'/modules/wireline.php';
 
 /*
 |--------------------------------------------------------------------------
@@ -400,32 +291,7 @@ Route::middleware('auth')->group(function () {
 | Well Integrity (barriers, annulus pressures, inspections, anomalies)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'integrity.access'])->prefix('well-integrity')->name('integrity.')->group(function () {
-    $c = WellIntegrityController::class;
-    Route::get('/', [$c, 'dashboard'])->name('dashboard');
-    Route::get('wells', [$c, 'wells'])->name('wells');
-    Route::get('anomalies', [$c, 'anomalies'])->name('anomalies');
-    Route::get('wells/{well}', [$c, 'show'])->name('show');
-    Route::get('wells/{well}/checks/create', [$c, 'createCheck'])->name('checks.create');
-    Route::post('wells/{well}/checks', [$c, 'storeCheck'])->name('checks.store');
-    Route::get('checks/{check}', [$c, 'showCheck'])->name('checks.show');
-    Route::delete('checks/{check}', [$c, 'destroyCheck'])->name('checks.destroy');
-    Route::post('wells/{well}/profile', [$c, 'saveProfile'])->name('profile');
-    Route::post('wells/{well}/annuli', [$c, 'saveAnnulus'])->name('annulus.save');
-    Route::delete('annuli/{annulus}', [$c, 'destroyAnnulus'])->name('annulus.destroy');
-    Route::post('wells/{well}/readings', [$c, 'storeReading'])->name('readings.store');
-    Route::delete('readings/{reading}', [$c, 'destroyReading'])->name('readings.destroy');
-    Route::post('wells/{well}/barriers/template', [$c, 'seedBarriers'])->name('barriers.template');
-    Route::post('wells/{well}/barriers', [$c, 'storeElement'])->name('barriers.store');
-    Route::delete('barriers/{element}', [$c, 'destroyElement'])->name('barriers.destroy');
-    Route::post('barriers/{element}/tests', [$c, 'storeTest'])->name('tests.store');
-    Route::delete('tests/{test}', [$c, 'destroyTest'])->name('tests.destroy');
-    Route::post('wells/{well}/inspections', [$c, 'storeInspection'])->name('inspections.store');
-    Route::delete('inspections/{inspection}', [$c, 'destroyInspection'])->name('inspections.destroy');
-    Route::post('wells/{well}/anomalies', [$c, 'storeAnomaly'])->name('anomalies.store');
-    Route::put('anomalies/{anomaly}', [$c, 'updateAnomaly'])->name('anomalies.update');
-    Route::delete('anomalies/{anomaly}', [$c, 'destroyAnomaly'])->name('anomalies.destroy');
-});
+require __DIR__.'/modules/integrity.php';
 
 /*
 |--------------------------------------------------------------------------
@@ -618,7 +484,7 @@ Route::middleware('auth')->group(function () {
 
     // MPFM Validation Rules Management (admin/supervisor only)
     Route::middleware('permission:manage-validation-rules')->group(function () {
-        Route::resource('validation-rules', ValidationRuleController::class)->parameters(['validation-rules'=>'validationRule']);
+        Route::resource('validation-rules', ValidationRuleController::class)->parameters(['validation-rules' => 'validationRule']);
     });
 
     // Test Approval with Validation
@@ -762,3 +628,7 @@ Route::middleware('auth')->group(function () {
     Route::post('report-history/{kind}/{id}/revise', [WellRecordController::class, 'revise'])->name('reports.revise');
     Route::post('mpfm-tests/{mpfmTest}/review-stage', [WellRecordController::class, 'review'])->name('reports.review');
 });
+
+if (config('packages.enabled', false)) {
+    require __DIR__.'/packages.php';
+}

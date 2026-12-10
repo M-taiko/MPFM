@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Domains\WellTesting\Services\PackageTestContext;
 use App\Models\Department;
 use App\Models\TVTestRequest;
 use App\Models\User;
@@ -15,7 +16,7 @@ class TVTestRequestPolicy
      */
     public function viewAny(User $user): bool
     {
-        return app(CoordinationAccess::class)->coordinates($user, (int) Department::where('code', 'WELL_TESTING')->value('id')) || $user->departmentCan('WELL_TESTING') || $user->hasAnyRole(config('well_testing.viewer_roles'))
+        return app(PackageTestContext::class)->canCreate($user) || app(CoordinationAccess::class)->coordinates($user, (int) Department::where('code', 'WELL_TESTING')->value('id')) || $user->departmentCan('WELL_TESTING') || $user->hasAnyRole(config('well_testing.viewer_roles'))
             || $user->hasAnyRole(['mpfm_operator', 'operator'])
             || $user->can('view_live_well_tests') || $user->can('record_live_well_tests');
     }
@@ -33,7 +34,7 @@ class TVTestRequestPolicy
      */
     public function create(User $user): bool
     {
-        return $user->supervises('WELL_TESTING') || $user->hasRole(['admin', 'job_officer', 'surveillance_supervisor']);
+        return app(PackageTestContext::class)->canCreate($user) || $user->supervises('WELL_TESTING') || $user->hasRole(['admin', 'job_officer', 'surveillance_supervisor']);
     }
 
     /**

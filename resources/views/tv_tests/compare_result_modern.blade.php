@@ -226,7 +226,7 @@
             <div class="kv">
                 <div><small>Test</small><b>#{{ $tvTest->id }}</b></div>
                 <div><small>Date</small><b>{{ $tvTest->test_date->format('Y-m-d') }}</b></div>
-                <div><small>Vessel</small><b>{{ $tvTest->testVessel->name ?? 'N/A' }}</b></div>
+                <div><small>Vessel</small><b>{{ $tvTest->testing_unit_name }}</b></div>
                 <div><small>Status</small><b>{{ ucfirst($tvTest->status) }}</b></div>
                 <div><small>Oil field</small><b>{{ $tvTest->oilField->name ?? 'N/A' }}</b></div>
                 <div><small>Operator</small><b>{{ $tvTest->user->name ?? 'N/A' }}</b></div>

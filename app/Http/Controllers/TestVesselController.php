@@ -31,7 +31,7 @@ class TestVesselController extends Controller
         }
 
         $oilFields = OilField::orderBy('name')->get();
-        $vessels = TestVessel::with('oilField')
+        $vessels = TestVessel::accessibleTo($request->user())->with('oilField')
             ->withCount('tests')
             ->withAvg('tests as avg_oil', 'oil_rate')
             ->withMax('tests as last_test_at', 'test_date')
@@ -40,7 +40,7 @@ class TestVesselController extends Controller
             ->when($request->filled('status'), fn ($q) => $q->whereIn('status', MultiFilters::values($request->input('status'))))
             ->when($request->filled('oil_field_id'), fn ($q) => $q->whereIn('oil_field_id', MultiFilters::values($request->input('oil_field_id'))))
             ->orderBy('name')->paginate(12)->withQueryString();
-        $stats = ['total' => TestVessel::count(), 'active' => TestVessel::active()->count(), 'maintenance' => TestVessel::where('status', 'maintenance')->count(), 'types' => TestVessel::distinct()->count('equipment_type')];
+        $stats = ['total' => TestVessel::accessibleTo($request->user())->count(), 'active' => TestVessel::accessibleTo($request->user())->active()->count(), 'maintenance' => TestVessel::accessibleTo($request->user())->where('status', 'maintenance')->count(), 'types' => TestVessel::accessibleTo($request->user())->distinct()->count('equipment_type')];
 
         return view('test_vessels.index', compact('oilFields', 'vessels', 'stats'));
     }
@@ -122,6 +122,7 @@ class TestVesselController extends Controller
     public function getTests(TestVessel $testVessel)
     {
         $this->authorize('view', $testVessel);
+        $this->authorize('view', $testVessel);
 
         return response()->json([
             'tests' => $testVessel->tests()
@@ -136,6 +137,8 @@ class TestVesselController extends Controller
      */
     public function getInfo(TestVessel $testVessel)
     {
+        $this->authorize('view', $testVessel);
+
         return response()->json([
             'oil_field_id' => $testVessel->oil_field_id,
             'oil_field_name' => $testVessel->oilField?->name ?? '-',

@@ -17,11 +17,11 @@ class TVTestRequestWell extends Model
         'test_vessel_test_id',
         'started_by_user_id',
         'status',
-        'started_at', 'supervisor_id', 'operator_id', 'assistant_id', 'team_id',
+        'measurements_finished_at','measurements_finished_by','started_at', 'supervisor_id', 'operator_id', 'assistant_id', 'team_id',
     ];
 
     protected $casts = [
-        'started_at' => 'datetime',
+        'started_at' => 'datetime', 'measurements_finished_at'=>'datetime',
     ];
 
     /**

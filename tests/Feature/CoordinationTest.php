@@ -226,7 +226,7 @@ class CoordinationTest extends TestCase
         $this->assertSame($f['sup']->id, $test->supervisor_id);
         $this->assertSame($f['assistant']->id, $test->assistant_id);
         $this->assertSame($f['op']->id, $test->operator_id);
-        $this->actingAs($f['coord'])->get(route('well_testing.show', $test))->assertOk();
+        $this->actingAs($f['coord'])->get(route('well_testing.show', ['well' => $test->id, 'overview' => 1]))->assertOk();
         $this->assertFalse(app(OperationsAccess::class)->execute($f['coord'], $test));
         foreach (['sup', 'op', 'assistant'] as $key) {
             $this->assertSame(1, $f[$key]->notifications()->where('data->source', 'well_test')->count());

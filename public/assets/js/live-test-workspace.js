@@ -1,0 +1,78 @@
+(function(root){
+'use strict';
+function numeric(value){return value===null||value===undefined||value===''||!Number.isFinite(Number(value))?null:Number(value);}
+function latestReading(rows,wellId){return rows.filter(r=>String(r.well_id)===String(wellId)&&!r.excluded).sort((a,b)=>String(b.recorded_at).localeCompare(String(a.recorded_at))||b.id-a.id)[0]||null;}
+function mount(config){
+ const doc=root.document,$=id=>doc.getElementById(id),make=(tag,text,cls)=>{const el=doc.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;};
+ let workspace=config.workspace,rows=[],preview=false,busy=false,lastWorkspace='',lastReport='',activeRow=null,analysis=null,analysisKey='',analysisVersion=0;
+ const fmt=value=>numeric(value)===null?'—':Number(value).toLocaleString('en-US',{maximumFractionDigits:2});
+ function tell(text,error=false){const el=$('workspace-message');el.hidden=false;el.className=error?'asset-error':'asset-success';el.textContent=text;}
+ function nowInput(){const parts={};new Intl.DateTimeFormat('en-GB',{timeZone:config.timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).forEach(p=>parts[p.type]=p.value);return parts.year+'-'+parts.month+'-'+parts.day+'T'+parts.hour+':'+parts.minute;}
+ function diagram(reading,isPreview=false){
+  const panel=doc.querySelector('.separator-panel');panel.dataset.preview=String(isPreview);
+  for(const key of ['oil_rate','gas_rate','water_cut','pressure','temperature'])$('sep-'+key.replaceAll('_','-')).textContent=fmt(reading?.[key]);
+  const water=numeric(reading?.water_cut),valid=water!==null&&water>=0&&water<=100;
+  $('sep-water-share').style.width=(valid?water:0)+'%';$('sep-wc-caption').textContent=valid?fmt(water)+'% water cut':'No water-cut reading';
+  $('separator-source').textContent=isPreview?'Unsaved preview · current entry row':reading?'Saved reading #'+reading.id+' · '+reading.recorded_at+' · '+config.timezone:'No saved reading for this well yet';
+  doc.querySelectorAll('[data-flow]').forEach(path=>path.dataset.active=String(numeric(reading?.[path.dataset.flow])>0));
+ }
+ function saved(){preview=false;activeRow=null;diagram(latestReading(rows,workspace.id));}
+ function draft(tr){if(!tr)return;activeRow=tr;const values={};tr.querySelectorAll('[data-key]').forEach(i=>values[i.dataset.key]=i.value);preview=true;diagram(values,true);}
+ doc.querySelectorAll('[data-workspace-tab]').forEach(button=>button.addEventListener('click',()=>{
+  const key=button.dataset.workspaceTab;doc.querySelectorAll('[data-workspace-tab]').forEach(b=>{b.classList.toggle('primary',b===button);b.setAttribute('aria-pressed',String(b===button));});doc.querySelectorAll('[data-workspace-panel]').forEach(panel=>panel.hidden=panel.dataset.workspacePanel!==key);
+ }));
+ $('separator-saved').addEventListener('click',saved);
+ $('draft-rows')?.addEventListener('input',e=>draft(e.target.closest('tr')));
+ $('draft-rows')?.addEventListener('focusin',e=>draft(e.target.closest('tr')));
+ doc.addEventListener('well-test:saved',saved);
+ doc.addEventListener('well-test:well-change',()=>{preview=false;lastReport='';lastWorkspace='';});
+ async function submit(url,data,form){if(busy)return;busy=true;const buttons=[...form.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);const controller=new root.AbortController(),timeout=root.setTimeout(()=>controller.abort(),15000);
+  try{const response=await root.fetch(url,{method:'POST',credentials:'same-origin',signal:controller.signal,headers:{Accept:'application/json','Content-Type':'application/json','X-CSRF-TOKEN':config.csrf},body:JSON.stringify(data)});let body;try{body=await response.json();}catch{throw Error('Could not confirm the operation. Refresh the workspace before trying again.');}if(!response.ok)throw Error(body.errors?Object.values(body.errors).flat().join(' '):body.message||'Operation failed.');tell(body.message||'Saved.');lastWorkspace='';if(body.open_tab){doc.querySelector('[data-workspace-tab='+body.open_tab+']')?.click();$('finish-confirm').hidden=true;}doc.dispatchEvent(new root.CustomEvent('well-test:refresh'));return body;}
+  catch(error){tell(error.name==='AbortError'?'Save not confirmed. Refresh the workspace to check before trying again.':error.message,true);}
+  finally{root.clearTimeout(timeout);busy=false;buttons.forEach(b=>b.disabled=false);permissions();}
+ }
+ function permissions(){const record=!!workspace.can_record;const begin=$('begin-test');begin.hidden=!record||workspace.status==='in_progress';begin.disabled=busy||!record;
+  $('workspace-step-form').hidden=!record; $('workspace-simulation-form').hidden=!workspace.can_simulate;
+  $('workspace-report-form').hidden=!!workspace.report&&!['draft','rejected'].includes(workspace.report.status);
+  $('finish-test').hidden=!workspace.can_finish;$('finish-test').disabled=busy;
+  $('submit-reviewed-report').disabled=busy||!workspace.can_report||!analysis||analysisKey!==selectionKey();
+  $('report-next-step').textContent=!workspace.finished_at?'Finish measurements before sending the report.':!workspace.can_report?'You can review the analysis; report submission is not currently available.':!analysis?'Analyze your selected readings, then review the result before sending.':'Result preview is ready. Sending recalculates the same selection on the server.';
+  $('report-review-actions').hidden=!workspace.report?.can_review;
+ }
+ function state(next){workspace=next;$('workspace-well-name').textContent=workspace.name+' · WT-'+workspace.id;$('workspace-state').textContent=workspace.finished_at&&['pending','in_progress','rejected'].includes(workspace.status)?'Measurements finished · '+(workspace.status==='rejected'?'report returned for revision':'ready for analysis'):workspace.status.replaceAll('_',' ');$('workspace-overview').href=workspace.overview_url;$('workspace-results').href=workspace.results_url;permissions();
+  const signature=JSON.stringify(workspace);if(lastWorkspace===signature)return;lastWorkspace=signature;
+  const submitted=$('submitted-report');submitted.hidden=!workspace.report;if(workspace.report){submitted.replaceChildren(make('h3','Report #'+workspace.report.id+' · '+workspace.report.status),make('p',workspace.report.review_notes||workspace.report.notes||'Review the calculated result below.'));if(workspace.report.selection?.analysis){const result=make('div');renderAnalysis(workspace.report.selection.analysis,result);submitted.append(result);}}
+  const group=$('analysis-step'),previous=group.value;group.replaceChildren(new root.Option('All loaded readings',''),new root.Option('Readings without a choke step','unlinked'));workspace.steps.forEach(step=>group.add(new root.Option(step.label+' · '+step.choke_64ths+'/64',step.id)));group.value=previous;
+  const stepBox=$('workspace-steps');stepBox.replaceChildren();
+  if(!workspace.steps.length)stepBox.append(make('p','No choke steps yet. Open the first measured step below.','live-help'));
+  workspace.steps.forEach(step=>{const card=make('div',undefined,'workspace-step-card'),head=make('header');head.append(make('strong',step.label+' · '+step.choke_64ths+'/64 inch'),make('span',step.ended_at?'Finished':'Active','asset-badge'));card.append(head,make('p',step.started_at+' → '+(step.ended_at||'In progress')+' · '+step.readings+' readings','live-help'));
+   if(!step.ended_at&&workspace.can_record){const form=make('form'),label=make('label','Finish time · '+config.timezone),input=make('input'),button=make('button','Finish step','abtn');input.type='datetime-local';input.required=true;input.value=nowInput();input.setAttribute('aria-label','Finish time for '+step.label);form.append(label,input,button);form.addEventListener('submit',e=>{e.preventDefault();submit(step.finish_url,{ended_at:input.value},form);});card.append(form);}stepBox.append(card);});
+  const simBox=$('workspace-simulations');simBox.replaceChildren();if(!workspace.simulations.length)simBox.append(make('p','No simulation scenarios saved yet.','live-help'));
+  workspace.simulations.forEach(sim=>{const card=make('div',undefined,'scenario-card'),head=make('header'),values=make('div',undefined,'scenario-values');head.append(make('strong','Scenario #'+sim.id+' · '+sim.results.target_64ths+'/64 inch'),make('span','SIMULATED','asset-badge'));card.append(head,make('small',sim.created_at));const units={oil_rate:'Oil · B/D',gas_rate:'Gas · MMscf/d',water_cut:'Water cut · %',pressure:'Pressure · psia',temperature:'Temperature · °F'};Object.entries(units).forEach(([key,label])=>{const cell=make('div');cell.append(make('small',label),make('strong',fmt(sim.results.estimates[key])));values.append(cell);});card.append(values,make('p',sim.results.basis,'live-help'));simBox.append(card);});
+ }
+ function report(){const relevant=rows.filter(r=>String(r.well_id)===String(workspace.id)).sort((a,b)=>b.id-a.id).slice(0,500),signature=workspace.id+':'+JSON.stringify(relevant.map(r=>[r.id,r.excluded]));if(signature===lastReport)return;lastReport=signature;const box=$('workspace-report-readings'),selected=new Set([...box.querySelectorAll('input:checked')].map(i=>i.value));box.replaceChildren();if(!relevant.length)box.append(make('p','Save readings before preparing the report.'));relevant.forEach(row=>{const label=make('label'),input=make('input');input.type='checkbox';input.value=row.id;input.name='reading_ids[]';input.disabled=!!row.excluded;input.checked=!row.excluded&&selected.has(String(row.id));label.append(input,make('span','#'+row.id+' · '+row.recorded_at+' · Oil '+fmt(row.oil_rate)+' B/D · WC '+fmt(row.water_cut)+'%'+(row.excluded?' · Excluded':'')));box.append(label);});}
+ $('begin-test').addEventListener('click',()=>submit(workspace.start_url,{},$('begin-test').parentElement));
+ $('workspace-step-form').addEventListener('submit',e=>{e.preventDefault();submit(workspace.step_url,Object.fromEntries(new root.FormData(e.target)),e.target);});
+ $('workspace-simulation-form').addEventListener('submit',e=>{e.preventDefault();submit(workspace.simulate_url,Object.fromEntries(new root.FormData(e.target)),e.target);});
+
+ function selectedIds(){return [...$('workspace-report-readings').querySelectorAll('input:checked:not(:disabled)')].map(i=>Number(i.value)).sort((a,b)=>a-b);}
+ function selectionKey(){return workspace.id+':'+selectedIds().join(',');}
+ function invalidate(){analysis=null;analysisKey='';analysisVersion++;$('reading-analysis').replaceChildren();$('analysis-selection').textContent=selectedIds().length+' reading(s) selected';permissions();}
+ function renderAnalysis(data,container){container.replaceChildren();container.append(make('h3',data.count+' readings · calculated test result'));const period=make('p','Measured interval: '+data.from+' → '+data.to,'live-help');container.append(period);for(const warning of data.warnings||[])container.append(make('p',warning,'asset-error'));const wrap=make('div',undefined,'asset-table-wrap'),table=make('table',undefined,'asset-table'),head=make('thead'),tr=make('tr');for(const label of ['Measurement','Samples','Average','Min','Max','Std dev','CV %'])tr.append(make('th',label));head.append(tr);table.append(head);const body=make('tbody');Object.entries(data.metrics).forEach(([key,value])=>{const row=make('tr');row.append(make('td',key.replaceAll('_',' ')+' · '+value.unit),make('td',value.count));for(const k of ['mean','min','max','stddev','cv_percent'])row.append(make('td',fmt(value[k])));body.append(row);});table.append(body);wrap.append(table);container.append(wrap);if(data.groups.length>1){container.append(make('h4','By choke step'));for(const g of data.groups)container.append(make('p',(g.step==='unlinked'?'Without choke step':'Step #'+g.step)+' · '+g.count+' samples · oil '+fmt(g.oil_mean)+' B/D · gas '+fmt(g.gas_mean)+' MMscf/d · WC '+fmt(g.water_cut_mean)+'%'));}}
+ $('workspace-report-readings').addEventListener('change',invalidate);
+ $('select-reading-group').addEventListener('click',()=>{const group=$('analysis-step').value;const wanted=new Set(rows.filter(r=>String(r.well_id)===String(workspace.id)&&!r.excluded&&(!group||String(r.choke_step_id||'unlinked')===group)).map(r=>String(r.id)));$('workspace-report-readings').querySelectorAll('input').forEach(i=>i.checked=!i.disabled&&wanted.has(i.value));invalidate();});
+ $('clear-reading-selection').addEventListener('click',()=>{$('workspace-report-readings').querySelectorAll('input').forEach(i=>i.checked=false);invalidate();});
+ $('analyze-readings').addEventListener('click',async()=>{const ids=selectedIds();if(!ids.length){tell('Select at least one saved reading.',true);return;}const key=selectionKey(),version=++analysisVersion;const button=$('analyze-readings');button.disabled=true;const controller=new root.AbortController(),timer=root.setTimeout(()=>controller.abort(),15000);try{const response=await root.fetch(workspace.analysis_url,{method:'POST',credentials:'same-origin',signal:controller.signal,headers:{Accept:'application/json','Content-Type':'application/json','X-CSRF-TOKEN':config.csrf},body:JSON.stringify({reading_ids:ids})});const data=await response.json();if(!response.ok)throw Error(data.message||'Analysis failed.');if(version!==analysisVersion||key!==selectionKey())return;analysis=data.analysis;analysisKey=key;renderAnalysis(analysis,$('reading-analysis'));permissions();}catch(error){tell('Could not analyze the selection. '+error.message,true);}finally{root.clearTimeout(timer);button.disabled=false;}});
+ $('workspace-report-form').addEventListener('submit',e=>{e.preventDefault();if(!analysis||analysisKey!==selectionKey()||!workspace.can_report){tell('Finish measurements and analyze the selected readings before submitting.',true);return;}submit(workspace.report_url,{reading_ids:selectedIds(),analysis_hash:analysis.hash,notes:$('workspace-report-notes').value},e.target);});
+ $('finish-test').addEventListener('click',()=>{const unsaved=[...doc.querySelectorAll('#draft-rows input[data-key]:not([data-key=recorded_at])')].some(i=>i.value!=='')||!!$('excel-paste')?.value.trim();if(unsaved){tell('Save or clear your unsaved readings before finishing the test.',true);return;}$('finish-confirm').hidden=false;});
+ $('cancel-finish').addEventListener('click',()=>$('finish-confirm').hidden=true);
+ $('confirm-finish').addEventListener('click',()=>submit(workspace.finish_url,{},$('finish-confirm')));
+ $('approve-live-report').addEventListener('click',()=>{if(workspace.report?.can_review)submit(workspace.report.approve_url,{},$('report-review-actions'));});
+ $('reject-live-report').addEventListener('click',()=>{const notes=$('report-review-notes').value.trim();if(!notes){tell('Enter feedback before returning the report.',true);return;}if(workspace.report?.can_review)submit(workspace.report.reject_url,{review_notes:notes},$('report-review-actions'));});
+ $('analysis-load-earlier').addEventListener('click',()=>$('load-earlier')?.click());
+
+ doc.addEventListener('well-test:feed',e=>{if(!e.detail.workspace)return;const changed=workspace.id!==e.detail.workspace.id;if(changed){preview=false;lastReport='';analysis=null;analysisKey='';analysisVersion++;$('reading-analysis').replaceChildren();}rows=e.detail.readings;state(e.detail.workspace);report();if(!preview)diagram(latestReading(rows,workspace.id));else if(activeRow&&!activeRow.isConnected)saved();});
+ state(workspace);diagram(null);report();if(new root.URL(root.location.href).searchParams.get('tab')==='report')doc.querySelector('[data-workspace-tab=report]')?.click();
+}
+const api={mount,numeric,latestReading};if(typeof module!=='undefined')module.exports=api;else root.LiveTestWorkspace=api;
+})(typeof window!=='undefined'?window:globalThis);

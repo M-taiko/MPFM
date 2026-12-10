@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Domains\Packages\Models\PackageAssignment;
 use App\Domains\Task\Models\Task;
 use App\Domains\Task\Services\TaskStateMachine;
 use App\Enums\TaskState;
@@ -104,6 +105,10 @@ class WorkAssignmentService
             $record = $this->record($source, $id, true);
             $team = OperationTeam::with('department')->lockForUpdate()->findOrFail($data['team_id']);
             $this->authorize($actor, $record, $team);
+            if ($source === 'well_test' && $record->request->equipment_package_id &&
+                ((int) $record->request->equipment_package_id !== (int) $team->equipment_package_id || (int) $record->supervisor_id !== (int) $team->supervisor_id)) {
+                throw ValidationException::withMessages(['team_id' => 'Choose the assigned testing package and its responsible supervisor.']);
+            }
             $primary = (int) $data['primary_operator_id'];
             $ids = array_values(array_unique(array_map('intval', $data['member_ids'])));
             sort($ids);
@@ -125,7 +130,15 @@ class WorkAssignmentService
                 throw ValidationException::withMessages(['primary_operator_id' => 'The primary operator must be included in the selected members.']);
             }
             abort_unless(count($ids) > 0 && count($ids) <= 20, 422, 'Select between one and twenty members.');
-            User::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
+            User::whereIn('id', array_unique(array_merge($ids, [$team->supervisor_id])))->orderBy('id')->lockForUpdate()->get();
+            if (config('packages.enabled') && $team->equipment_package_id) {
+                foreach (array_unique(array_merge($ids, [$team->supervisor_id])) as $participant) {
+                    $covered = PackageAssignment::where('equipment_package_id', $team->equipment_package_id)->where('user_id', $participant)->where('starts_at', '<=', $start)->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>=', $end))->exists();
+                    if (! $covered) {
+                        throw ValidationException::withMessages(['member_ids' => 'Every participant and supervisor must be assigned to this package for the entire task interval.']);
+                    }
+                }
+            }
             $members = $team->activeMembers()->whereIn('user_id', $ids)->with('user')->lockForUpdate()->get();
             if ($members->count() !== count($ids)) {
                 throw ValidationException::withMessages(['member_ids' => 'Select active members of this team only.']);

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Domains\Packages\Services\PackageAccess;
 use App\Models\Department;
 use App\Models\OperationTeam;
 use App\Models\User;
@@ -17,6 +18,10 @@ class CoordinationAccess
             return false;
         }
 
+        if (config('packages.enabled') && $departmentId && (app(PackageAccess::class)->admin($user, $departmentId) || app(PackageAccess::class)->delegated($user, $departmentId, 'coordinate'))) {
+            return true;
+        }
+
         return $user->appointments()->where('job', 'coordinator')->when($departmentId, fn ($q) => $q->where('department_id', $departmentId))->whereHas('department', fn ($q) => $q->where('is_active', true))->exists();
     }
 
@@ -25,7 +30,11 @@ class CoordinationAccess
         if ($user->isStrictAdmin()) {
             return Department::active()->pluck('id')->map(fn ($id) => (int) $id)->all();
         }
-        $ids = $user->appointments()->whereIn('job', ['supervisor', 'coordinator'])->whereHas('department', fn ($q) => $q->where('is_active', true))->pluck('department_id')->all();
+        $ids = $user->appointments()->whereIn('job', ['supervisor', 'coordinator', 'department_admin'])->whereHas('department', fn ($q) => $q->where('is_active', true))->pluck('department_id')->all();
+
+        if (config('packages.enabled')) {
+            $ids = array_merge($ids, app(PackageAccess::class)->activeGrants($user)->whereNull('equipment_package_id')->whereJsonContains('capabilities', 'coordinate')->pluck('department_id')->all());
+        }
 
         return array_values(array_unique(array_map('intval', array_merge($ids, app(MyWork::class)->supervisedDepartments($user)))));
     }

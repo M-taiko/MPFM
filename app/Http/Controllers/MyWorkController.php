@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Domains\Packages\Models\CrewChangeRequest;
+use App\Domains\Packages\Services\PackageAccess;
 use App\Models\PlanTask;
 use App\Services\CoordinationAccess;
 use App\Services\MyWork;
@@ -32,7 +34,14 @@ class MyWorkController extends Controller
         $wells = $work->status(clone $base, $status)->whereNotNull('well_id')->select('well_id', 'well', 'field', 'site')->selectRaw('COUNT(*) as assignments')->groupBy('well_id', 'well', 'field', 'site')->orderBy('well')->paginate(12, ['*'], 'wells_page')->withQueryString();
         $departments = $work->query($user, $scope)->select('department_code', 'department')->distinct()->orderBy('department')->get();
 
-        $data = compact('items', 'wells', 'counts', 'departments', 'scope', 'supervised', 'status', 'workVersion');
+        $packageCards = collect();
+        $crewApprovals = collect();
+        if (config('packages.enabled')) {
+            $access = app(PackageAccess::class);
+            $packageCards = $access->visible($user)->with('department')->orderBy('name')->limit(12)->get();
+            $crewApprovals = CrewChangeRequest::with(['package', 'person'])->where('status', 'pending')->whereHas('package', fn ($q) => $q->whereIn('department_id', $access->departmentIds($user)))->where('requested_by', '!=', $user->id)->oldest()->limit(10)->get();
+        }
+        $data = compact('packageCards', 'crewApprovals', 'items', 'wells', 'counts', 'departments', 'scope', 'supervised', 'status', 'workVersion');
         $workHtml = view('my-work.content', $data)->render();
         $workFingerprint = hash('sha256', $workHtml);
         if ($request->header('X-My-Work-Refresh') === '1') {

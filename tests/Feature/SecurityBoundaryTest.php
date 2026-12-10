@@ -13,6 +13,7 @@ use App\Services\MPFMTestService;
 use App\Services\PrivateTestLogs;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
@@ -63,8 +64,10 @@ class SecurityBoundaryTest extends TestCase
         });
         Schema::create('operation_teams', function (Blueprint $t) {
             $t->id();
+            $t->unsignedBigInteger('equipment_package_id')->nullable();
             $t->unsignedBigInteger('department_id');
         });
+        (require database_path('migrations/2026_12_10_000001_create_package_operations_foundation.php'))->up();
         Schema::create('operation_team_members', function (Blueprint $t) {
             $t->id();
             $t->unsignedBigInteger('user_id');
@@ -99,16 +102,16 @@ class SecurityBoundaryTest extends TestCase
         $other = $this->user('mpfm_operator');
         $base = $this->payload($operator);
         $own = MPFMTest::create($base);
-        MPFMTest::create(array_replace($base, ['user_id'=>$other->id]));
-        $this->actingAs($operator)->get('/reports')->assertOk()->assertViewHas('tests', fn($tests)=>$tests->total()===1 && $tests->first()->id===$own->id);
+        MPFMTest::create(array_replace($base, ['user_id' => $other->id]));
+        $this->actingAs($operator)->get('/reports')->assertOk()->assertViewHas('tests', fn ($tests) => $tests->total() === 1 && $tests->first()->id === $own->id);
         $this->get('/reports?end_date=2026-12-03')->assertOk();
-        $this->get('/reports?user_id='.$other->id)->assertOk()->assertViewHas('tests', fn($tests)=>$tests->total()===0);
-        $this->get('/reports/operator-performance', ['X-Requested-With'=>'XMLHttpRequest'])->assertForbidden();
+        $this->get('/reports?user_id='.$other->id)->assertOk()->assertViewHas('tests', fn ($tests) => $tests->total() === 0);
+        $this->get('/reports/operator-performance', ['X-Requested-With' => 'XMLHttpRequest'])->assertForbidden();
     }
 
     public function test_archive_comparison_route_is_not_shadowed_by_the_test_detail_route(): void
     {
-        $request = \Illuminate\Http\Request::create('/well-tests/compare','GET');
+        $request = Request::create('/well-tests/compare', 'GET');
         $this->assertSame('well_tests.compare', app('router')->getRoutes()->match($request)->getName());
     }
 

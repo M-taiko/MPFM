@@ -112,7 +112,7 @@
 @php
     $tvJson = $tvTests->map(fn ($t) => [
         'id' => $t->id,
-        'vessel' => $t->testVessel->name ?? '—',
+        'vessel' => $t->testing_unit_name,
         'field' => $t->oilField->name ?? '—',
         'tower' => $t->tower->name ?? '—',
         'string' => $t->oilString->name ?? '—',

@@ -124,9 +124,9 @@
                             $who = $r->requestedBy->name ?? '—';
                             $ini = collect(preg_split('/\s+/', $who))->filter()->take(2)->map(fn ($x) => mb_strtoupper(mb_substr($x, 0, 1)))->implode('');
                         @endphp
-                        <a class="rq" href="{{ route('tv_test_requests.live', $r->id) }}" data-f="{{ $r->oil_field_id }}" data-n="{{ strtolower(($r->testVessel->name ?? '').' '.($r->tower->name ?? '').' '.$who.' '.($r->oilField->name ?? '')) }}">
+                        <a class="rq" href="{{ route('tv_test_requests.live', $r->id) }}" data-f="{{ $r->oil_field_id }}" data-n="{{ strtolower(($r->testing_unit_name).' '.($r->tower->name ?? '').' '.$who.' '.($r->oilField->name ?? '')) }}">
                             <div class="t"><div class="dt">{{ $r->test_date->format('d M Y') }}<small>{{ ucfirst($r->shift ?? '') }} shift</small></div><span class="no">#{{ $r->id }}</span></div>
-                            <div class="vn"><i class="fe fe-anchor"></i> {{ $r->testVessel->name ?? '—' }}</div>
+                            <div class="vn"><i class="fe fe-anchor"></i> {{ $r->testing_unit_name }}</div>
                             <div class="lc">{{ $r->oilField->name ?? '—' }} · {{ $r->tower->name ?? '—' }}</div>
                             <div class="wells" title="{{ $done }} of {{ $n }} wells tested">
                                 @foreach($w as $x)

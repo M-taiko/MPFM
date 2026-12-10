@@ -1,5 +1,7 @@
 <?php
 
+use App\Domains\Packages\Models\EquipmentPackage;
+use App\Domains\Packages\Services\PackageTeams;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -22,4 +24,10 @@ Schedule::call(fn () => Cache::put('operations.scheduler_heartbeat', now()->toIs
 
 Schedule::command('operations:backup')->dailyAt('02:00')->withoutOverlapping(60);
 
-\Illuminate\Support\Facades\Schedule::command('imports:prune')->dailyAt('03:00')->withoutOverlapping(30);
+Schedule::command('imports:prune')->dailyAt('03:00')->withoutOverlapping(30);
+
+if (config('packages.enabled')) {
+    Schedule::call(function () {
+        EquipmentPackage::query()->each(fn ($p) => app(PackageTeams::class)->sync($p));
+    })->everyMinute()->name('package-team-projections')->withoutOverlapping();
+}

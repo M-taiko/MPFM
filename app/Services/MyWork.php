@@ -20,7 +20,7 @@ class MyWork
         if (isset($this->departmentsByUser[$user->id])) {
             return $this->departmentsByUser[$user->id];
         }
-        $ids = $user->appointments()->where('job', 'supervisor')->whereHas('department', fn ($q) => $q->where('is_active', true))->pluck('department_id')->all();
+        $ids = $user->appointments()->whereIn('job', ['supervisor', 'department_admin'])->whereHas('department', fn ($q) => $q->where('is_active', true))->pluck('department_id')->all();
         $roles = $user->roles->pluck('name');
         if ($roles->contains('mpfm_supervisor')) {
             $ids = array_merge($ids, DB::table('departments')->where('code', 'MPFM')->where('is_active', true)->whereNull('deleted_at')->pluck('id')->all());
@@ -71,7 +71,7 @@ class MyWork
                 $tests->where('w.supervisor_id', $id);
             }
         } else {
-            $tests->where(fn ($q) => $q->where('w.supervisor_id', $id)->orWhere('w.operator_id', $id)->orWhere('w.assistant_id', $id));
+            $tests->where(fn ($q) => $q->where('w.supervisor_id', $id)->orWhere('w.operator_id', $id)->orWhere('w.assistant_id', $id)->orWhereExists(fn ($a) => $a->selectRaw('1')->from('package_assignments as pa')->whereColumn('pa.equipment_package_id', 'r.equipment_package_id')->where('pa.user_id', $id)->where('pa.starts_at', '<=', now())->where(fn ($e) => $e->whereNull('pa.ends_at')->orWhere('pa.ends_at', '>', now()))));
         }
         $tests->selectRaw("'well_test' as kind,w.id as record_id,COALESCE(s.name,'Well test') as title,'WELL_TESTING' as department_code,'Well Testing' as department,s.id as well_id,s.name as well,f.name as field,tw.name as site,w.status,r.test_date as scheduled_at,r.test_date as due_at,CASE WHEN w.status IN ('approved','completed','cancelled') OR r.status IN ('completed','cancelled') THEN 1 ELSE 0 END as finished,CASE WHEN w.status='submitted' THEN 1 ELSE 0 END as awaiting_review");
 

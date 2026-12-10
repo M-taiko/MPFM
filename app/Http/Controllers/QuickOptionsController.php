@@ -47,6 +47,9 @@ class QuickOptionsController extends Controller
             $class = QuickOptions::MODELS[$kind];
             abort_unless($user->can('viewAny', $class), 403);
             $q = $class::query();
+            if ($kind === 'unit') {
+                $q->accessibleTo($user);
+            }
             if ($kind === 'tower' && ! empty($context['oil_field_id'])) {
                 $q->where('oil_field_id', $context['oil_field_id']);
             }
@@ -98,7 +101,7 @@ class QuickOptionsController extends Controller
                 $o['meta']['department_id'] = (int) $context['department_id'];
             }
 
-return $o;
+            return $o;
         });
 
         return response()->json(['options' => $options, 'more' => $items->hasMorePages()])->header('Cache-Control', 'private, no-store');
@@ -172,9 +175,9 @@ return $o;
             }
             $audit->audit($r->user(), 'quick_option.created', $kind, $model->id, ['department_id' => $model->department_id ?? null]);
 
-            return [$catalog->result($model,$kind)];
+            return [$catalog->result($model, $kind)];
         }, 3);
 
-        return response()->json(['option' => $options[0], 'options' => $options],201);
+        return response()->json(['option' => $options[0], 'options' => $options], 201);
     }
 }
