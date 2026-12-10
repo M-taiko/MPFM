@@ -13,6 +13,8 @@
 @keyframes ofsGlow { 50% { box-shadow:0 0 0 1px rgba(59,130,246,.6),0 4px 16px rgba(0,0,0,.45),0 0 30px rgba(34,211,238,.65); } }
 .ofs-name { line-height:1.15; min-width:0; }
 .ofs-name b { display:block; color:#fff; font-size:15px; font-weight:800; letter-spacing:-.01em; white-space:nowrap; }
+.ofs-name b { font-size:17px; letter-spacing:.01em; }
+.ofs-name b em { font-style:normal; background:linear-gradient(90deg,#22d3ee,#3b82f6); -webkit-background-clip:text; background-clip:text; color:transparent; }
 .ofs-name small { display:block; color:var(--ofs-cyan); font-size:9.5px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; white-space:nowrap; }
 
 .ofs-user { margin:14px 14px 4px; padding:14px; border-radius:18px; border:1px solid var(--ofs-line); background:rgba(255,255,255,.04); display:flex; align-items:center; gap:12px; }
@@ -166,3 +168,10 @@ body.main-body.app { background:#030712 !important; }
 .main-footer { background:#040913 !important; border-top:1px solid var(--ofs-line) !important; color:#64748b !important; box-shadow:none !important; }
 .main-footer span, .main-footer a { color:#64748b !important; }
 #back-to-top { background:linear-gradient(135deg,#3b82f6,#22d3ee) !important; color:#04111f !important; border-radius:14px !important; box-shadow:0 10px 30px rgba(34,211,238,.35) !important; }
+
+/* PetroSight wordmark in the sidebar: full word when expanded, monogram badge when collapsed */
+.ofs-brand { width:100%; }
+.ofs-brand .ofs-name { flex:1 1 auto; min-width:0; }
+.ofs-brand .ofs-wm { display:block; width:100%; max-width:216px; height:auto; filter:drop-shadow(0 0 14px rgba(34,211,238,.22)); }
+.ofs-brand .ofs-badge-mini { display:none; }
+.app.sidenav-toggled .ofs-brand .ofs-badge-mini { display:inline-block; }

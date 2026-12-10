@@ -5,7 +5,7 @@
     $ofsInit = collect(preg_split('/\s+/', $ofsName))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
     $ofsRole = $ofsUser->positionLabel();
     extract(app(\App\Services\WorkspaceFeed::class)->notifications($ofsUser));
-    $pageTitle = trim(\Illuminate\Support\Str::before(trim(strip_tags($__env->yieldContent('title'))), ' - ')) ?: 'Oil Field Management System';
+    $pageTitle = trim(\Illuminate\Support\Str::before(trim(strip_tags($__env->yieldContent('title'))), ' - ')) ?: 'PetroSight';
     $section = request()->is('users*', 'roles*', 'permissions*') ? 'Administration' : (request()->is('mpfm-tests*', 'upload', 'well-tests*') ? 'MPFM'
         : (request()->is('oil-fields*', 'towers*', 'oil-strings*') ? 'Oil Fields'
         : (request()->is('well-testing*', 'test-vessels*', 'tv-tests*', 'tv-test-requests*') ? 'Well Testing'

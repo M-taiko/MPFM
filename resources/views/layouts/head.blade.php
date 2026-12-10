@@ -1,6 +1,6 @@
 @include('layouts.loader-styles')
 @php $themeDir = config('app.ui_rtl', false) ? 'css-rtl' : 'css'; $bootstrapCss=config('app.ui_rtl',false)?'bootstrap.rtl.min.css':'bootstrap.min.css'; @endphp
-<title>@yield('title', config('app.name','Oil Field Management System'))</title>
+<title>@yield('title', config('app.name','PetroSight'))</title>
 <link rel="icon" href="{{ asset('assets/img/brand/favicon.svg') }}" type="image/svg+xml">
 <link href="{{ asset('assets/plugins/bootstrap/css/'.$bootstrapCss) }}?v={{ filemtime(public_path('assets/plugins/bootstrap/css/'.$bootstrapCss)) }}" rel="stylesheet">
 <link href="{{ asset('assets/css/icons.css') }}" rel="stylesheet">
@@ -9,7 +9,7 @@
 <link href="{{ asset('assets/'.$themeDir.'/style.css') }}?v={{ filemtime(public_path('assets/'.$themeDir.'/style.css')) }}" rel="stylesheet">
 <link href="{{ asset('assets/'.$themeDir.'/style-dark.css') }}" rel="stylesheet">
 <link href="{{ asset('assets/'.$themeDir.'/skin-modes.css') }}" rel="stylesheet">
-<link href="{{ asset('assets/css/ofshell.css') }}" rel="stylesheet">
+<link href="{{ asset('assets/css/ofshell.css') }}?v={{ filemtime(public_path('assets/css/ofshell.css')) }}" rel="stylesheet">
 @yield('css')
 @stack('styles')
 <link href="{{ asset('assets/css/app-ux.css') }}?v={{ filemtime(public_path('assets/css/app-ux.css')) }}" rel="stylesheet">

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Sign In - Oil Field Management System</title>
+    <title>Sign In - PetroSight</title>
     <link rel="icon" href="{{ asset('assets/img/brand/favicon.svg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -46,10 +46,14 @@ a { text-decoration:none; color:inherit; }
 .stage::after { content:""; position:absolute; inset:0; background:linear-gradient(transparent 55%,var(--bg)); z-index:0; pointer-events:none; }
 .stage > *:not(.rig):not(.marquee) { position:relative; z-index:2; }
 .stage .rig { position:absolute; right:-2vw; bottom:64px; width:min(32vw,460px); opacity:.85; z-index:1; }
-.brand { display:flex; align-items:center; gap:20px; margin-bottom:34px; }
+.brand { display:flex; flex-direction:column; align-items:flex-start; gap:6px; margin-bottom:34px; }
+.brand .wm { width:min(600px,92%); height:auto; filter:drop-shadow(0 0 22px rgba(34,211,238,.25)); }
+.brand .tag { font:600 12px "Space Grotesk",sans-serif; letter-spacing:.34em; text-transform:uppercase; color:var(--cyan); padding-left:6px; }
 .brand .lg { --h:112px; animation:glowlg 3.2s ease-in-out infinite; }
 @keyframes glowlg { 50% { box-shadow:0 0 0 1px rgba(59,130,246,.6),0 10px 40px rgba(0,0,0,.5),0 0 60px rgba(34,211,238,.7); transform:translateY(-4px); } }
 .brand .nm { font:800 clamp(16px,1.7vw,24px) 'Space Grotesk',sans-serif; letter-spacing:.08em; text-transform:uppercase; line-height:1.25; }
+.brand .nm { font-size:clamp(22px,2.4vw,34px); }
+.brand .nm em { font-style:normal; background:linear-gradient(90deg,#22d3ee,#3b82f6); -webkit-background-clip:text; background-clip:text; color:transparent; }
 .brand .nm small { display:block; margin-top:6px; font-size:11px; font-weight:500; letter-spacing:.3em; color:var(--cyan); }
 .live { display:inline-flex; align-items:center; gap:10px; font-size:13px; font-weight:600; color:var(--green); margin-bottom:16px; }
 .live i { width:9px; height:9px; border-radius:50%; background:var(--green); box-shadow:0 0 0 0 rgba(52,211,153,.7); animation:ping 1.8s infinite; }
@@ -142,8 +146,8 @@ h1 em { font-style:normal; background:linear-gradient(120deg,#60a5fa,#22d3ee,#fb
     <section class="stage">
         @include('partials.rig')
         <div class="brand" data-a="zoom" style="--d:0">
-            <span class="lg" role="img" aria-label="Company logo"></span>
-            <div class="nm">Oil Field Management System<small>PETROLEUM WELLS PLATFORM</small></div>
+            <img class="wm" src="/assets/img/brand/logo-wordmark.svg" alt="PetroSight">
+            <div class="tag">Oil Field Management System</div>
         </div>
         <div class="live" data-a="up" style="--d:1"><i></i> Live operations platform</div>
         <h1 id="ttl">Field operations, <em>unified.</em></h1>
@@ -170,7 +174,7 @@ h1 em { font-style:normal; background:linear-gradient(120deg,#60a5fa,#22d3ee,#fb
     <main class="side">
         <div class="card" id="card" data-a="right" style="--d:3">
             <div class="card-in">
-                <div class="mhead"><span class="lg" role="img" aria-label="Company logo"></span><div style="font:800 15px 'Space Grotesk',sans-serif;letter-spacing:.08em;text-transform:uppercase;line-height:1.3">Oil Field<br>Management System</div></div>
+                <div class="mhead"><img src="/assets/img/brand/logo-wordmark.svg" alt="PetroSight" style="width:min(280px,80%);height:auto"></div>
                 <h2 class="title">Welcome <em>back</em></h2>
                 <p class="subtitle">Sign in to access your dashboard</p>
 
@@ -208,7 +212,7 @@ h1 em { font-style:normal; background:linear-gradient(120deg,#60a5fa,#22d3ee,#fb
                 </form>
             </div>
         </div>
-        <div class="foot">&copy; {{ date('Y') }} Oil Field Management System · Engineering Precision &bull; Operational Excellence</div>
+        <div class="foot">&copy; {{ date('Y') }} PetroSight · Engineering Precision &bull; Operational Excellence</div>
     </main>
 </div>
 

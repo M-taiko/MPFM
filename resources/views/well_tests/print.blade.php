@@ -143,7 +143,7 @@ tr { break-inside:avoid; }
 <div class="sheet">
     <div class="head">
         <span class="badge"></span>
-        <div><h1>MPFM Well Test Report</h1><p>Oil Field Management System</p></div>
+        <div><h1>MPFM Well Test Report</h1><p>PetroSight</p></div>
         <div class="ref"><b>{{ $ref }}</b>Issued {{ now()->format('d M Y, H:i') }}<br>Prepared by {{ auth()->user()->name ?? '—' }}</div>
     </div>
 
@@ -230,7 +230,7 @@ tr { break-inside:avoid; }
     </div>
 
     <div class="sign"><div><b>Prepared by</b>{{ auth()->user()->name ?? '' }}<br>Date: {{ now()->format('d M Y') }}</div><div><b>Reviewed by</b>Name / date</div><div><b>Approved by</b>Name / date</div></div>
-    <div class="foot"><span>{{ $ref }} · generated from log “{{ $wellTest->filename }}”</span><span>Oil Field Management System</span></div>
+    <div class="foot"><span>{{ $ref }} · generated from log “{{ $wellTest->filename }}”</span><span>PetroSight</span></div>
 
     <div class="appx pb">
         <h2 style="margin-top:0">Appendix — all logged parameters ({{ count($allRows) }})</h2>

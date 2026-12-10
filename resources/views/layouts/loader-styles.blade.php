@@ -20,8 +20,8 @@
         box-shadow: 0 0 24px rgba(34, 211, 238, .12);
         animation: ofs-loader-breathe 2.6s ease-in-out infinite;
     }
-    .ofs-loader-name { margin-top: 32px; font: 600 17px/1.5 system-ui, sans-serif; letter-spacing: .04em; }
-    .ofs-loader-caption { margin-top: 5px; font: 400 11px/1.5 system-ui, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: #8da4bf; }
+    .ofs-loader-wm { display: block; width: min(420px, 82vw); height: auto; filter: drop-shadow(0 0 26px rgba(34, 211, 238, .22)); }
+    .ofs-loader-caption { margin-top: 14px; font: 400 11px/1.5 system-ui, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: #8da4bf; }
     .ofs-loader-dots { display: flex; gap: 7px; margin-top: 24px; }
     .ofs-loader-dots i { width: 4px; height: 4px; border-radius: 50%; background: #22d3ee; opacity: .3; animation: ofs-loader-dot 1.6s ease-in-out infinite; }
     .ofs-loader-dots i:nth-child(2) { animation-delay: .2s; }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oil Field Management System - Well surveillance, testing and intervention in one platform</title>
+<title>PetroSight -Well surveillance, testing and intervention in one platform</title>
 <meta name="description" content="Enterprise platform for well testing (MPFM and test vessel), Wire Line memory-gauge surveys, reservoir pressure and well performance analysis.">
 <link rel="icon" href="{{ asset('assets/img/brand/favicon.svg') }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -95,9 +95,13 @@ footer .wrap { display:flex; justify-content:space-between; gap:20px; flex-wrap:
 @keyframes shine { 60%,100% { left:160%; } }
 @keyframes spin { to { transform:rotate(360deg); } }
 @keyframes glowlg { 50% { box-shadow:0 0 0 1px rgba(59,130,246,.6),0 10px 40px rgba(0,0,0,.5),0 0 60px rgba(34,211,238,.7); transform:translateY(-4px); } }
-.hero-logo { display:flex; align-items:center; gap:20px; margin-bottom:26px; }
+.hero-logo { display:flex; flex-direction:column; align-items:flex-start; gap:4px; margin-bottom:26px; }
+.hero-logo .wm { width:min(620px,100%); height:auto; filter:drop-shadow(0 0 24px rgba(34,211,238,.28)); }
+.hero-logo .tag { color:var(--cyan); font:700 12px "Space Grotesk",sans-serif; letter-spacing:.34em; text-transform:uppercase; padding-left:6px; }
 .hero-logo .lg { --h:112px; animation:glowlg 3.2s ease-in-out infinite; }
 .hero-logo .nm { font:800 clamp(16px,1.8vw,22px) 'Space Grotesk',sans-serif; letter-spacing:.1em; text-transform:uppercase; line-height:1.25; }
+.hero-logo .nm { font-size:clamp(28px,3.4vw,46px); }
+.hero-logo .nm em { font-style:normal; background:linear-gradient(90deg,#22d3ee,#3b82f6); -webkit-background-clip:text; background-clip:text; color:transparent; }
 .hero-logo .nm small { display:block; color:var(--cyan); font-size:11px; letter-spacing:.24em; margin-top:4px; }
 .cta-s .lg { --h:130px; margin-bottom:22px; animation:glowlg 3.2s ease-in-out infinite; }
 /* production-flow drawings (MPFM + test separator) and readings */
@@ -185,7 +189,7 @@ footer .wrap { display:flex; justify-content:space-between; gap:20px; flex-wrap:
 
 <header class="nav">
     <div class="wrap">
-        <a class="brand" href="#top"><span class="lg" role="img" aria-label="Logo"></span><span>Oil Field<small>Management System</small></span></a>
+        <a class="brand" href="#top" aria-label="PetroSight"><img src="/assets/img/brand/logo-wordmark.svg" alt="PetroSight" style="height:38px;width:auto;display:block"></a>
         <nav class="links" aria-label="Sections">
             <a href="#platform">Platform</a><a href="#flow">Production flow</a><a href="#mpfm">MPFM</a><a href="#vessel">Well Testing</a><a href="#wireline">Wire Line</a><a href="#integrity">Integrity</a><a href="#analysis">Well Analysis</a><a href="#governance">Governance</a><a href="#roadmap">Roadmap</a>
         </nav>
@@ -198,7 +202,7 @@ footer .wrap { display:flex; justify-content:space-between; gap:20px; flex-wrap:
 <div class="hero">
     <div class="wrap">
         <div>
-            <div class="hero-logo"><span class="lg" role="img" aria-label="Company logo"></span><span class="nm">Oil Field<br>Management System<small>Well operations platform</small></span></div>
+            <div class="hero-logo"><img class="wm" src="/assets/img/brand/logo-wordmark.svg" alt="PetroSight"><span class="tag">Oil Field Management System</span></div>
             <span class="eyebrow"><i></i> Integrated well operations platform</span>
             <h1>One system for <em>well testing, intervention</em> and reservoir insight.</h1>
             <p class="lead">Bring MPFM and test-vessel results, Wire Line memory-gauge surveys and well performance analysis into a single, governed source of truth - from the wellhead to the reservoir.</p>
@@ -679,7 +683,7 @@ footer .wrap { display:flex; justify-content:space-between; gap:20px; flex-wrap:
 </section>
 </main>
 
-<footer><div class="wrap"><span>© {{ date('Y') }} Oil Field Management System</span><span>Well testing · Wire Line · Reservoir insight</span></div></footer>
+<footer><div class="wrap"><span>© {{ date('Y') }} PetroSight</span><span>Well testing · Wire Line · Reservoir insight</span></div></footer>
 
 <script>
 (function () {

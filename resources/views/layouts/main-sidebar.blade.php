@@ -2,9 +2,9 @@
 <div class="app-sidebar__overlay" data-toggle="sidebar"></div>
 <aside class="app-sidebar sidebar-scroll">
     <div class="main-sidebar-header active">
-        <a class="ofs-brand" href="{{ url('/dashboard') }}#top" title="Oil Field Management System">
-            <span class="ofs-badge"></span>
-            <span class="ofs-name"><b>Oil Field</b><small>Management System</small></span>
+        <a class="ofs-brand" href="{{ url('/dashboard') }}#top" title="PetroSight">
+            <span class="ofs-badge ofs-badge-mini"></span>
+            <span class="ofs-name"><img src="{{ asset('assets/img/brand/logo-wordmark.svg') }}?v={{ filemtime(public_path('assets/img/brand/logo-wordmark.svg')) }}" alt="PetroSight" class="ofs-wm"></span>
         </a>
     </div>
 
