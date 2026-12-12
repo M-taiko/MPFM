@@ -55,6 +55,12 @@ class DepartmentSeeder extends Seeder
                 'description' => 'Equipment Maintenance and Support',
                 'display_order' => 7,
             ],
+            [
+                'code' => 'STIMULATION',
+                'name' => 'Stimulation',
+                'description' => 'Well stimulation: acidizing, fracturing, nitrogen and coiled-tubing services',
+                'display_order' => 8,
+            ],
         ];
 
         foreach ($departments as $department) {

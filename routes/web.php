@@ -263,6 +263,13 @@ require __DIR__.'/modules/wireline.php';
 
 /*
 |--------------------------------------------------------------------------
+| Stimulation (acidizing / fracturing packages, equipment, chemicals, operations)
+|--------------------------------------------------------------------------
+*/
+require __DIR__.'/modules/stimulation.php';
+
+/*
+|--------------------------------------------------------------------------
 | Locations (onshore / offshore sites: wellhead towers, desert wellsites, platforms...)
 |--------------------------------------------------------------------------
 */

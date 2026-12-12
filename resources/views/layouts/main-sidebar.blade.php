@@ -126,6 +126,8 @@
             @endif
             @endif
 
+            @include('layouts._stimulation-nav')
+
             @if(auth()->user()->canAccessIntegrity())
             <li class="side-item side-item-category">Well Integrity</li>
             {!! $link('fe-shield', 'Dashboard', route('integrity.dashboard'), request()->routeIs('integrity.dashboard')) !!}
@@ -201,6 +203,8 @@
             </li>
             @endif
             @endif
+
+            @include('layouts._stimulation-nav')
 
             {{-- ══════════ Departments ══════════ --}}
             <li class="side-item side-item-category">Departments</li>
