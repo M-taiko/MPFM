@@ -18,6 +18,9 @@ Route::middleware('auth')->group(function () {
         ->name('mpfm_tests.revalidate');
     Route::get('/mpfm-tests/{mpfmTest}/download-log', [MPFMTestController::class, 'downloadLog'])
         ->name('mpfm_tests.download_log');
+    Route::get('/mpfm-tests/{mpfmTest}/print', [MPFMTestController::class, 'print'])
+        ->whereNumber('mpfmTest')
+        ->name('mpfm_tests.print');
 });
 
 Route::resource('mpfm-tests', MPFMTestController::class)->names('mpfm_tests');

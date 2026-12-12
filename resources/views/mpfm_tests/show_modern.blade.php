@@ -104,6 +104,7 @@
             </div>
         </div>
         <div class="actions">
+            <a class="btn2 p" href="{{ route('mpfm_tests.print', $mpfmTest->id) }}" target="_blank" rel="noopener"><i class="fe fe-printer"></i> Print report</a>
             <a class="btn2 g" href="{{ route('tv_tests.compare', ['mpfm_test_id' => $mpfmTest->id]) }}"><i class="fe fe-shuffle"></i> Compare vs TV</a>
             <a class="btn2 w" href="{{ route('mpfm_tests.show_history', $mpfmTest->id) }}"><i class="fe fe-check-circle"></i> Validation &amp; history</a>
             <a class="btn2" href="{{ route('mpfm_tests.string_analysis', $mpfmTest->oil_string_id) }}"><i class="fe fe-trending-up"></i> String analysis</a>

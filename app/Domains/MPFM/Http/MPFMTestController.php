@@ -516,6 +516,64 @@ class MPFMTestController extends Controller
     }
 
     /**
+     * Formal, print-ready report of one MPFM test: identification, key results, curves, data quality, the review /
+     * approval trail and a signature block. Uses the same layout as the well-test report; a test without a stored
+     * log still prints its key figures and the review trail (the curve sections then say "No data").
+     */
+    public function print(MPFMTest $mpfmTest)
+    {
+        $this->authorize('view', $mpfmTest);
+        $mpfmTest->load(['user', 'oilField', 'tower', 'oilString', 'wellTest']);
+
+        $wellTest = $mpfmTest->wellTest;
+        if (! $wellTest) {
+            // No parsed log: build an unsaved stand-in from the test's own figures so the report still renders.
+            $wellTest = new \App\Models\WellTest([
+                'field' => $mpfmTest->oilField?->name, 'well' => $mpfmTest->oilString?->name, 'wellhead_tower' => $mpfmTest->tower?->name, 'wellhead_string' => $mpfmTest->oilString?->name,
+                'operator' => $mpfmTest->user?->name, 'test_date' => $mpfmTest->test_date, 'start_time' => $mpfmTest->test_started_at, 'end_time' => $mpfmTest->test_completed_at,
+                'filename' => $mpfmTest->log_file_path ? basename($mpfmTest->log_file_path) : null,
+                'calculated_metrics' => array_filter([
+                    'oil_rate' => $mpfmTest->oil_rate, 'gas_rate' => $mpfmTest->gas_rate, 'gor' => $mpfmTest->gor, 'bsw' => $mpfmTest->bsw, 'wlr' => $mpfmTest->wlr, 'gvf' => $mpfmTest->gvf,
+                    'avg_pressure' => $mpfmTest->pressure_avg ?? $mpfmTest->pressure, 'avg_temperature' => $mpfmTest->temperature_avg ?? $mpfmTest->temperature,
+                ], fn ($v) => $v !== null),
+            ]);
+            $wellTest->id = $mpfmTest->id;
+        }
+        $rows = $wellTest->test_data['rows'] ?? [];
+        $columns = $wellTest->test_data['columns'] ?? [];
+        $metrics = ! empty($wellTest->calculated_metrics) ? $wellTest->calculated_metrics : app(MetricsService::class)->calculateMetrics($rows, $columns);
+        $chart = app(ChartService::class);
+
+        $people = \App\Models\User::whereIn('id', array_filter([$mpfmTest->user_id, $mpfmTest->department_supervisor_id, $mpfmTest->surveillance_supervisor_id, $mpfmTest->rejected_by_user_id, $mpfmTest->retest_requested_by_user_id]))->pluck('name', 'id');
+        $at = fn ($d) => $d ? \Illuminate\Support\Carbon::parse($d)->format('d M Y, H:i') : null;
+        $review = array_values(array_filter([
+            ['Test status', ucfirst(str_replace('_', ' ', (string) $mpfmTest->status))],
+            ['Recorded by', trim(($people[$mpfmTest->user_id] ?? '').($mpfmTest->created_at ? ' — '.$at($mpfmTest->created_at) : ''), ' —')],
+            ['Department approval', $mpfmTest->approved_by_department_at ? trim(($people[$mpfmTest->department_supervisor_id] ?? 'Approved').' — '.$at($mpfmTest->approved_by_department_at)) : null],
+            ['Surveillance approval', $mpfmTest->approved_by_surveillance_at ? trim(($people[$mpfmTest->surveillance_supervisor_id] ?? 'Approved').' — '.$at($mpfmTest->approved_by_surveillance_at)) : null],
+            ['Rejected', $mpfmTest->rejected_at ? trim(($people[$mpfmTest->rejected_by_user_id] ?? '').($mpfmTest->rejected_by_role ? ' ('.str_replace('_', ' ', $mpfmTest->rejected_by_role).')' : '').' — '.$at($mpfmTest->rejected_at)) : null],
+            ['Rejection reason', trim($mpfmTest->rejected_reason.($mpfmTest->rejected_details ? ' — '.$mpfmTest->rejected_details : ''), ' —') ?: null],
+            ['Retest requested', $mpfmTest->retest_requested_at ? trim(($people[$mpfmTest->retest_requested_by_user_id] ?? '').' — '.$at($mpfmTest->retest_requested_at), ' —') : null],
+            ['Retest reason', trim($mpfmTest->retest_reason.($mpfmTest->retest_details ? ' — '.$mpfmTest->retest_details : ''), ' —') ?: null],
+            ['Supervisor remarks', $mpfmTest->supervisor_remarks],
+            ['Notes', $mpfmTest->notes],
+        ], fn ($r) => filled($r[1])));
+        $signers = [
+            'prepared' => [$people[$mpfmTest->user_id] ?? auth()->user()->name, $mpfmTest->created_at?->format('d M Y')],
+            'reviewed' => [$people[$mpfmTest->department_supervisor_id] ?? null, $mpfmTest->approved_by_department_at ? $at($mpfmTest->approved_by_department_at) : null],
+            'approved' => [$people[$mpfmTest->surveillance_supervisor_id] ?? null, $mpfmTest->approved_by_surveillance_at ? $at($mpfmTest->approved_by_surveillance_at) : null],
+        ];
+
+        return view('well_tests.print', [
+            'wellTest' => $wellTest, 'rows' => $rows, 'columns' => $columns, 'metrics' => $metrics,
+            'rates_chart_data' => $chart->prepareFlowRatesChartData($rows, $columns),
+            'gor_chart_data' => $chart->prepareGorChartData($rows, $columns),
+            'pressure_temp_chart_data' => $chart->preparePressureTempChartData($rows, $columns),
+            'mpfmTest' => $mpfmTest, 'review' => $review, 'signers' => $signers,
+        ]);
+    }
+
+    /**
      * Show the form for editing the specified resource.
      */
     public function edit(MPFMTest $mpfmTest)

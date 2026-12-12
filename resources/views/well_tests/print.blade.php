@@ -11,7 +11,8 @@
     $mins = ($start && $end) ? (int) round(abs($end->diffInMinutes($start))) : null;
     $duration = $mins !== null ? intdiv($mins, 60).' h '.($mins % 60).' min' : null;
     $meta = $wellTest->metadata ?? [];
-    $ref = 'WT-'.str_pad((string) $wellTest->id, 5, '0', STR_PAD_LEFT);
+    $mpfmTest = $mpfmTest ?? null;   // set when the report is printed from an MPFM test page
+    $ref = ($mpfmTest ? 'MPFM-' : 'WT-').str_pad((string) ($mpfmTest->id ?? $wellTest->id), 5, '0', STR_PAD_LEFT);
     $gasF = $gvf !== null ? min(max($gvf, 0), 100) : 0;
     $waterF = (100 - $gasF) * (min(max($wlr ?? $bsw ?? 0, 0), 100) / 100);
     $oilF = max(100 - $gasF - $waterF, 0);
@@ -136,7 +137,7 @@ tr { break-inside:avoid; }
     <b>Well test report · {{ $ref }}</b><small>Choose “Save as PDF” as the destination in the print dialog to get a file you can attach to an email.</small>
     <span class="sp"></span>
     <label><input type="checkbox" id="full"> Include full parameter table</label>
-    <a class="b g" href="{{ route('well_tests.show', $wellTest->id) }}">← Back to test</a>
+    <a class="b g" href="{{ $mpfmTest ? route('mpfm_tests.show', $mpfmTest->id) : route('well_tests.show', $wellTest->id) }}">← Back to test</a>
     <button type="button" id="printBtn">🖨 Print / Save as PDF</button>
 </div>
 
@@ -229,8 +230,21 @@ tr { break-inside:avoid; }
         @foreach($defs as $k)@php $d = G::metric($k); @endphp<p><b>{{ $d[0] }}{{ $d[2] ? ' ('.$d[2].')' : '' }}.</b> {{ $d[1] }}</p>@endforeach
     </div>
 
+    @if($mpfmTest && count($review))
+    <h2>10. Review &amp; approval</h2>
+    <table>@foreach($review as [$l, $v])<tr><td class="l">{{ $l }}</td><td>@if($l === 'Test status')<span class="pill {{ in_array(strtolower($v), ['approved', 'completed'], true) ? 'ok' : (str_contains(strtolower($v), 'reject') ? 'na' : 'w') }}">{{ $v }}</span>@else{{ $v }}@endif</td></tr>@endforeach</table>
+    @endif
+
+    @if($mpfmTest)
+    <div class="sign">
+        <div><b>Prepared by</b>{{ $signers['prepared'][0] }}<br>Date: {{ $signers['prepared'][1] ?? now()->format('d M Y') }}</div>
+        <div><b>Reviewed by (department)</b>{{ $signers['reviewed'][0] ?? 'Name / date' }}@if($signers['reviewed'][1])<br>Date: {{ $signers['reviewed'][1] }}@endif</div>
+        <div><b>Approved by (surveillance)</b>{{ $signers['approved'][0] ?? 'Name / date' }}@if($signers['approved'][1])<br>Date: {{ $signers['approved'][1] }}@endif</div>
+    </div>
+    @else
     <div class="sign"><div><b>Prepared by</b>{{ auth()->user()->name ?? '' }}<br>Date: {{ now()->format('d M Y') }}</div><div><b>Reviewed by</b>Name / date</div><div><b>Approved by</b>Name / date</div></div>
-    <div class="foot"><span>{{ $ref }} · generated from log “{{ $wellTest->filename }}”</span><span>PetroSight</span></div>
+    @endif
+    <div class="foot"><span>{{ $ref }} · {{ $wellTest->filename ? 'generated from log “'.$wellTest->filename.'”' : 'no log file attached' }}</span><span>PetroSight</span></div>
 
     <div class="appx pb">
         <h2 style="margin-top:0">Appendix — all logged parameters ({{ count($allRows) }})</h2>

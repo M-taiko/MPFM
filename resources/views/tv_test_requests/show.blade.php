@@ -54,8 +54,10 @@
                                     @if($report)
                                         @can('view', $report)<a class="abtn" href="{{ route('tv_tests.show', $report) }}"><i class="fe fe-file-text"></i> Report</a>@endcan
                                         @if($well->status === 'approved')@can('view', $report)<a class="abtn" href="{{ route('tv_tests.compare', ['tv_test_id'=>$report->id]) }}">Compare MPFM</a>@endcan @endif
-                                        @if($well->status === 'submitted' && $reviewer)
+                                        @if($well->status === 'submitted' && $reviewer && (int) $report->user_id !== (int) auth()->id())
                                             <form method="POST" action="{{ route('tv_tests.approve',$report) }}" data-confirm="Approve this final test report?">@csrf<button class="abtn primary" type="submit"><i class="fe fe-check"></i> Approve</button></form>
+                                        @elseif($well->status === 'submitted' && $reviewer)
+                                            <span class="abtn" title="Reports need an independent reviewer: sign in with a different account to approve this one."><i class="fe fe-lock"></i> Awaiting another reviewer</span>
                                         @endif
                                     @else
                                         @if(in_array($well->status,['pending','in_progress','rejected']) && in_array($tvTestRequest->status,['open','in_progress']))
