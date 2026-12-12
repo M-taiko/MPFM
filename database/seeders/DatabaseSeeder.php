@@ -9,42 +9,37 @@ class DatabaseSeeder extends Seeder
     /**
      * Seed the application's database.
      *
-     * Execution order:
-     * 1. Departments (must be before users)
-     * 2. Roles & Permissions (must be early)
-     * 3. Users (depends on departments and roles)
+     * Every environment (a fresh server included) gets the essentials, in this order:
+     *   1. departments          2. roles & permissions          3. the two all-permission admin accounts
+     *
+     * Local / testing machines additionally get the demo accounts and presentation data. Those seeders refuse to
+     * run elsewhere, so nothing fake can reach a real server.
+     *
+     *   php artisan migrate:fresh --seed          (local)
+     *   php artisan migrate --force && php artisan db:seed --force      (server)
      */
     public function run(): void
     {
-        if (! app()->environment(['local', 'testing'])) {
-            throw new \RuntimeException('Demo account seeders are disabled outside local/testing.');
-        }
-        $this->command->info('Starting database seeding...');
+        $this->command?->info('Starting database seeding...');
 
-        // Step 1: Departments (must be before users)
-        $this->command->info('Step 1/6: Seeding departments...');
+        $this->command?->info('Departments...');
         $this->call(DepartmentSeeder::class);
 
-        // Step 2: Roles & Permissions
-        $this->command->info('Step 2/6: Seeding roles and permissions...');
+        $this->command?->info('Roles and permissions...');
         $this->call(RolePermissionSeeder::class);
 
-        // Step 3: Users (depends on departments and roles)
-        $this->command->info('Step 3/6: Seeding users...');
-        $this->call(UserSeeder::class);
+        if (app()->environment(['local', 'testing'])) {
+            $this->command?->info('Demo accounts and presentation data (local only)...');
+            $this->call(UserSeeder::class);
+            $this->call(DemoDataSeeder::class);
+            $this->call(DemoRoleAccountsSeeder::class);
+            $this->call(StimulationDemoSeeder::class);
+        }
 
-        // Step 4: demo data for presentations (fields, wells, tests, archive, Wire Line, integrity) + the admin demo login
-        $this->command->info('Step 4/6: Seeding demo data...');
-        $this->call(DemoDataSeeder::class);
+        // Last, so no demo seeder can change these accounts' roles or passwords.
+        $this->command?->info('Admin accounts...');
+        $this->call(AdminUsersSeeder::class);
 
-        // Step 5: full-access user without user management
-        $this->command->info('Step 5/6: Seeding full-access user...');
-        $this->call(FullAccessUserSeeder::class);
-
-        // Run last so legacy seeders cannot overwrite the requested demo roles/passwords.
-        $this->command->info('Step 6/6: Seeding department role accounts...');
-        $this->call(DemoRoleAccountsSeeder::class);
-
-        $this->command->info('Database seeding completed successfully!');
+        $this->command?->info('Database seeding completed successfully!');
     }
 }

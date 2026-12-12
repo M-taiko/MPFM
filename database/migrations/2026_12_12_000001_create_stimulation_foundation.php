@@ -63,6 +63,11 @@ return new class extends Migration
     {
         Schema::dropIfExists('package_stimulation_equipment');
         Schema::dropIfExists('stimulation_equipment');
-        DB::table('departments')->where('code', 'STIMULATION')->delete();
+        // Keep the department when people or packages already belong to it — they hold foreign keys to it.
+        $id = DB::table('departments')->where('code', 'STIMULATION')->value('id');
+        if ($id && ! DB::table('equipment_packages')->where('department_id', $id)->exists() && ! DB::table('department_appointments')->where('department_id', $id)->exists()
+            && ! DB::table('users')->where('department_id', $id)->exists()) {
+            DB::table('departments')->where('id', $id)->delete();
+        }
     }
 };

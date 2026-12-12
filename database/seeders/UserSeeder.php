@@ -124,6 +124,6 @@ class UserSeeder extends Seeder
             $surveillanceSupervisor->assignRole('surveillance_supervisor');
         }
 
-        $this->command->info('Users seeded successfully!');
+        $this->command?->info('Users seeded successfully!');
     }
 }
