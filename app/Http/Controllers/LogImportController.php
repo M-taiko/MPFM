@@ -37,9 +37,31 @@ class LogImportController extends Controller
         $import = new LogImport(['user_id' => $r->user()->id, 'path' => $path, 'filename' => $file->getClientOriginalName(), 'sha256' => hash_file('sha256', Storage::disk('test_logs')->path($path)), 'metadata' => $data, 'expires_at' => now()->addDay()]);
         $import->id = $id;
         $import->save();
-        ProcessLogImport::dispatch($id);
+        $this->process($import);
 
-        return redirect()->route('imports.show', $import);
+        return redirect()->route('imports.show', $import->fresh());
+    }
+
+    /**
+     * Parse the uploaded log. By default this happens right away, inside the request, so the preview appears without
+     * any queue worker running (a database queue with no worker leaves the import "queued" forever, and the job sits on
+     * the "imports" queue which a plain `queue:work` never reads). Set LOG_IMPORT_SYNC=false to use the queue instead
+     * (then run: php artisan queue:work --queue=imports,default).
+     */
+    private function process(LogImport $import): void
+    {
+        if (! config('mpfm.import_sync', true)) {
+            ProcessLogImport::dispatch($import->id);
+
+            return;
+        }
+        @set_time_limit(180);
+        try {
+            ProcessLogImport::dispatchSync($import->id);
+        } catch (\Throwable $e) {
+            // The job's failed() hook has already marked the import as failed with a readable message; the page shows it.
+            report($e);
+        }
     }
 
     public function commit(Request $r)
@@ -73,6 +95,16 @@ class LogImportController extends Controller
     public function status(LogImport $import)
     {
         $this->own($import);
+        // Safety net: queue mode with no worker (or a dead one). After 20 seconds, do the work here instead of waiting forever.
+        if ($import->status === 'queued' && $import->created_at->diffInSeconds(now()) > 20) {
+            @set_time_limit(180);
+            try {
+                ProcessLogImport::dispatchSync($import->id);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+            $import->refresh();
+        }
 
         return response()->json(['status' => $import->status, 'error' => $import->error, 'preview_url' => $import->status === 'completed' ? route('imports.preview', $import) : null])->header('Cache-Control', 'no-store, private');
     }
@@ -82,7 +114,7 @@ class LogImportController extends Controller
         $this->own($import);
         abort_unless($import->status === 'failed', 409);
         $import->update(['status' => 'queued', 'error' => null]);
-        ProcessLogImport::dispatch($import->id);
+        $this->process($import);
 
         return back();
     }

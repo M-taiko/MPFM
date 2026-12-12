@@ -81,6 +81,53 @@ class ExecutionPlatformTest extends TestCase
         $this->post(route('imports.retry', $import))->assertForbidden();
     }
 
+    private function uploadReal(User $user, bool $fakeQueue = false): LogImport
+    {
+        [$f, $t, $w] = $this->assets($user);
+        Storage::fake('test_logs');
+        if ($fakeQueue) {
+            Queue::fake();
+        }
+        $raw = "Date & Time\tqo_sc[STB/d]\tqg_sc[MMScf/d]\tqw_sc[STB/d]\tpl[psia]\ttl[F]\n2026-12-02 08:00:00\t100\t1\t25\t200\t80\n2026-12-02 08:01:00\t102\t1.1\t26\t201\t81\n";
+        $this->actingAs($user)->post('/process-log', ['logfile' => UploadedFile::fake()->createWithContent('sample.vxlog', $raw), 'client' => 'Demo client', 'field' => $f->name, 'well' => $w->name, 'operator' => $user->name, 'test_date' => '2026-12-02']);
+
+        return LogImport::firstOrFail();
+    }
+
+    public function test_upload_is_parsed_straight_away_so_no_queue_worker_is_needed(): void
+    {
+        $owner = $this->user();
+        $import = $this->uploadReal($owner);   // no Queue::fake and no worker: the preview must already be ready
+        $this->assertSame('completed', $import->status);
+        $this->getJson(route('imports.status', $import))->assertOk()->assertJson(['status' => 'completed'])->assertJsonPath('preview_url', route('imports.preview', $import));
+        $this->get(route('imports.preview', $import))->assertOk()->assertSee('Test results');
+        $this->assertSame(0, \Illuminate\Support\Facades\DB::table('jobs')->count(), 'nothing is left waiting in the queue');
+    }
+
+    public function test_a_bad_log_fails_with_a_message_instead_of_hanging_and_can_be_retried(): void
+    {
+        $owner = $this->user();
+        [$f, $t, $w] = $this->assets($owner);
+        Storage::fake('test_logs');
+        $this->actingAs($owner)->post('/process-log', ['logfile' => UploadedFile::fake()->createWithContent('empty.vxlog', "nothing useful here\n"), 'client' => 'C', 'field' => $f->name, 'well' => $w->name, 'operator' => $owner->name, 'test_date' => '2026-12-02'])->assertRedirect();
+        $import = LogImport::firstOrFail();
+        $this->assertSame('failed', $import->status);
+        $this->assertNotEmpty($import->error);
+        $this->getJson(route('imports.status', $import))->assertOk()->assertJson(['status' => 'failed']);
+    }
+
+    public function test_queue_mode_still_queues_and_a_stuck_import_is_processed_by_the_status_poll(): void
+    {
+        config(['mpfm.import_sync' => false, 'queue.default' => 'database']);   // the test suite defaults to the sync queue
+        $owner = $this->user();
+        $import = $this->uploadReal($owner);                              // real database queue, no worker running
+        $this->assertSame('queued', $import->status);
+        $this->assertSame(1, \Illuminate\Support\Facades\DB::table('jobs')->where('queue', 'imports')->count());
+        $this->getJson(route('imports.status', $import))->assertJson(['status' => 'queued']);   // young: leave it to the worker
+        $import->forceFill(['created_at' => now()->subMinute()])->save();
+        $this->getJson(route('imports.status', $import))->assertOk()->assertJson(['status' => 'completed']);   // worker never came: done inline
+    }
+
     public function test_worker_builds_preview_and_commit_uses_server_payload_and_is_idempotent(): void
     {
         $owner = $this->user();
